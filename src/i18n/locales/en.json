@@ -1409,6 +1409,14 @@
     "update": "Update",
     "updateAvailable": "A new version of the application is available."
   },
+  "connectivity": {
+    "connected": "Connected",
+    "offline": "Offline",
+    "slow": "Slow connection",
+    "unavailable": "Server temporarily unavailable",
+    "reconnecting": "Reconnecting…",
+    "retry": "Retry"
+  },
   "rate": {
     "current": "Current rate",
     "effectiveDate": "Effective date",

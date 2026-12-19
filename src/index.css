@@ -3188,3 +3188,26 @@ button.dash-health:active {
   text-align: right;
   white-space: nowrap;
 }
+/* Backend reachability feedback: compact, persistent, and never blocks work. */
+.connectivity-banner {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 10000;
+  display: flex;
+  min-height: 2rem;
+  align-items: center;
+  justify-content: center;
+  gap: .75rem;
+  padding: .35rem 1rem;
+  background: #7c2d12;
+  color: #fff;
+  font-size: .82rem;
+  font-weight: 600;
+}
+.connectivity-reconnecting, .connectivity-slow { background: #854d0e; }
+.connectivity-banner button {
+  border: 1px solid currentColor;
+  border-radius: .35rem;
+  padding: .1rem .55rem;
+  color: inherit;
+}

@@ -37,12 +37,20 @@ export type SessionCheck =
  * never treated as a valid session.
  */
 export async function checkSession(token: string, signal?: AbortSignal): Promise<SessionCheck> {
+  const controller = new AbortController();
+  const forwardAbort = () => controller.abort(signal?.reason);
+  if (signal?.aborted) forwardAbort();
+  else signal?.addEventListener("abort", forwardAbort, { once: true });
+  const timeout = window.setTimeout(
+    () => controller.abort(new DOMException("Session check timed out", "TimeoutError")),
+    12_000,
+  );
   try {
     const res = await fetch(`${serverUrl}/auth/session`, {
       method: "GET",
       cache: "no-store",
       headers: { Accept: "application/json", Authorization: `Bearer ${token}` },
-      signal,
+      signal: controller.signal,
     });
     if (res.status === 401 || res.status === 403) return { status: "invalid" };
     if (!res.ok) return { status: "unreachable" };
@@ -51,6 +59,9 @@ export async function checkSession(token: string, signal?: AbortSignal): Promise
     return { status: "valid", user: data.user };
   } catch {
     return { status: "unreachable" };
+  } finally {
+    window.clearTimeout(timeout);
+    signal?.removeEventListener("abort", forwardAbort);
   }
 }
 

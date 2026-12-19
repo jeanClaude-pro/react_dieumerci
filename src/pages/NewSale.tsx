@@ -113,6 +113,7 @@ export default function NewSale() {
   const [submitting, setSubmitting] = useState(false);
   const [cart, setCart] = useState<CartItem[]>([]);
   const submittingRef = useRef(false);
+  const saleAttemptIdRef = useRef<string | null>(null);
   const [recordedSale, setRecordedSale] = useState<RecordedSale | null>(null);
   const { state: printState, busy: printBusy, run: runPrintJob } = usePrintJob();
   const [exchangeRate, setExchangeRate] = useState<ExchangeRate | null>(null);
@@ -637,6 +638,7 @@ export default function NewSale() {
     setError(null);
 
     try {
+      saleAttemptIdRef.current ||= crypto.randomUUID();
       const body = {
         // Walk-in: receipt name only (no phone, no customer record).
         customer: buildSaleCustomer(form),
@@ -663,6 +665,7 @@ export default function NewSale() {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          "X-Idempotency-Key": saleAttemptIdRef.current,
           ...authHeader(),
         },
         body: JSON.stringify(body),
@@ -674,6 +677,9 @@ export default function NewSale() {
         ? await readJsonSafe(res).catch(() => ({}))
         : await readJsonSafe(res);
       if (!res.ok) {
+        // A definitive client refusal is safe to correct and submit as a new
+        // operation. Keep the key after 5xx/network ambiguity for reconciliation.
+        if (res.status < 500) saleAttemptIdRef.current = null;
         const msg =
           (data as any)?.error ||
           (data as any)?.text ||
@@ -682,6 +688,7 @@ export default function NewSale() {
       }
 
       const receiptNumber = String(data.saleId || data._id || "");
+      saleAttemptIdRef.current = null;
       const sale: RecordedSale = {
         id: String(data._id || receiptNumber),
         receiptToken: data.receiptToken,

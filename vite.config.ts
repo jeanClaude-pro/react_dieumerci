@@ -102,7 +102,16 @@ export default defineConfig(({ mode }) => {
           '**/*.{js,css,html,ico,png,jpg,jpeg,svg,webp,woff,woff2}',
         ],
         navigateFallback: '/index.html',
+        // API failures must reach application code as failures; never answer
+        // them with the app shell or a stale financial/authentication payload.
+        navigateFallbackDenylist: [/^\/api(?:\/|$)/],
         runtimeCaching: [
+          {
+            urlPattern: ({ url }) => Boolean(apiUrl) && url.href.startsWith(apiUrl!),
+            handler: 'NetworkOnly',
+            method: 'GET',
+            options: { cacheName: 'api-network-only' },
+          },
           {
             urlPattern: ({ request }) => request.destination === 'image',
             handler: 'CacheFirst',

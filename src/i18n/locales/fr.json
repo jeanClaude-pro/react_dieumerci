@@ -1409,6 +1409,14 @@
     "update": "Mettre à jour",
     "updateAvailable": "Une nouvelle version de l'application est disponible."
   },
+  "connectivity": {
+    "connected": "Connecté",
+    "offline": "Hors connexion",
+    "slow": "Connexion lente",
+    "unavailable": "Serveur temporairement indisponible",
+    "reconnecting": "Reconnexion en cours…",
+    "retry": "Réessayer"
+  },
   "rate": {
     "current": "Taux actuel",
     "effectiveDate": "Date d'effet",

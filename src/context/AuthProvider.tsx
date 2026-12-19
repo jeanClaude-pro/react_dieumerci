@@ -124,6 +124,18 @@ export const AuthProvider: React.FC<React.PropsWithChildren> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // A failed startup check is retried automatically as soon as the centralized
+  // reachability probe confirms that the API is back. The token is preserved.
+  React.useEffect(() => {
+    if (!unreachable) return;
+    const handleRecovery = (event: Event) => {
+      const status = (event as CustomEvent<{ status?: string }>).detail?.status;
+      if (status === "connected" || status === "slow") boot();
+    };
+    window.addEventListener("connectivitychange", handleRecovery);
+    return () => window.removeEventListener("connectivitychange", handleRecovery);
+  }, [boot, unreachable]);
+
   // Re-check periodically and when the app returns to the foreground.
   React.useEffect(() => {
     if (!state.token) return;

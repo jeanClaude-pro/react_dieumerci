@@ -4,13 +4,14 @@ import { createRoot } from 'react-dom/client'
 import { toast } from 'react-toastify'
 import { registerSW } from 'virtual:pwa-register'
 import i18n from './i18n'
+import { installConnectivityManager } from './lib/connectivity'
 import './lib/authFetchInterceptor'
 import './index.css'
 import './styles/system.css'
 import App from './App.tsx'
 
 const updateToastId = 'pwa-update-available'
-const offlineToastId = 'network-offline'
+installConnectivityManager()
 
 const updateSW = registerSW({
   onNeedRefresh() {
@@ -40,24 +41,6 @@ const updateSW = registerSW({
     console.error('Service worker registration failed:', error)
   },
 })
-
-const showOfflineToast = () => {
-  toast.error(i18n.t('pwa.offline'), {
-    toastId: offlineToastId,
-    autoClose: false,
-  })
-}
-
-window.addEventListener('offline', showOfflineToast)
-
-window.addEventListener('online', () => {
-  toast.dismiss(offlineToastId)
-  toast.success(i18n.t('pwa.online'))
-})
-
-if (!navigator.onLine) {
-  showOfflineToast()
-}
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

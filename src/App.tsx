@@ -20,6 +20,7 @@ import { RequireRole } from "./components/RequireRole";
 import { useAuth } from "./hooks/useAuth";
 import { LoadingState } from "./components/ui/States";
 import { useTranslation } from "react-i18next";
+import ConnectivityBanner from "./components/ConnectivityBanner";
 
 const Products = lazy(() => import("./pages/products/products"));
 const SalesHistory = lazy(() => import("./pages/history/SalesHistory"));
@@ -73,6 +74,7 @@ export default function App() {
   return (
     <AuthProvider>
       <ToastContainer position="top-right" autoClose={3000} newestOnTop />
+      <ConnectivityBanner />
 
       <Router>
         <AppLayout>

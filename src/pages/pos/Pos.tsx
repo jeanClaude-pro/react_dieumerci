@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { serverUrl } from "../../utils/constants";
 import {
   Search,
@@ -69,6 +69,7 @@ async function readJsonSafe(res: Response) {
 }
 
 export default function Pos() {
+  const saleAttemptIdRef = useRef<string | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [customer, setCustomer] = useState<Customer>({ name: "", phone: "" });
@@ -240,6 +241,7 @@ export default function Pos() {
     try {
       setLoading(true);
       setError(null);
+      saleAttemptIdRef.current ||= crypto.randomUUID();
 
       const body = {
         customer: {
@@ -268,6 +270,7 @@ export default function Pos() {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          "X-Idempotency-Key": saleAttemptIdRef.current,
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify(body),
@@ -276,6 +279,7 @@ export default function Pos() {
       const data = await readJsonSafe(res);
 
       if (!res.ok) {
+        if (res.status < 500) saleAttemptIdRef.current = null;
         const msg =
           (data as any)?.error ||
           (data as any)?.text ||
@@ -285,6 +289,7 @@ export default function Pos() {
 
       // The route returns the saved Sale document
       const saved = data as any;
+      saleAttemptIdRef.current = null;
 
       // Build a local Sale object for potential receipt rendering
       const saleForReceipt: Sale = {
