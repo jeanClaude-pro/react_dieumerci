@@ -7,8 +7,6 @@
 export type PaperWidth = 80 | 58;
 /** driver: the page is the paper format set in the driver. fit: one page per document, at its real height. */
 export type PageLength = "driver" | "fit";
-/** page: one print job, one page per document. jobs: one print dialog per document, in order. */
-export type DocumentSeparation = "page" | "jobs";
 export type SaleDocumentSelection = "both" | "receipt" | "stub";
 
 export interface PrintPreferences {
@@ -18,7 +16,6 @@ export interface PrintPreferences {
   margin: number;
   qrSize: number;
   pageLength: PageLength;
-  separation: DocumentSeparation;
   saleDocuments: SaleDocumentSelection;
 }
 
@@ -30,7 +27,6 @@ export const DEFAULT_PRINT_PREFERENCES: PrintPreferences = {
   margin: 1,
   qrSize: 42,
   pageLength: "driver",
-  separation: "page",
   saleDocuments: "both",
 };
 
@@ -60,7 +56,6 @@ export function normalizePrintPreferences(input: unknown): PrintPreferences {
     margin,
     qrSize,
     pageLength: raw.pageLength === "fit" ? "fit" : "driver",
-    separation: raw.separation === "jobs" ? "jobs" : "page",
     saleDocuments: raw.saleDocuments === "receipt" || raw.saleDocuments === "stub" ? raw.saleDocuments : "both",
   };
 }

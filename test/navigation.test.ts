@@ -20,7 +20,7 @@ test("custom page permissions drive ordinary module visibility", () => {
 });
 
 test("default role navigation remains available when no custom permissions exist", () => {
-  assert.equal(canAccessNavigationItem(item("/"), user("admin")), true);
+  assert.equal(canAccessNavigationItem(item("/new-sale"), user("admin")), true);
   assert.equal(canAccessNavigationItem(item("/products"), user("manager")), true);
   assert.equal(canAccessNavigationItem(item("/sales"), user("cashier_supervisor")), true);
   assert.equal(canAccessNavigationItem(item("/products"), user("inventory_manager")), true);

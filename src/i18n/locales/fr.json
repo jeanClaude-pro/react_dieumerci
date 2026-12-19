@@ -973,98 +973,76 @@
   "nav": {
     "allModules": "Tous les modules",
     "appMenu": "Menu de l'application",
-    "brandHome": "ETS. DIEU MERCI — Accueil",
+    "brandHome": "ETS. DIEU MERCI",
     "closeMenu": "Fermer le menu",
     "collapse": "Réduire le menu",
     "expand": "Développer le menu",
     "items": {
       "admin": {
-        "description": "Comptes, permissions et paramètres des reçus",
         "label": "Administration",
         "short": "Admin"
       },
       "audit": {
-        "description": "Chaque action des utilisateurs ; les alertes en rouge",
         "label": "Journal d'audit",
         "short": "Audit"
       },
       "customers": {
-        "description": "Coordonnées et historique d'achat",
         "label": "Clients",
         "short": "Clients"
       },
       "dashboard": {
-        "description": "Stock début / fin, sorties, entrées et alertes",
         "label": "Tableau de bord",
         "short": "Tableau"
       },
       "entry": {
-        "description": "Enregistrer une entrée d'argent",
         "label": "Entrée de caisse",
         "short": "Entrée"
       },
       "entryhistory": {
-        "description": "Consulter les mouvements entrants",
         "label": "Historique des entrées",
         "short": "Entrées"
       },
       "historicsortie": {
-        "description": "Suivre, valider et contrôler les dépenses",
         "label": "Historique des sorties",
         "short": "Sorties"
       },
-      "home": {
-        "description": "Vos modules",
-        "label": "Accueil",
-        "short": "Accueil"
-      },
       "payment-approval": {
-        "description": "Scanner un reçu pour valider le paiement",
         "label": "Validation paiement",
         "short": "Valider"
       },
       "payment-verification": {
-        "description": "Contrôler un reçu avant la sortie de marchandise",
         "label": "Contrôle sortie",
         "short": "Contrôle"
       },
       "pos": {
-        "description": "Panier, encaissement et reçu",
         "label": "Nouvelle vente",
         "short": "Vente"
       },
       "products": {
-        "description": "Catalogue, prix et disponibilité",
         "label": "Articles",
         "short": "Articles"
       },
       "remboursements": {
-        "description": "Créanciers, emprunts et remboursements",
         "label": "Remboursements",
         "short": "Dettes"
       },
       "reports": {
-        "description": "Revenus, résultat, tendances et rapports imprimables",
         "label": "Rapports & analytique",
         "short": "Rapports"
       },
       "sale-edit-approvals": {
-        "description": "Examiner les modifications de vente en attente",
         "label": "Approbation des modifications",
         "short": "Approbations"
       },
       "sales": {
-        "description": "Retrouver une vente, ses reçus et son statut",
         "label": "Historique des ventes",
         "short": "Ventes"
       },
       "sortie": {
-        "description": "Enregistrer une dépense ou un remboursement",
         "label": "Sortie de caisse",
         "short": "Sortie"
       },
       "taux": {
-        "description": "Consulter et mettre à jour le taux USD / FC",
         "label": "Taux d'échange",
         "short": "Taux"
       }
@@ -1077,7 +1055,6 @@
       "cash": "Caisse",
       "control": "Contrôle paiement",
       "history": "Historique",
-      "home": "Accueil",
       "steering": "Pilotage",
       "stock": "Stock & clients"
     },
@@ -1331,10 +1308,6 @@
       "sampleCustomer": "Client test",
       "sampleItem": "Article test",
       "sampleLongItem": "Article test avec un nom très long pour vérifier le retour à la ligne",
-      "separation": "Séparation du reçu et de la souche",
-      "separationHint": "Choisissez deux fenêtres si l'imprimante ne coupe le papier qu'à la fin de chaque impression.",
-      "separationJobs": "Deux fenêtres d'impression, le reçu puis la souche",
-      "separationPage": "Une seule fenêtre d'impression, une page par document",
       "storageFailed": "Le navigateur a refusé d'enregistrer ces réglages. Ils s'appliquent jusqu'à la fermeture de cette page.",
       "subtitle": "Ces réglages sont enregistrés sur cet ordinateur uniquement.",
       "test": "Imprimer un test",
@@ -1853,6 +1826,7 @@
     "verifyTitle": "Contrôle paiement"
   },
   "server": {
+    "accesLimiteAuxDonneesDuJour": "Accès limité aux données du jour.",
     "accesRefuse": "ACCÈS REFUSÉ",
     "accesRefuseReserveAuxAdministrateurs": "Accès refusé. Réservé aux administrateurs.",
     "accesRefuseVotreRoleNePermetPasCette": "Accès refusé : votre rôle ne permet pas cette opération.",
@@ -2225,7 +2199,9 @@
     "deniedTitle": "Accès refusé",
     "errorTitle": "Une erreur est survenue",
     "loading": "Chargement en cours…",
-    "mustLogin": "Vous devez être connecté pour accéder à cette page."
+    "mustLogin": "Vous devez être connecté pour accéder à cette page.",
+    "noModulesBody": "Contactez votre administrateur pour obtenir l'accès aux modules nécessaires à votre poste.",
+    "noModulesTitle": "Aucun module attribué"
   },
   "trend": {
     "averageMark": "Moyenne {{value}}",
@@ -2305,17 +2281,5 @@
     "hourRange": "{{day}}, {{from}}–{{to}}",
     "tableCaptionAll": "Ventes, entrées et dépenses par période",
     "peakAt": "Pic : {{value}} · {{when}}"
-  },
-  "welcome": {
-    "goodAfternoon": "Bonjour",
-    "goodEvening": "Bonsoir",
-    "goodMorning": "Bonjour",
-    "greeting": "{{greeting}}, {{name}}",
-    "intro": "Choisissez une opération pour commencer. Seuls les modules autorisés pour votre compte sont affichés.",
-    "introNoModules": "Votre compte est actif. Les modules vous seront accessibles dès qu'un administrateur les aura attribués.",
-    "noModulesBody": "Contactez votre administrateur pour obtenir l'accès aux modules nécessaires à votre poste.",
-    "noModulesTitle": "Aucun module attribué",
-    "quick": "Opérations courantes",
-    "rate": "1 USD = {{rate}} FC"
   }
 }

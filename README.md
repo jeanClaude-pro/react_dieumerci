@@ -72,12 +72,17 @@ test/                        node tests (*.test.ts) and component tests (*.vites
 The menu only hides what a role cannot use. **The server checks every request again** — a user who forces a URL
 or calls the API directly is refused and the attempt is recorded in the audit log.
 
+There is no home page: `/` opens the first module the account may use.
+
+**Histories** (sales, cash in, cash out): administrators choose any period; every other role sees the current day
+only, without a calendar. The server enforces it (`jean-server/utils/historyScope.js`).
+
 ## 6. Languages (FR / EN)
 
 - `i18next` + `react-i18next`; files: `src/i18n/locales/fr.json` and `en.json` (same keys, checked by
   `test/i18nKeys.test.ts`).
-- **French is the default.** The FR / EN switch is in the sidebar footer, the mobile “More” sheet, the top bar of
-  the home page and the login page. The change is instant (no reload, typed data is kept) and remembered on the
+- **French is the default.** The FR / EN switch is in the sidebar footer, the mobile “More” sheet and
+  the login page. The change is instant (no reload, typed data is kept) and remembered on the
   device (`localStorage` key `ui.language`).
 - Use `useTranslation()` in components and `tr(key, frenchFallback)` (`src/i18n/translate.ts`) in plain modules.
 - Formatting: `src/i18n/format.ts`. USD amounts are always written `$1,234.56`; FC amounts and dates follow the
@@ -103,6 +108,8 @@ Wi-Fi). The server never talks to a printer, and no extension or local program i
 
 - `src/printing/printService.ts` is the only code that opens a print dialog. It loads the document in a hidden frame
   (no pop-up), waits for the QR codes, images, fonts and layout, then opens the dialog. Jobs run one at a time.
+- The receipt and the stub are **always two separate prints**: the receipt's dialog opens first, and the stub's opens
+  when it closes. Both are checked before the first dialog opens.
 - `saleDocuments.ts` (receipt, stub) and `cashDocuments.ts` (cash in / cash out) build the documents;
   `printDocument.ts` holds the thermal and A4 page styles. To print something new, build a `PrintDocument` and pass it
   to `usePrintJob()`.
@@ -112,7 +119,7 @@ Wi-Fi). The server never talks to a printer, and no extension or local program i
   needs no connection. Each **extra copy** is authorized by the server and recorded in the audit log.
 - The browser cannot tell whether paper came out. The app only says that the dialog was opened and closed.
 - *Administration → Receipt → Printing on this device*: paper width, printable width, margin, QR size, page length,
-  documents printed after a sale, one or two dialogs, preview and test print. These are stored per computer.
+  documents printed after a sale, preview and test print. These are stored per computer.
 - Set in the **printer driver**, not in the app: printer choice, 80 mm roll format, paper cut (after each page or each
   document), blank-paper saving and density. In the print dialog, choose margins “Default” or “None”, scale 100, and
   turn headers and footers off.

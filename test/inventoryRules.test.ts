@@ -56,7 +56,7 @@ test("the Dashboard is admin-only in every navigation surface, even with custom 
     assert.equal(canAccessNavigationItem(dashboard, user(role)), false, role);
     assert.equal(canAccessNavigationItem(dashboard, user(role, ["/dashboard"])), false, `${role} with grant`);
   }
-  assert.deepEqual(getMobilePrimaryItems(user("admin")).map((item) => item.id), ["home", "pos", "sales", "products"]);
+  assert.deepEqual(getMobilePrimaryItems(user("admin")).map((item) => item.id), ["pos", "sales", "products", "payment-approval"]);
 });
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");

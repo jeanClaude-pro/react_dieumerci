@@ -11,6 +11,7 @@ import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 
 import Sidebar from "./components/Sidebar";
+import Home from "./pages/Home";
 import LoginPage from "./pages/login/page";
 import MobileNavigation from "./components/MobileNavigation";
 import { RequireAuth } from "./components/RequireAuth";
@@ -34,7 +35,6 @@ const AdminPanel = lazy(() => import("./pages/admin/AdminPanel"));
 const SaleEditApprovals = lazy(() => import("./pages/admin/SaleEditApprovals"));
 const ReceiptScannerPage = lazy(() => import("./components/ReceiptScannerPage"));
 const Remboursements = lazy(() => import("./pages/Remboursements"));
-const Welcome = lazy(() => import("./pages/Welcome"));
 const Dashboard = lazy(() => import("./pages/dashboard/Dashboard"));
 const AuditLog = lazy(() => import("./pages/audit/AuditLog"));
 
@@ -46,8 +46,6 @@ function AppLayout({ children }: { children: React.ReactNode }) {
   const location = useLocation();
   const { t } = useTranslation();
   const isLogin = location.pathname === "/login";
-  // The welcome launcher is itself the navigation: full width, no sidebar.
-  const isWelcome = location.pathname === "/";
   const mainRef = useRef<HTMLElement>(null);
 
   // <main> is the scroll container: start each screen at its top.
@@ -56,7 +54,7 @@ function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="app-shell">
       <a href="#main-content" className="skip-link">{t("nav.skipToContent")}</a>
-      {!isLogin && !isWelcome && <Sidebar />}
+      {!isLogin && <Sidebar />}
       <main ref={mainRef} id="main-content" tabIndex={-1} className={`app-main ${isLogin ? "app-login" : ""}`}>
         <div className="app-content">{children}</div>
       </main>
@@ -141,7 +139,7 @@ export default function App() {
                   path="/"
                   element={
                     <RequireAuth>
-                      <Welcome />
+                      <Home />
                     </RequireAuth>
                   }
                 />

@@ -11,7 +11,7 @@
 import { PrintError } from "./printErrors";
 import { fitPagesToContent, renderPrintHtml, type PrintDocument } from "./printDocument";
 import { loadPrintPreferences, type PrintPreferences } from "./printPreferences";
-import { READINESS_TIMEOUT_MS, waitUntilPrintable, withTimeout } from "./printReadiness";
+import { checkSameQr, READINESS_TIMEOUT_MS, waitUntilPrintable, withTimeout } from "./printReadiness";
 
 /** closed: the dialog closed (printed or cancelled). unconfirmed: the browser never told us. */
 export type PrintOutcome = "closed" | "unconfirmed";
@@ -89,8 +89,9 @@ async function runJob(source: PrintDocument, options: PrintOptions): Promise<Pri
   const timeoutMs = options.readinessTimeoutMs ?? READINESS_TIMEOUT_MS;
   if (source.sections.length === 0) throw new PrintError("empty", "Nothing to print.");
 
-  const separate = source.format === "thermal" && preferences.separation === "jobs";
-  const parts = separate ? source.sections.map((section) => ({ ...source, sections: [section] })) : [source];
+  // Shop rule: receipt and stub are never in the same print. Each thermal
+  // document gets its own dialog, the next one opening when the last closes.
+  const parts = source.format === "thermal" ? source.sections.map((section) => ({ ...source, sections: [section] })) : [source];
   const frames: HTMLIFrameElement[] = [];
   const focused = document.activeElement;
   let dialogOpened = false;
@@ -105,6 +106,7 @@ async function runJob(source: PrintDocument, options: PrintOptions): Promise<Pri
       await waitUntilPrintable(win, timeoutMs);
       if (source.format === "thermal" && preferences.pageLength === "fit") fitPagesToContent(win.document, preferences);
     }
+    checkSameQr(frames.map((frame) => frame.contentWindow!.document));
     let outcome: PrintOutcome = "closed";
     for (const [index, frame] of frames.entries()) {
       options.onPhase?.("dialog", parts[index].sections.map((section) => section.id));
@@ -121,8 +123,9 @@ async function runJob(source: PrintDocument, options: PrintOptions): Promise<Pri
 }
 
 /**
- * Prepares a document, checks it, and opens one print dialog. Jobs run one at
- * a time, in the order requested. Rejects with a PrintError, in which case
+ * Prepares a document, checks it, and opens its print dialogs: one per thermal
+ * document (receipt, then stub), one for a whole A4 report. Jobs run one at a
+ * time, in the order requested. Rejects with a PrintError, in which case
  * nothing was sent to the dialog for the failing document.
  */
 export function printDocument(source: PrintDocument, options: PrintOptions): Promise<PrintOutcome> {

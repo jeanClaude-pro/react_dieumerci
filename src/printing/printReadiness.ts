@@ -64,11 +64,13 @@ function checkQrCodes(target: Document): HTMLImageElement[] {
     }
     codes.push(found[0]);
   }
-  // Receipt and stub of one sale carry the same token, hence the same image.
-  if (codes.some((code) => code.getAttribute("src") !== codes[0].getAttribute("src"))) {
-    throw new PrintError("qr-invalid", "The documents of one print job carry different QR codes.");
-  }
   return codes;
+}
+
+/** Receipt and stub of one sale carry the same token, hence the same QR image. */
+export function checkSameQr(targets: Document[]): void {
+  const images = new Set(targets.flatMap((target) => checkQrCodes(target).map((code) => code.getAttribute("src"))));
+  if (images.size > 1) throw new PrintError("qr-invalid", "The documents of one print job carry different QR codes.");
 }
 
 /** Resolves once the loaded document can be printed exactly as designed; rejects otherwise. */

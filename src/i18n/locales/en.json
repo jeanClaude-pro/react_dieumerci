@@ -973,98 +973,76 @@
   "nav": {
     "allModules": "All modules",
     "appMenu": "Application menu",
-    "brandHome": "ETS. DIEU MERCI — Home",
+    "brandHome": "ETS. DIEU MERCI",
     "closeMenu": "Close menu",
     "collapse": "Collapse menu",
     "expand": "Expand menu",
     "items": {
       "admin": {
-        "description": "Accounts, permissions and receipt settings",
         "label": "Administration",
         "short": "Admin"
       },
       "audit": {
-        "description": "Every user action; alerts in red",
         "label": "Audit log",
         "short": "Audit"
       },
       "customers": {
-        "description": "Contact details and purchase history",
         "label": "Customers",
         "short": "Customers"
       },
       "dashboard": {
-        "description": "Opening / closing stock, outflows, inflows and alerts",
         "label": "Dashboard",
         "short": "Dashboard"
       },
       "entry": {
-        "description": "Record money received",
         "label": "Cash in",
         "short": "Cash in"
       },
       "entryhistory": {
-        "description": "Review incoming money",
         "label": "Cash-in history",
         "short": "Cash in"
       },
       "historicsortie": {
-        "description": "Track, validate and control expenses",
         "label": "Expense history",
         "short": "Expenses"
       },
-      "home": {
-        "description": "Your modules",
-        "label": "Home",
-        "short": "Home"
-      },
       "payment-approval": {
-        "description": "Scan a receipt to approve its payment",
         "label": "Payment approval",
         "short": "Approve"
       },
       "payment-verification": {
-        "description": "Check a receipt before goods leave",
         "label": "Exit control",
         "short": "Control"
       },
       "pos": {
-        "description": "Cart, payment and receipt",
         "label": "New sale",
         "short": "Sale"
       },
       "products": {
-        "description": "Catalogue, prices and availability",
         "label": "Products",
         "short": "Products"
       },
       "remboursements": {
-        "description": "Creditors, loans and repayments",
         "label": "Repayments",
         "short": "Debts"
       },
       "reports": {
-        "description": "Revenue, result, trends and printable reports",
         "label": "Reports & analytics",
         "short": "Reports"
       },
       "sale-edit-approvals": {
-        "description": "Review pending sale changes",
         "label": "Sale edit approvals",
         "short": "Approvals"
       },
       "sales": {
-        "description": "Find a sale, its receipts and status",
         "label": "Sales history",
         "short": "Sales"
       },
       "sortie": {
-        "description": "Record an expense or a repayment",
         "label": "Cash out",
         "short": "Cash out"
       },
       "taux": {
-        "description": "View and update the USD / FC rate",
         "label": "Exchange rate",
         "short": "Rate"
       }
@@ -1077,7 +1055,6 @@
       "cash": "Till",
       "control": "Payment control",
       "history": "History",
-      "home": "Home",
       "steering": "Management",
       "stock": "Stock & customers"
     },
@@ -1331,10 +1308,6 @@
       "sampleCustomer": "Test customer",
       "sampleItem": "Test item",
       "sampleLongItem": "Test item with a very long name to check that it wraps onto the next line",
-      "separation": "Separating the receipt and the stub",
-      "separationHint": "Choose two dialogs if the printer only cuts the paper at the end of each print.",
-      "separationJobs": "Two print dialogs, the receipt then the stub",
-      "separationPage": "One print dialog, one page per document",
       "storageFailed": "The browser refused to save these settings. They apply until this page is closed.",
       "subtitle": "These settings are saved on this computer only.",
       "test": "Print a test",
@@ -1853,6 +1826,7 @@
     "verifyTitle": "Payment check"
   },
   "server": {
+    "accesLimiteAuxDonneesDuJour": "Access is limited to today's data.",
     "accesRefuse": "ACCESS DENIED",
     "accesRefuseReserveAuxAdministrateurs": "Access denied. Administrators only.",
     "accesRefuseVotreRoleNePermetPasCette": "Access denied: your role does not allow this operation.",
@@ -2225,7 +2199,9 @@
     "deniedTitle": "Access denied",
     "errorTitle": "Something went wrong",
     "loading": "Loading…",
-    "mustLogin": "You must be signed in to open this page."
+    "mustLogin": "You must be signed in to open this page.",
+    "noModulesBody": "Contact your administrator to get access to the modules your job requires.",
+    "noModulesTitle": "No module assigned"
   },
   "trend": {
     "averageMark": "Average {{value}}",
@@ -2305,17 +2281,5 @@
     "hourRange": "{{day}}, {{from}}–{{to}}",
     "tableCaptionAll": "Sales, money in and expenses by period",
     "peakAt": "Peak: {{value}} · {{when}}"
-  },
-  "welcome": {
-    "goodAfternoon": "Good afternoon",
-    "goodEvening": "Good evening",
-    "goodMorning": "Good morning",
-    "greeting": "{{greeting}}, {{name}}",
-    "intro": "Choose an operation to get started. Only the modules your account may use are shown.",
-    "introNoModules": "Your account is active. Modules will appear as soon as an administrator assigns them.",
-    "noModulesBody": "Contact your administrator to get access to the modules your job requires.",
-    "noModulesTitle": "No module assigned",
-    "quick": "Everyday operations",
-    "rate": "1 USD = {{rate}} FC"
   }
 }

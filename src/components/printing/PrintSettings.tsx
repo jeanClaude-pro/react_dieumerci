@@ -88,14 +88,6 @@ export default function PrintSettings({ shop }: { shop: ShopIdentity & { receipt
           </select>
         </label>
         <label className="field">
-          <span className="field-label">{t("printing.settings.separation")}</span>
-          <select className="input" value={preferences.separation} onChange={(event) => update({ separation: event.target.value as PrintPreferences["separation"] })}>
-            <option value="page">{t("printing.settings.separationPage")}</option>
-            <option value="jobs">{t("printing.settings.separationJobs")}</option>
-          </select>
-          <span className="field-hint">{t("printing.settings.separationHint")}</span>
-        </label>
-        <label className="field">
           <span className="field-label">{t("printing.settings.pageLength")}</span>
           <select className="input" value={preferences.pageLength} onChange={(event) => update({ pageLength: event.target.value as PrintPreferences["pageLength"] })}>
             <option value="driver">{t("printing.settings.pageLengthDriver")}</option>

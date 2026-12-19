@@ -79,9 +79,9 @@ async function sell() {
   return container;
 }
 
-test("a sale opens one dialog with receipt and stub, and never asks the server to print", async () => {
+test("a sale opens the receipt dialog then the stub dialog, and never asks the server to print", async () => {
   await sell();
-  await waitFor(() => expect(frames.printed).toEqual([["receipt", "stub"]]));
+  await waitFor(() => expect(frames.printed).toEqual([["receipt"], ["stub"]]));
   expect(await screen.findByText(/Fenêtre d'impression fermée/)).toBeInTheDocument();
   expect(calls.filter((call) => call.path.startsWith("/print"))).toEqual([]);
   expect(tokenReads()).toEqual([]);
@@ -95,7 +95,7 @@ test("submitting twice records one sale", async () => {
   const button = submitButton();
   act(() => { button.click(); button.click(); }); // both before React can disable it
   await act(async () => answer());
-  await waitFor(() => expect(frames.printed).toHaveLength(1));
+  await waitFor(() => expect(frames.printed).toHaveLength(2));
   expect(posted()).toHaveLength(1);
 });
 
@@ -119,7 +119,7 @@ test("after a failed preparation the receipt prints from memory, even without a 
   allowImages();
   tokenResponse = () => Promise.reject(new TypeError("Failed to fetch"));
   fireEvent.click(screen.getByRole("button", { name: "Reçu et souche" }));
-  await waitFor(() => expect(frames.printed).toEqual([["receipt", "stub"]]));
+  await waitFor(() => expect(frames.printed).toEqual([["receipt"], ["stub"]]));
   expect(tokenReads()).toEqual([]);
   expect(posted()).toHaveLength(1);
 });
@@ -165,6 +165,6 @@ test("the sale details offer receipt, stub, or both", async () => {
   fireEvent.click((await screen.findAllByRole("button", { name: /Voir les détails/ }))[0]);
   const dialog = await screen.findByRole("dialog");
   fireEvent.click(within(dialog).getByRole("button", { name: "Reçu et souche" }));
-  await waitFor(() => expect(frames.printed).toEqual([["receipt", "stub"]]));
+  await waitFor(() => expect(frames.printed).toEqual([["receipt"], ["stub"]]));
   expect(tokenReads()).toHaveLength(1);
 });

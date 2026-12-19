@@ -94,7 +94,6 @@
   background: var(--ivory-card);
   font-weight: 550;
 }
-.welcome-topbar .welcome-lang { margin-left: auto; margin-right: 0.75rem; }
 .login-lang { position: absolute; top: 1rem; right: 1rem; z-index: 2; }
 
 /* Shared small primitives ------------------------------------------------ */

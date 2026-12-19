@@ -66,7 +66,7 @@ export default function Sidebar() {
     {isDrawer && <button type="button" className="sidebar-scrim" aria-label={t("nav.closeMenu")} onClick={() => setDrawerOpen(false)} />}
     <aside className={`app-sidebar ${expanded ? "is-expanded" : "is-rail"} ${isDrawer ? "is-drawer" : ""}`} aria-label={t("nav.appMenu")}>
       <div className="sidebar-head">
-        <Link to="/" className="sidebar-brand" aria-label={t("nav.brandHome")} title={t("nav.items.home.label")}>
+        <Link to="/" className="sidebar-brand" aria-label={t("nav.brandHome")}>
           <img src="/logo.jpeg" alt="" /><span>ETS. DIEU MERCI<small>{t("nav.tagline")}</small></span>
         </Link>
         <button type="button" className="sidebar-toggle" onClick={toggle} aria-expanded={expanded}
@@ -77,7 +77,7 @@ export default function Sidebar() {
 
       <nav aria-label={t("nav.mainNavigation")} className="sidebar-nav">
         {sections.map(section => <section key={section.key} aria-labelledby={`nav-${section.key}`}>
-          <h2 id={`nav-${section.key}`} className={section.hideTitle ? "sr-only" : undefined}>{sectionTitle(t, section)}</h2>
+          <h2 id={`nav-${section.key}`}>{sectionTitle(t, section)}</h2>
           <ul>
             {section.items.map(item => {
               const Icon = item.icon;

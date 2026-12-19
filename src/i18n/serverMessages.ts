@@ -23,6 +23,7 @@ const EXACT: Record<string, string> = {
   "Access denied: Admins only": "accessDeniedAdminsOnly",
   "Accès refusé : votre rôle ne permet pas cette opération.": "accesRefuseVotreRoleNePermetPasCette",
   "Accès refusé. Réservé aux administrateurs.": "accesRefuseReserveAuxAdministrateurs",
+  "Accès limité aux données du jour.": "accesLimiteAuxDonneesDuJour",
   "Accès réservé aux administrateurs.": "accesReserveAuxAdministrateurs",
   "Action non autorisée sur ce compte": "actionNonAutoriseeSurCeCompte",
   "Administrator access required": "administratorAccessRequired",

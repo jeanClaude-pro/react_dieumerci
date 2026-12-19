@@ -234,7 +234,9 @@ const isExitControlledForDisplay = (sale: Sale) =>
 
 
 export default function SalesHistory() {
-  const { token: authToken } = useAuth();
+  const { token: authToken, user: sessionUser } = useAuth();
+  // Other roles only get the current day; the server enforces it (historyScope.js).
+  const canPickPeriod = sessionUser?.role === "admin";
   const { t } = useTranslation();
 
   // Always prefer the React auth context token; fall back to localStorage
@@ -445,7 +447,7 @@ export default function SalesHistory() {
     params.set("type", "sale");
     
     // Add timeframe parameters based on timeframeType
-    switch(timeframeType) {
+    if (canPickPeriod) switch(timeframeType) {
       case "custom":
         if (queryParams.from) params.append("from", queryParams.from);
         if (queryParams.to) params.append("to", queryParams.to);
@@ -788,7 +790,7 @@ export default function SalesHistory() {
 
   const buildScanStatsQueryString = () => {
     const params = new URLSearchParams();
-    switch (timeframeType) {
+    if (canPickPeriod) switch (timeframeType) {
       case "custom":
         if (queryParams.from) params.set("from", queryParams.from);
         if (queryParams.to) params.set("to", queryParams.to);
@@ -1342,7 +1344,7 @@ export default function SalesHistory() {
         <div className="card-header">
           <h2 id="sales-period-title" className="section-title flex items-center gap-2 min-w-0">
             <Calendar className="w-4 h-4 text-gray-500 shrink-0" aria-hidden="true" />
-            <span className="truncate">{listTitle} · {periodRange ? describePeriod(periodRange) : t("period.invalidShort")}</span>
+            <span className="truncate">{listTitle} · {!canPickPeriod ? t("period.presets.today") : periodRange ? describePeriod(periodRange) : t("period.invalidShort")}</span>
           </h2>
           <button type="button" onClick={clearAllFilters} className="btn btn-ghost btn-sm">
             <RefreshCw aria-hidden="true" />
@@ -1350,8 +1352,8 @@ export default function SalesHistory() {
           </button>
         </div>
         <div className="card-body empty:hidden">
-          <PeriodPicker value={periodSelection} onChange={setPeriodSelection} range={periodRange} />
-          <div className="mt-3">
+          {canPickPeriod && <PeriodPicker value={periodSelection} onChange={setPeriodSelection} range={periodRange} />}
+          <div className={canPickPeriod ? "mt-3" : undefined}>
             <button type="button" onClick={() => setShowAdvancedFilters(!showAdvancedFilters)} aria-expanded={showAdvancedFilters} className="btn btn-ghost btn-sm -ml-3 text-blue-700">
               {showAdvancedFilters ? t("sortieHistory.advancedHide") : t("sortieHistory.advancedShow")}
               <ChevronDown className={`w-4 h-4 transition-transform ${showAdvancedFilters ? "rotate-180" : ""}`} aria-hidden="true" />

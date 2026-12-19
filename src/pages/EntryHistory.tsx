@@ -8,6 +8,7 @@ import { formatDateTimeGMT2 } from "../utils/dateUtils";
 import { serverUrl } from "../utils/constants";
 import PeriodPicker from "../components/inventory/PeriodPicker";
 import { initialPeriodSelection, usePeriodRange } from "../hooks/usePeriodRange";
+import { useAuth } from "../hooks/useAuth";
 import { describePeriod, periodQuery } from "../utils/dashboardPeriod";
 import {
   Search,
@@ -151,7 +152,10 @@ export default function EntryHistory() {
   // Same period calendar as the Fiche de stock.
   const [periodSelection, setPeriodSelection] = useState(() => initialPeriodSelection("today"));
   const periodRange = usePeriodRange(periodSelection);
-  const periodKey = periodRange ? periodQuery(periodRange) : null;
+  // Other roles only get the current day; the server enforces it (historyScope.js).
+  const { user: sessionUser } = useAuth();
+  const canPickPeriod = sessionUser?.role === "admin";
+  const periodKey = !canPickPeriod ? "" : periodRange ? periodQuery(periodRange) : null;
 
   // Edited entries filter state
   const [showEditedEntries, setShowEditedEntries] = useState(false);
@@ -276,7 +280,7 @@ export default function EntryHistory() {
   updateEditedEntriesRef.current = updateEditedEntries;
 
   const fetchEntries = async () => {
-    if (!periodKey) return;
+    if (periodKey === null) return;
     try {
       setLoading(true);
       setError(null);
@@ -720,16 +724,16 @@ export default function EntryHistory() {
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
           <h2 id="entries-period-title" className="section-title flex items-center gap-2 min-w-0">
             <Calendar className="w-4 h-4 text-gray-500 shrink-0" aria-hidden="true" />
-            <span className="truncate">{listTitle} · {periodRange ? describePeriod(periodRange) : t("period.invalidShort")}</span>
+            <span className="truncate">{listTitle} · {!canPickPeriod ? t("period.presets.today") : periodRange ? describePeriod(periodRange) : t("period.invalidShort")}</span>
           </h2>
           <button type="button" aria-label={t("common.refresh")} onClick={fetchEntries} disabled={loading} className="btn btn-secondary btn-sm">
             <RefreshCw className={loading ? "animate-spin" : ""} aria-hidden="true" />
             <span>{t("common.refresh")}</span>
           </button>
         </div>
-        <div className="mt-3">
+        {canPickPeriod && <div className="mt-3">
           <PeriodPicker value={periodSelection} onChange={setPeriodSelection} range={periodRange} />
-        </div>
+        </div>}
         <SummaryStats />
       </section>
 

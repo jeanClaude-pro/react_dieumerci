@@ -209,7 +209,6 @@ export default function SortieHistory() {
     search: ""
   });
 
-  const [initialLoad, setInitialLoad] = useState(true);
   const [summaryStats, setSummaryStats] = useState<ExpenseSummaryStats | null>(null);
   const [appliedFilters, setAppliedFilters] = useState<AppliedFilters | null>(null);
   const [timeframeDescription, setTimeframeDescription] = useState<string>("Today");
@@ -233,8 +232,8 @@ export default function SortieHistory() {
     params.set("page", String(currentPage));
     params.set("limit", "50");
     
-    // Add timeframe parameters based on timeframeType
-    switch(timeframeType) {
+    // Other roles only get the current day: the server enforces it (historyScope.js).
+    if (userPermissions.isAdmin) switch(timeframeType) {
       case "custom":
         if (queryParams.from) params.append("from", queryParams.from);
         if (queryParams.to) params.append("to", queryParams.to);
@@ -295,38 +294,6 @@ export default function SortieHistory() {
       month: "",
     }));
   }, [periodRange, userPermissions.isAdmin]);
-
-  // Effect to automatically set to today's date when timeframe changes to "day"
-  // Latest setSelectedDate for the effect below (its trigger list stays unchanged).
-  const setSelectedDateRef = useRef<typeof setSelectedDate>(undefined as unknown as typeof setSelectedDate);
-  useEffect(() => {
-    if (!initialLoad && timeframeType === "day") {
-      const today = getTodayDate();
-      setSelectedDateRef.current(today);
-    }
-  }, [timeframeType, initialLoad]);
-
-  // Effect to enforce day-only view for non-admin users
-  useEffect(() => {
-    if (!userPermissions.isAdmin && timeframeType !== "day") {
-      setTimeframeType("day");
-      setQueryParams(prev => ({
-        ...prev,
-        date: getTodayDate(),
-        from: "",
-        to: "",
-        year: "",
-        month: ""
-      }));
-    }
-  }, [timeframeType, userPermissions.isAdmin]);
-
-  // Effect to mark initial load as complete
-  useEffect(() => {
-    if (expenses.length > 0) {
-      setInitialLoad(false);
-    }
-  }, [expenses]);
 
   // Fetch current user from API or localStorage
   const fetchCurrentUser = async () => {
@@ -464,12 +431,6 @@ export default function SortieHistory() {
     setSearchTerm("");
     setShowAdvancedFilters(false);
   };
-
-  // Helper function to set selected date (for day view)
-  const setSelectedDate = (date: string) => {
-    handleQueryParamChange("date", date);
-  };
-  setSelectedDateRef.current = setSelectedDate;
 
   const formatDate = (dateString: string) => formatDateTimeGMT2(dateString);
 

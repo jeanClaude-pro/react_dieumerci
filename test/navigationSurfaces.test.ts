@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   canAccessNavigationItem,
   getAccessibleSections,
+  getLandingPath,
   getMobilePrimaryItems,
   navigationSections,
 } from "../src/config/navigation.ts";
@@ -24,7 +25,7 @@ test("phone tab bar shows at most four permitted destinations", () => {
   for (const role of ["admin", "manager", "inventory_manager", "cashier_supervisor", "staff"] as Role[]) {
     assert.ok(getMobilePrimaryItems(user(role)).length <= 4);
   }
-  assert.deepEqual(getMobilePrimaryItems(user("admin")).map((item) => item.id), ["home", "pos", "sales", "products"]);
+  assert.deepEqual(getMobilePrimaryItems(user("admin")).map((item) => item.id), ["pos", "sales", "products", "payment-approval"]);
 });
 
 test("restricted modules stay hidden from roles that cannot open them", () => {
@@ -44,6 +45,11 @@ test("the new sale launcher keeps the historical '/' permission key", () => {
   assert.equal(canAccessNavigationItem(pos, user("manager", ["/sales"])), false);
 });
 
-test("a staff account without grants only sees the home launcher", () => {
-  assert.deepEqual(ids(user("staff")), ["home"]);
+test("there is no home page: every account lands on a module it may open", () => {
+  assert.ok(!allItems.some((item) => item.path === "/"));
+  assert.equal(getLandingPath(user("admin")), "/new-sale");
+  assert.equal(getLandingPath(user("cashier_supervisor")), "/new-sale");
+  assert.equal(getLandingPath(user("manager", ["/sales", "/products"])), "/sales");
+  assert.equal(getLandingPath(user("staff")), null);
+  assert.equal(getLandingPath(null), null);
 });

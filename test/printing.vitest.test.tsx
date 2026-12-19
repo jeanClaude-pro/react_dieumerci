@@ -143,8 +143,8 @@ describe("layout", () => {
 
 describe("preferences", () => {
   it("bounds stored values and survives damaged storage", () => {
-    expect(normalizePrintPreferences({ paperWidth: 58, printableWidth: 500, qrSize: 900, margin: -3, separation: "x" }))
-      .toMatchObject({ paperWidth: 58, printableWidth: 54, qrSize: 46, margin: 0, separation: "page", saleDocuments: "both" });
+    expect(normalizePrintPreferences({ paperWidth: 58, printableWidth: 500, qrSize: 900, margin: -3 }))
+      .toMatchObject({ paperWidth: 58, printableWidth: 54, qrSize: 46, margin: 0, saleDocuments: "both" });
     localStorage.setItem(PRINT_PREFERENCES_KEY, "{broken");
     expect(loadPrintPreferences()).toEqual(DEFAULT_PRINT_PREFERENCES);
   });
@@ -158,21 +158,36 @@ describe("preferences", () => {
 describe("print service", () => {
   const saleJob = async (selection: "both" | "receipt" = "both") => buildSaleDocument(t, sale, await createReceiptQr(TOKEN), selection, prefs);
 
-  it("opens one dialog for receipt and stub, without a popup or a network call", async () => {
+  it("opens one dialog for the receipt then one for the stub, without a popup or a network call", async () => {
     const open = vi.spyOn(window, "open").mockReturnValue(null); // a blocked popup
     const fetchMock = vi.fn().mockRejectedValue(new TypeError("offline"));
     vi.stubGlobal("fetch", fetchMock);
     const phases: string[] = [];
     await expect(printDocument(await saleJob(), { key: nextKey(), onPhase: (phase, sections) => phases.push(`${phase}:${sections}`) })).resolves.toBe("closed");
-    expect(frames.printed).toEqual([["receipt", "stub"]]);
-    expect(phases).toEqual(["preparing:receipt,stub", "dialog:receipt,stub"]);
+    expect(frames.printed).toEqual([["receipt"], ["stub"]]);
+    expect(phases).toEqual(["preparing:receipt,stub", "dialog:receipt", "dialog:stub"]);
     expect(open).not.toHaveBeenCalled();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("opens two dialogs, receipt first, with the separate jobs preference", async () => {
-    await printDocument(await saleJob(), { key: nextKey(), preferences: { ...prefs, separation: "jobs" } });
-    expect(frames.printed).toEqual([["receipt"], ["stub"]]);
+  it("opens the stub's dialog only once the receipt's dialog has closed", async () => {
+    let close!: () => void;
+    frames.onPrint = (win) => { close = () => win.dispatchEvent(new Event("afterprint")); };
+    const job = printDocument(await saleJob(), { key: nextKey() });
+    await vi.waitFor(() => expect(frames.printed).toEqual([["receipt"]]));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(frames.printed).toEqual([["receipt"]]);
+    close();
+    await vi.waitFor(() => expect(frames.printed).toEqual([["receipt"], ["stub"]]));
+    close();
+    await job;
+  });
+
+  it("opens no dialog at all when the stub is not printable", async () => {
+    const source = await saleJob();
+    const job = printDocument({ ...source, sections: [source.sections[0], { ...source.sections[1], html: "<p>x</p>" }] }, { key: nextKey() });
+    await expect(job).rejects.toMatchObject({ code: "qr-missing" });
+    expect(frames.printed).toEqual([]);
   });
 
   it("waits for a slow QR decode before opening the dialog", async () => {
@@ -266,7 +281,7 @@ describe("settings screen", () => {
     fireEvent.change(screen.getByLabelText("Largeur du papier"), { target: { value: "58" } });
     expect(loadPrintPreferences()).toMatchObject({ paperWidth: 58, printableWidth: 48 });
     fireEvent.click(screen.getByRole("button", { name: "Imprimer un test" }));
-    await waitFor(() => expect(frames.printed).toEqual([["receipt", "stub"]]));
+    await waitFor(() => expect(frames.printed).toEqual([["receipt"], ["stub"]]));
     expect(document.querySelector<HTMLIFrameElement>("iframe[data-print-frame]")!.contentDocument!.body.textContent).toContain("SANS VALEUR");
     cleanup();
   });
