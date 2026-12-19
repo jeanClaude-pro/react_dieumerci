@@ -50,6 +50,7 @@ src/
     inventory/               period picker, stock card, stock movements, charts
     ui/                      Dialog, ResponsiveTable, PageHeader, States, LanguageToggle, …
   pages/                     one folder or file per screen
+  printing/                  every printed document and the print service (see §8)
   utils/                     pricing, formatting, receipt scanning, stock helpers
 test/                        node tests (*.test.ts) and component tests (*.vitest.test.tsx)
 ```
@@ -95,7 +96,28 @@ Forest Green `#1f7a4d` / `#24613f`, Ivory `#f7f5ef` (cards `#fffdf9`), Charcoal 
 `segmented`) instead of one-off styles. Tables switch to cards on narrow screens (`ResponsiveTable`), and row
 actions stay pinned on the right when a wide table scrolls.
 
-## 8. Notes
+## 8. Printing
+
+Every document is printed by the **browser**, through the printer driver installed on the computer (USB, Ethernet or
+Wi-Fi). The server never talks to a printer, and no extension or local program is needed.
+
+- `src/printing/printService.ts` is the only code that opens a print dialog. It loads the document in a hidden frame
+  (no pop-up), waits for the QR codes, images, fonts and layout, then opens the dialog. Jobs run one at a time.
+- `saleDocuments.ts` (receipt, stub) and `cashDocuments.ts` (cash in / cash out) build the documents;
+  `printDocument.ts` holds the thermal and A4 page styles. To print something new, build a `PrintDocument` and pass it
+  to `usePrintJob()`.
+- A receipt whose QR is missing or unreadable is never sent to the dialog. Receipt and stub share one QR image, made
+  from the token issued by the server.
+- The sale is recorded before printing starts, so a printing problem never changes or repeats it. The first print
+  needs no connection. Each **extra copy** is authorized by the server and recorded in the audit log.
+- The browser cannot tell whether paper came out. The app only says that the dialog was opened and closed.
+- *Administration → Receipt → Printing on this device*: paper width, printable width, margin, QR size, page length,
+  documents printed after a sale, one or two dialogs, preview and test print. These are stored per computer.
+- Set in the **printer driver**, not in the app: printer choice, 80 mm roll format, paper cut (after each page or each
+  document), blank-paper saving and density. In the print dialog, choose margins “Default” or “None”, scale 100, and
+  turn headers and footers off.
+
+## 9. Notes
 
 - `src/pages/pos/Pos.tsx` is an older POS screen that is no longer routed; the live screen is `pages/NewSale.tsx`.
 - Products have no purchase or selling price to manage: prices are typed in New sale for each sale.

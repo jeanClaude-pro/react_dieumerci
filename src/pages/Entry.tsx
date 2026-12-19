@@ -12,8 +12,9 @@ import { entryCategoryLabel, entrySourceLabel, uiPaymentLabel } from "../utils/e
 import { serverUrl } from "../utils/constants";
 import { createAmountSnapshot } from "../utils/salePricing";
 import { apiRequest } from "../lib/api";
-import { FESTIVE_GREETING_CSS, festiveGreetingHtml } from "../utils/festiveGreeting";
-import { printAndClose } from "../utils/printWindow";
+import PrintStatus from "../components/printing/PrintStatus";
+import { buildEntryDocument } from "../printing/cashDocuments";
+import { usePrintJob } from "../printing/usePrintJob";
 
 interface Entry {
   _id: string;
@@ -75,16 +76,6 @@ function uiToModelPayment(pm: UiPayment): "cash" | "card" | "transfer" | "other"
   return "other";
 }
 
-// User-typed text is written into the print window as HTML
-function escapeHtml(value: unknown): string {
-  return String(value ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
-
 // Safe JSON parser to handle HTML errors
 async function readJsonSafe(res: Response) {
   const ct = res.headers.get("content-type") || "";
@@ -99,7 +90,7 @@ export default function Entry() {
   const [receiptData, setReceiptData] = useState<EntryReceiptData | null>(null);
   const [exchangeRate, setExchangeRate] = useState<ExchangeRate | null>(null);
   const [loadingRate, setLoadingRate] = useState(true);
-  const receiptRef = useRef<HTMLDivElement>(null);
+  const { state: printState, busy: printBusy, run: runPrintJob } = usePrintJob();
   const submittingRef = useRef(false);
 
   const { user: currentUser } = useAuth();
@@ -221,681 +212,26 @@ export default function Entry() {
 
   const formatFc = (amount: number) => formatFC(amount);
   const formatCurrency = (amount: number) => formatUSD(amount);
-  // Printed labels (receipt and stub follow the interface language).
-  const L = (key: string) => escapeHtml(t(`receipt.${key}`));
   const enteredAmountText = (data: EntryReceiptData) => data.enteredCurrency === "FC"
     ? `${data.enteredAmount.toLocaleString(activeLocale())} FC`
     : `$${data.enteredAmount.toFixed(2)}`;
 
-  // Print function for entry receipt only
-  const printReceiptOnly = () => {
-    const printWindow = window.open("", "_blank", "width=320,height=600");
-    if (printWindow && receiptData) {
-      printWindow.document.write(`
-<html>
-  <head>
-    <title>${L("entryReceiptTitle")}</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <style>
-      * {
-        margin: 0;
-        padding: 0;
-        box-sizing: border-box;
-      }
-      body { 
-        font-family: 'Courier New', Courier, monospace; 
-        margin: 0; 
-        padding: 0; 
-        font-size: 13px;
-        font-weight: bold;
-        line-height: 1.1;
-        width: 72mm;
-        background-color: white;
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
-        display: flex;
-        justify-content: center;
-      }
-      .receipt-container { 
-        width: 70mm;
-        margin: 0 auto;
-        padding: 0.5mm;
-        border: none;
-        text-align: center;
-      }
-      .header { 
-        text-align: center; 
-        margin-bottom: 1mm; 
-        padding-bottom: 1mm;
-        border-bottom: 2px double #000;
-      }
-      .shop-name {
-        font-size: 15px;
-        font-weight: bold;
-        margin-bottom: 0.5mm;
-        text-transform: uppercase;
-      }
-      .shop-details {
-        font-size: 11px;
-        margin-bottom: 0.3mm;
-        line-height: 1;
-        font-weight: bold;
-      }
-      .receipt-info {
-        margin: 1mm 0;
-        padding: 1mm;
-        background-color: #f8f8f8;
-        border-left: 3px solid #000;
-      }
-      .receipt-title {
-        font-size: 13px;
-        font-weight: bold;
-        margin: 1mm 0;
-        text-transform: uppercase;
-        background-color: #000;
-        color: white;
-        padding: 1mm;
-        border-radius: 2px;
-      }
-      .entry-badge {
-        background-color: #000;
-        color: white;
-        padding: 2mm;
-        font-weight: bold;
-        text-align: center;
-        margin: 1mm 0;
-        font-size: 14px;
-        border-radius: 3px;
-      }
-      .details-section {
-        margin: 1mm 0;
-        padding: 1mm;
-        background-color: #fafafa;
-        border: 1px solid #eee;
-      }
-      .detail-row { 
-        display: flex;
-        justify-content: space-between;
-        margin-bottom: 0.5mm;
-        padding: 0 1mm;
-        border-bottom: 1px dotted #ddd;
-      }
-      .detail-label {
-        text-align: left;
-        font-weight: bold;
-        font-size: 12px;
-        flex: 1;
-      }
-      .detail-value {
-        text-align: right;
-        font-weight: bold;
-        font-size: 12px;
-        flex: 1;
-      }
-      .amount-section { 
-        font-weight: bold; 
-        margin-top: 1mm;
-        padding: 1mm;
-        background-color: #f0f0f0;
-        border: 1px solid #ddd;
-        border-radius: 3px;
-      }
-      .amount-row {
-        display: flex;
-        justify-content: space-between;
-        margin-bottom: 0.3mm;
-        font-size: 13px;
-        padding: 0 1mm;
-      }
-      .payment-method {
-        text-transform: uppercase;
-        font-weight: bold;
-        font-size: 13px;
-        color: #000;
-      }
-      .footer { 
-        text-align: center; 
-        margin-top: 1mm; 
-        font-size: 11px;
-        font-weight: bold;
-        padding: 1mm;
-        background-color: #f8f8f8;
-        border-top: 1px dashed #000;
-      }
-      .agent-info {
-        margin-top: 1mm;
-        text-align: center;
-        font-weight: bold;
-        font-size: 12px;
-        padding: 1mm;
-        background-color: #e8e8e8;
-        border: 1px solid #ccc;
-        border-radius: 2px;
-      }
-      .sender-info {
-        margin: 1mm 0;
-        padding: 1mm;
-        font-weight: bold;
-        text-align: center;
-        background-color: #f5f5f5;
-        border: 1px solid #ddd;
-        border-radius: 3px;
-      }
-      .sender-field {
-        margin-bottom: 0.3mm;
-        font-size: 12px;
-      }
-      .separator {
-        border-top: 1px dashed #000;
-        margin: 1mm 0;
-      }
-      .cut-line {
-        text-align: center;
-        margin: 1mm 0;
-        font-weight: bold;
-        font-size: 11px;
-        color: #000;
-        letter-spacing: 1px;
-      }
-      .thank-you {
-        font-weight: bold;
-        margin: 0.5mm 0;
-        font-size: 12px;
-      }
-      .warning {
-        font-size: 10px;
-        color: #000;
-        margin: 0.3mm 0;
-        font-weight: bold;
-      }
-      .description {
-        margin: 1mm 0;
-        padding: 1mm;
-        background-color: #f5f5f5;
-        border-left: 3px solid #ccc;
-        font-size: 11px;
-        font-weight: bold;
-        border-radius: 2px;
-      }
-      .section-divider {
-        height: 2px;
-        background: linear-gradient(to right, transparent, #000, transparent);
-        margin: 1mm 0;
-      }
-      @media print {
-        @page {
-          margin: 0 !important;
-          size: 72mm auto !important;
-        }
-        body { 
-          margin: 0 !important; 
-          padding: 0 !important; 
-          width: 72mm !important;
-          font-size: 13px !important;
-          background: white !important;
-          font-weight: bold !important;
-          height: auto !important;
-          overflow: hidden !important;
-          -webkit-print-color-adjust: exact !important;
-          print-color-adjust: exact !important;
-          display: flex !important;
-          justify-content: center !important;
-        }
-        .receipt-container { 
-          border: none !important; 
-          box-shadow: none !important; 
-          margin: 0 auto !important;
-          padding: 0.5mm !important;
-          width: 70mm !important;
-          page-break-after: avoid !important;
-          page-break-inside: avoid !important;
-        }
-        .cut-line {
-          page-break-after: always !important;
-          margin-bottom: 0 !important;
-        }
-        body::after,
-        body::before {
-          display: none !important;
-          content: none !important;
-        }
-      }
-    ${FESTIVE_GREETING_CSS}
-    </style>
-  </head>
-  <body>
-    <div class="receipt-container">
-      <div class="header">
-        <div class="shop-name"><strong>${escapeHtml(receiptData.shopName)}</strong></div>
-        <div class="shop-details"><strong>${escapeHtml(receiptData.shopAddress)}</strong></div>
-        <div class="shop-details">${L("tel")}: <strong>${escapeHtml(receiptData.shopNumber)}</strong></div>
-        <div class="shop-details"><strong>${escapeHtml(receiptData.shopRegistration)}</strong></div>
-      </div>
-      
-      <div class="section-divider"></div>
-      
-      <div class="receipt-info">
-        <div class="shop-details">${L("date")}: <strong>${escapeHtml(receiptData.date)}</strong></div>
-        <div class="shop-details">${L("receiptNo")}: <strong>${escapeHtml(receiptData.receiptNumber)}</strong></div>
-      </div>
-      
-      <div class="entry-badge">
-        <strong>💰 ${L("entryConfirmed")} 💰</strong>
-      </div>
-      
-      <div class="sender-info">
-        <div class="sender-field">${L("receivedFrom")}: <strong>${escapeHtml(receiptData.receivedFrom.name.toUpperCase())}</strong></div>
-        <div class="sender-field">${L("phone")}: <strong>${escapeHtml(receiptData.receivedFrom.phone)}</strong></div>
-        ${
-          receiptData.receivedFrom.email
-            ? `<div class="sender-field">${L("email")}: <strong>${escapeHtml(receiptData.receivedFrom.email)}</strong></div>`
-            : ""
-        }
-      </div>
-      
-      ${receiptData.description ? `
-        <div class="description">
-          <strong>${L("description")}:</strong> <strong>${escapeHtml(receiptData.description)}</strong>
-        </div>
-      ` : ''}
-      
-      <div class="receipt-title">${L("entryDetails")}</div>
-      
-      <div class="details-section">
-        <div class="detail-row">
-          <div class="detail-label"><strong>${L("source")}:</strong></div>
-          <div class="detail-value"><strong>${escapeHtml(entrySourceLabel(t, receiptData.source))}</strong></div>
-        </div>
-        <div class="detail-row">
-          <div class="detail-label"><strong>${L("category")}:</strong></div>
-          <div class="detail-value"><strong>${escapeHtml(entryCategoryLabel(t, receiptData.category))}</strong></div>
-        </div>
-        <div class="detail-row">
-          <div class="detail-label"><strong>${L("paymentMethod")}:</strong></div>
-          <div class="detail-value"><strong>${escapeHtml(uiPaymentLabel(t, receiptData.paymentMethod).toUpperCase())}</strong></div>
-        </div>
-      </div>
-      
-      <div class="amount-section">
-        <div class="amount-row">
-          <div><strong>${L("amountReceived")}:</strong></div>
-          <div><strong>${enteredAmountText(receiptData)}</strong></div>
-        </div>
-        ${
-          receiptData.enteredCurrency === "FC"
-            ? `<div class="amount-row">
-                 <div><strong>${L("usdEquivalent")}:</strong></div>
-                 <div><strong>$${receiptData.amountUSD.toFixed(2)}</strong></div>
-               </div>`
-            : ''
-        }
-      </div>
-      
-      <div class="agent-info">
-        ${L("recordedBy")}: <strong>${escapeHtml(receiptData.agent.toUpperCase())}</strong>
-      </div>
-      
-      ${festiveGreetingHtml()}
-      <div class="footer">
-        <div class="thank-you"><strong>${L("entrySaved")}</strong></div>
-        <div class="warning"><strong>${L("keepAsProof")}</strong></div>
-        <div class="warning"><strong>${L("thanksTrust")}</strong></div>
-        <div class="thank-you"><strong>${L("seeYou")}</strong></div>
-      </div>
-
-      <!-- PAPER CUT INDICATOR -->
-      <div class="cut-line">
-        ✄ ────────────────────────── ✄
-      </div>
-    </div>
-  </body>
-</html>
-`);
-      printWindow.document.close();
-      printAndClose(printWindow);
-    }
-  };
-
-  // Print function for entry stub only
-  const printStubOnly = () => {
-    const printWindow = window.open("", "_blank", "width=320,height=600");
-    if (printWindow && receiptData) {
-      printWindow.document.write(`
-<html>
-  <head>
-    <title>${L("entryStubTitle")}</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <style>
-      * {
-        margin: 0;
-        padding: 0;
-        box-sizing: border-box;
-      }
-      body { 
-        font-family: 'Courier New', Courier, monospace; 
-        margin: 0; 
-        padding: 0; 
-        font-size: 13px;
-        font-weight: bold;
-        line-height: 1.1;
-        width: 72mm;
-        background-color: white;
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
-        display: flex;
-        justify-content: center;
-      }
-      .stub-container { 
-        width: 70mm;
-        margin: 0 auto;
-        padding: 0.5mm;
-        border: none;
-        text-align: center;
-      }
-      .header { 
-        text-align: center; 
-        margin-bottom: 1mm; 
-        padding-bottom: 1mm;
-        border-bottom: 2px double #000;
-      }
-      .shop-name {
-        font-size: 14px;
-        font-weight: bold;
-        margin-bottom: 0.5mm;
-        text-transform: uppercase;
-      }
-      .shop-details {
-        font-size: 11px;
-        margin-bottom: 0.3mm;
-        line-height: 1;
-        font-weight: bold;
-      }
-      .receipt-info {
-        margin: 1mm 0;
-        padding: 1mm;
-        background-color: #f8f8f8;
-        border-left: 3px solid #000;
-      }
-      .receipt-title {
-        font-size: 13px;
-        font-weight: bold;
-        margin: 1mm 0;
-        text-transform: uppercase;
-        background-color: #000;
-        color: white;
-        padding: 1mm;
-        border-radius: 2px;
-      }
-      .stub-number {
-        font-size: 13px;
-        font-weight: bold;
-        margin: 1mm 0;
-        text-transform: uppercase;
-        background-color: #333;
-        color: white;
-        padding: 1mm 2mm;
-        border-radius: 3px;
-      }
-      .details-section {
-        margin: 1mm 0;
-        padding: 1mm;
-        background-color: #fafafa;
-        border: 1px solid #eee;
-      }
-      .detail-row { 
-        display: flex;
-        justify-content: space-between;
-        margin-bottom: 0.5mm;
-        padding: 0 1mm;
-        border-bottom: 1px dotted #ddd;
-      }
-      .detail-label {
-        text-align: left;
-        font-weight: bold;
-        font-size: 12px;
-        flex: 1;
-      }
-      .detail-value {
-        text-align: right;
-        font-weight: bold;
-        font-size: 12px;
-        flex: 1;
-      }
-      .amount-section { 
-        font-weight: bold; 
-        margin-top: 1mm;
-        padding: 1mm;
-        background-color: #f0f0f0;
-        border: 1px solid #ddd;
-        border-radius: 3px;
-      }
-      .amount-row {
-        display: flex;
-        justify-content: space-between;
-        margin-bottom: 0.3mm;
-        font-size: 13px;
-        padding: 0 1mm;
-      }
-      .payment-method {
-        text-transform: uppercase;
-        font-weight: bold;
-        font-size: 13px;
-      }
-      .stub-footer { 
-        text-align: center; 
-        margin-top: 1mm; 
-        font-size: 11px;
-        font-weight: bold;
-        padding: 1mm;
-        background-color: #e8e8e8;
-        border: 1px solid #ccc;
-        border-radius: 3px;
-      }
-      .agent-info {
-        margin-top: 1mm;
-        text-align: center;
-        font-weight: bold;
-        font-size: 12px;
-        padding: 1mm;
-        background-color: #f5f5f5;
-        border: 1px solid #ddd;
-        border-radius: 2px;
-      }
-      .sender-info {
-        margin: 1mm 0;
-        padding: 1mm;
-        font-weight: bold;
-        text-align: center;
-        background-color: #f5f5f5;
-        border: 1px solid #ddd;
-        border-radius: 3px;
-      }
-      .sender-field {
-        margin-bottom: 0.3mm;
-        font-size: 12px;
-      }
-      .separator {
-        border-top: 1px dashed #000;
-        margin: 1mm 0;
-      }
-      .cut-line {
-        text-align: center;
-        margin: 1mm 0;
-        font-weight: bold;
-        font-size: 11px;
-        color: #000;
-        letter-spacing: 1px;
-      }
-      .thank-you {
-        font-weight: bold;
-        margin: 0.5mm 0;
-        font-size: 12px;
-      }
-      .warning {
-        font-size: 10px;
-        color: #000;
-        margin: 0.3mm 0;
-        font-weight: bold;
-      }
-      .description {
-        margin: 1mm 0;
-        padding: 1mm;
-        background-color: #f5f5f5;
-        border-left: 3px solid #ccc;
-        font-size: 11px;
-        font-weight: bold;
-        border-radius: 2px;
-      }
-      .section-divider {
-        height: 2px;
-        background: linear-gradient(to right, transparent, #000, transparent);
-        margin: 1mm 0;
-      }
-      @media print {
-        @page {
-          margin: 0 !important;
-          size: 72mm auto !important;
-        }
-        body { 
-          margin: 0 !important; 
-          padding: 0 !important; 
-          width: 72mm !important;
-          font-size: 13px !important;
-          background: white !important;
-          font-weight: bold !important;
-          height: auto !important;
-          overflow: hidden !important;
-          -webkit-print-color-adjust: exact !important;
-          print-color-adjust: exact !important;
-          display: flex !important;
-          justify-content: center !important;
-        }
-        .stub-container { 
-          border: none !important; 
-          box-shadow: none !important; 
-          margin: 0 auto !important;
-          padding: 0.5mm !important;
-          width: 70mm !important;
-          page-break-after: avoid !important;
-          page-break-inside: avoid !important;
-        }
-        .cut-line {
-          page-break-after: always !important;
-          margin-bottom: 0 !important;
-        }
-        body::after,
-        body::before {
-          display: none !important;
-          content: none !important;
-        }
-      }
-    </style>
-  </head>
-  <body>
-    <div class="stub-container">
-      <div class="header">
-        <div class="shop-name"><strong>${escapeHtml(receiptData.shopName)}</strong></div>
-        <div class="shop-details"><strong>${escapeHtml(receiptData.shopAddress)}</strong></div>
-        <div class="shop-details">${L("tel")}: <strong>${escapeHtml(receiptData.shopNumber)}</strong></div>
-      </div>
-      
-      <div class="section-divider"></div>
-      
-      <div class="receipt-info">
-        <div class="shop-details">${L("date")}: <strong>${escapeHtml(receiptData.date)}</strong></div>
-        <div class="shop-details">${L("receiptNo")}: <strong>${escapeHtml(receiptData.receiptNumber)}</strong></div>
-      </div>
-      
-      <div class="stub-number">
-        <strong>${L("entryStubNo")}${escapeHtml(receiptData.stubNumber)}</strong>
-      </div>
-      
-      <div class="sender-info">
-        <div class="sender-field">${L("receivedFrom")}: <strong>${escapeHtml(receiptData.receivedFrom.name.toUpperCase())}</strong></div>
-        <div class="sender-field">${L("phone")}: <strong>${escapeHtml(receiptData.receivedFrom.phone)}</strong></div>
-      </div>
-      
-      ${receiptData.description ? `
-        <div class="description">
-          <strong>${L("description")}:</strong> <strong>${escapeHtml(receiptData.description)}</strong>
-        </div>
-      ` : ''}
-      
-      <div class="receipt-title">${L("entryDetails")}</div>
-      
-      <div class="details-section">
-        <div class="detail-row">
-          <div class="detail-label"><strong>${L("source")}:</strong></div>
-          <div class="detail-value"><strong>${escapeHtml(entrySourceLabel(t, receiptData.source))}</strong></div>
-        </div>
-        <div class="detail-row">
-          <div class="detail-label"><strong>${L("category")}:</strong></div>
-          <div class="detail-value"><strong>${escapeHtml(entryCategoryLabel(t, receiptData.category))}</strong></div>
-        </div>
-        <div class="detail-row">
-          <div class="detail-label"><strong>${L("paymentMethod")}:</strong></div>
-          <div class="detail-value"><strong>${escapeHtml(uiPaymentLabel(t, receiptData.paymentMethod).toUpperCase())}</strong></div>
-        </div>
-      </div>
-      
-      <div class="amount-section">
-        <div class="amount-row">
-          <div><strong>${L("amountReceived")}:</strong></div>
-          <div><strong>${enteredAmountText(receiptData)}</strong></div>
-        </div>
-      </div>
-      
-      <div class="agent-info">
-        ${L("recordedBy")}: <strong>${escapeHtml(receiptData.agent.toUpperCase())}</strong>
-      </div>
-      
-      <div class="stub-footer">
-        <div class="thank-you"><strong>${L("entryStub")}</strong></div>
-        <div class="warning"><strong>${escapeHtml(receiptData.shopName)}</strong></div>
-        <div class="warning"><strong>${L("keepStub")}</strong></div>
-        <div class="warning">${L("receiptNo")}: <strong>${escapeHtml(receiptData.receiptNumber)}</strong></div>
-        <div class="warning">${L("date")}: <strong>${escapeHtml(receiptData.date)}</strong></div>
-        <div class="warning">${L("source")}: <strong>${escapeHtml(entrySourceLabel(t, receiptData.source))}</strong></div>
-        <div class="warning">${L("amount")}: <strong>${enteredAmountText(receiptData)}</strong></div>
-      </div>
-      
-      <!-- PAPER CUT INDICATOR -->
-      <div class="cut-line">
-        ✄ ────────────────────────── ✄
-      </div>
-    </div>
-  </body>
-</html>
-`);
-      printWindow.document.close();
-      printAndClose(printWindow);
-    }
-  };
-
-  // Sequential printing function for entries
-  const printSequentially = () => {
-    // Print receipt first
-    printReceiptOnly();
-    
-    // Wait 2 seconds then print stub
-    setTimeout(() => {
-      printStubOnly();
-    }, 2000);
-  };
-  // Latest printSequentially for the effect below (its trigger list stays unchanged).
-  const printSequentiallyRef = useRef(printSequentially);
-  printSequentiallyRef.current = printSequentially;
-
-  useEffect(() => {
-    if (receiptData) {
-      // Small delay to ensure the receipt data is set
-      const timer = setTimeout(() => {
-        printSequentiallyRef.current();
-      }, 500);
-
-      return () => clearTimeout(timer);
-    }
-  }, [receiptData]);
+  const printEntry = (data: EntryReceiptData, kinds: Array<"receipt" | "stub">) =>
+    runPrintJob(`entry:${data.receiptNumber}:${kinds.join("+")}`, () =>
+      buildEntryDocument(t, {
+        shop: data,
+        date: data.date,
+        receiptNumber: data.receiptNumber,
+        receivedFrom: data.receivedFrom,
+        description: data.description,
+        source: entrySourceLabel(t, data.source),
+        category: entryCategoryLabel(t, data.category),
+        paymentMethod: uiPaymentLabel(t, data.paymentMethod),
+        amount: enteredAmountText(data),
+        usdEquivalent: data.enteredCurrency === "FC" ? `$${data.amountUSD.toFixed(2)}` : undefined,
+        agent: data.agent,
+        footer: [t("receipt.entrySaved"), t("receipt.keepAsProof"), t("receipt.thanksTrust"), t("receipt.seeYou")],
+      }, kinds));
 
   async function handleEntry(e: React.FormEvent) {
     e.preventDefault();
@@ -985,6 +321,7 @@ export default function Entry() {
       });
 
       setMessage(t("entry.success", { id: entryId }));
+      void printEntry(newReceiptData, ["receipt", "stub"]);
     } catch (e) {
       console.error("Error creating entry:", e);
       setError(e instanceof Error && e.message ? e.message : t("entry.failed"));
@@ -1008,14 +345,14 @@ export default function Entry() {
         <div className="alert alert-success" role="status">
           <CheckCircle2 aria-hidden="true" /><span>{message} <a href="/entryhistory" className="underline">{t("entry.seeHistory")}</a></span>
           {receiptData && (
-            // Auto-print runs outside a click, so the browser may block the popups; these reprint on demand.
             <span className="flex gap-2 ml-auto">
-              <button type="button" onClick={printReceiptOnly} className="underline">{t("entry.reprintReceipt")}</button>
-              <button type="button" onClick={printStubOnly} className="underline">{t("entry.reprintStub")}</button>
+              <button type="button" disabled={printBusy} onClick={() => void printEntry(receiptData, ["receipt"])} className="underline">{t("entry.reprintReceipt")}</button>
+              <button type="button" disabled={printBusy} onClick={() => void printEntry(receiptData, ["stub"])} className="underline">{t("entry.reprintStub")}</button>
             </span>
           )}
         </div>
       )}
+      {message && <PrintStatus state={printState} />}
       {error && <div className="alert alert-danger" role="alert"><AlertTriangle aria-hidden="true" /><span>{error}</span></div>}
 
       <form onSubmit={handleEntry} className="card cash-form">
@@ -1095,7 +432,6 @@ export default function Entry() {
       </form>
 
       {/* Hidden receipt container */}
-      <div ref={receiptRef} style={{ display: "none" }} />
     </div>
   );
 }

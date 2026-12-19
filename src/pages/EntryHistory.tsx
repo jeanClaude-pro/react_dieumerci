@@ -33,9 +33,10 @@ import { serverMessage } from "../i18n/serverMessages";
 import { entryCategoryLabel, entrySourceLabel, uiPaymentLabel } from "../utils/entryLabels";
 import { pdfSafe } from "../utils/pdfText";
 import type { CountAmount, FieldChange, FieldChanges } from "../types/records";
-import { FESTIVE_GREETING_CSS, festiveGreetingHtml } from "../utils/festiveGreeting";
 import { getVerifiedUserRaw } from "../lib/sessionManager";
-import { printAndClose } from "../utils/printWindow";
+import PrintStatus from "../components/printing/PrintStatus";
+import { buildEntryDocument } from "../printing/cashDocuments";
+import { usePrintJob } from "../printing/usePrintJob";
 
 interface EditHistoryEntry {
   editedBy: string;
@@ -139,6 +140,7 @@ export default function EntryHistory() {
     reason: "",
   });
   const [message, setMessage] = useState<string | null>(null);
+  const { state: printState, busy: printBusy, run: runPrintJob } = usePrintJob();
   const [error, setError] = useState<string | null>(null);
 
   // User state for role checking
@@ -413,135 +415,24 @@ export default function EntryHistory() {
     );
   };
 
-  // Print function for entry receipt
-  const esc = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
-  const L = (key: string) => esc(t(`receipt.${key}`));
-  const printEntryReceipt = (entry: Entry) => {
-    const printWindow = window.open("", "_blank", "width=320,height=600");
-    if (printWindow) {
-      printWindow.document.write(`
-<html>
-  <head>
-    <title>${L("entryReceiptTitle")}</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <style>
-      * { margin: 0; padding: 0; box-sizing: border-box; }
-      body {
-        font-family: 'Courier New', Courier, monospace;
-        margin: 0; padding: 0;
-        font-size: 12px; font-weight: bold; line-height: 1.2;
-        width: 80mm; background-color: white;
-        -webkit-print-color-adjust: exact; print-color-adjust: exact;
-      }
-      .receipt-container { width: 78mm; margin: 0 auto; padding: 1mm 2mm; border: none; text-align: center; position: relative; }
-      .logo-watermark { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-image: url('${window.location.origin}/logo.jpeg'); background-repeat: no-repeat; background-position: center; background-size: 65%; opacity: 0.18; pointer-events: none; z-index: 0; }
-      .content-wrapper { position: relative; z-index: 1; }
-      .header { text-align: center; margin-bottom: 2mm; padding-bottom: 1mm; border-bottom: 2px double #000; }
-      .shop-name { font-size: 14px; font-weight: bold; margin-bottom: 0.5mm; text-transform: uppercase; }
-      .shop-details { font-size: 10px; margin-bottom: 0.3mm; line-height: 1.2; font-weight: bold; }
-      .receipt-info { margin: 2mm 0; padding: 1mm 2mm; background-color: #f8f8f8; border-left: 3px solid #000; text-align: left; }
-      .receipt-title { font-size: 11px; font-weight: bold; margin: 1mm 0; text-transform: uppercase; background-color: #000; color: white; padding: 1mm 2mm; border-radius: 2px; text-align: center; }
-      .entry-badge { background-color: #000; color: white; padding: 2mm; font-weight: bold; text-align: center; margin: 1mm 0; font-size: 13px; border-radius: 3px; }
-      .details-section { margin: 0; padding: 0; background-color: #fafafa; border: none; }
-      .detail-row { display: flex; justify-content: space-between; margin-bottom: 0.5mm; padding: 0.5mm 2mm; border-bottom: 1px dotted #ddd; font-size: 10px; }
-      .detail-label { text-align: left; font-weight: bold; font-size: 10px; flex: 1; }
-      .detail-value { text-align: right; font-weight: bold; font-size: 10px; flex: 1; }
-      .amount-section { font-weight: bold; margin-top: 2mm; padding: 1mm 2mm; background-color: #f0f0f0; border: 1px solid #ddd; border-radius: 3px; }
-      .amount-row { display: flex; justify-content: space-between; margin-bottom: 0.5mm; font-size: 11px; padding: 0 1mm; }
-      .payment-method { text-transform: uppercase; font-weight: bold; font-size: 11px; color: #000; }
-      .footer { text-align: center; margin-top: 2mm; font-size: 10px; font-weight: bold; padding: 1mm 2mm; background-color: #f8f8f8; border-top: 1px dashed #000; }
-      .agent-info { margin-top: 2mm; text-align: center; font-weight: bold; font-size: 10px; padding: 1mm 2mm; background-color: #e8e8e8; border: 1px solid #ccc; border-radius: 2px; }
-      .sender-info { margin: 2mm 0; padding: 1mm 2mm; font-weight: bold; text-align: left; background-color: #f5f5f5; border: 1px solid #ddd; border-radius: 3px; font-size: 10px; }
-      .sender-field { margin-bottom: 0.3mm; font-size: 10px; }
-      .cut-line { text-align: center; margin: 2mm 0 0 0; font-weight: bold; font-size: 10px; color: #000; letter-spacing: 1px; }
-      .thank-you { font-weight: bold; margin: 0.5mm 0; font-size: 10px; }
-      .warning { font-size: 9px; color: #000; margin: 0.3mm 0; font-weight: bold; }
-      .description { margin: 1mm 0; padding: 1mm 2mm; background-color: #f5f5f5; border-left: 3px solid #ccc; font-size: 10px; font-weight: bold; border-radius: 2px; text-align: left; }
-      .section-divider { height: 2px; background: linear-gradient(to right, transparent, #000, transparent); margin: 1mm 0; }
-      @media print {
-        @page { margin: 0 !important; size: 80mm auto !important; }
-        body { margin: 0 !important; padding: 0 !important; width: 80mm !important; font-size: 12px !important; background: white !important; font-weight: bold !important; height: auto !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-        .receipt-container { border: none !important; box-shadow: none !important; margin: 0 auto !important; padding: 1mm 2mm !important; width: 78mm !important; }
-        .cut-line { page-break-after: always !important; margin-bottom: 0 !important; }
-        body::after, body::before { display: none !important; content: none !important; }
-      }
-    ${FESTIVE_GREETING_CSS}
-    </style>
-  </head>
-  <body>
-    <div class="receipt-container">
-      <div class="logo-watermark"></div>
-      <div class="content-wrapper">
-      <div class="header">
-        <div class="shop-name"><strong>${shopSettings.shopName}</strong></div>
-        <div class="shop-details"><strong>${shopSettings.shopAddress}</strong></div>
-        <div class="shop-details">${L("tel")}: <strong>${shopSettings.shopNumber}</strong></div>
-        <div class="shop-details"><strong>${shopSettings.shopRegistration}</strong></div>
-      </div>
-      
-      <div class="section-divider"></div>
-      
-      <div class="receipt-info">
-        <div class="shop-details">${L("date")}: <strong>${formatDate(entry.createdAt)}</strong></div>
-        <div class="shop-details">${L("receiptNo")}: <strong>${entry.entryId}</strong></div>
-      </div>
-      
-      <div class="entry-badge">
-        <strong>💰 ${L("entryConfirmed")} 💰</strong>
-      </div>
-      
-      <div class="sender-info">
-        <div class="sender-field">${L("receivedFrom")}: <strong>${esc(entry.receivedFrom.name.toUpperCase())}</strong></div>
-        <div class="sender-field">${L("phone")}: <strong>${esc(entry.receivedFrom.phone)}</strong></div>
-        ${entry.receivedFrom.email ? `<div class="sender-field">${L("email")}: <strong>${esc(entry.receivedFrom.email)}</strong></div>` : ""}
-      </div>
-      
-      ${entry.description ? `<div class="description"><strong>${L("description")}:</strong> <strong>${esc(entry.description)}</strong></div>` : ''}
-      
-      <div class="receipt-title">${L("entryDetails")}</div>
-      
-      <div class="details-section">
-        <div class="detail-row">
-          <div class="detail-label"><strong>${L("source")}:</strong></div>
-          <div class="detail-value"><strong>${esc(entrySourceLabel(t, entry.source))}</strong></div>
-        </div>
-        <div class="detail-row">
-          <div class="detail-label"><strong>${L("category")}:</strong></div>
-          <div class="detail-value"><strong>${esc(entryCategoryLabel(t, entry.category))}</strong></div>
-        </div>
-        <div class="detail-row">
-          <div class="detail-label"><strong>${L("paymentMethod")}:</strong></div>
-          <div class="detail-value"><strong>${esc(uiPaymentLabel(t, entry.paymentMethod).toUpperCase())}</strong></div>
-        </div>
-      </div>
-      
-      <div class="amount-section">
-        <div class="amount-row">
-          <div><strong>${L("amountReceived")}:</strong></div>
-          <div><strong>${formatOriginalAmount(entry)}</strong></div>
-        </div>
-      </div>
-      
-      <div class="agent-info">
-        ${L("recordedBy")}: <strong>${esc((entry.createdBy?.username || t("entryHistory.notSpecified")).toUpperCase())}</strong>
-      </div>
-      
-      ${festiveGreetingHtml()}
-      <div class="footer">
-        <div class="thank-you"><strong>${esc(shopSettings.receiptFooter === null ? t("receipt.defaultFooter") : shopSettings.receiptFooter || t("receipt.entrySaved"))}</strong></div>
-        <div class="warning"><strong>${L("keepAsProof")}</strong></div>
-      </div>
-
-      <div class="cut-line">✄ ────────────────────────── ✄</div>
-      </div>
-    </div>
-  </body>
-</html>
-`);
-      printWindow.document.close();
-      printAndClose(printWindow);
-    }
-  };
+  const printEntryReceipt = (entry: Entry) =>
+    runPrintJob(`entry:${entry.entryId}:receipt`, () =>
+      buildEntryDocument(t, {
+        shop: shopSettings,
+        date: formatDate(entry.createdAt),
+        receiptNumber: entry.entryId,
+        receivedFrom: entry.receivedFrom,
+        description: entry.description,
+        source: entrySourceLabel(t, entry.source),
+        category: entryCategoryLabel(t, entry.category),
+        paymentMethod: uiPaymentLabel(t, entry.paymentMethod),
+        amount: formatOriginalAmount(entry),
+        agent: entry.createdBy?.username || t("entryHistory.notSpecified"),
+        footer: [
+          shopSettings.receiptFooter === null ? t("receipt.defaultFooter") : shopSettings.receiptFooter || t("receipt.entrySaved"),
+          t("receipt.keepAsProof"),
+        ],
+      }, ["receipt"], "history"));
 
   const generateEntryPDF = (entry: Entry) => {
     const doc = new jsPDF();
@@ -849,6 +740,7 @@ export default function EntryHistory() {
           <button type="button" aria-label={t("common.closeMessage")} onClick={() => setMessage(null)} className="btn btn-ghost btn-icon btn-sm -my-1 -mr-1"><X aria-hidden="true" /></button>
         </div>
       )}
+      {!showModal && <PrintStatus state={printState} />}
       {error && !showEditModal && (
         <div className="alert alert-danger" role="alert">
           <AlertTriangle className="w-5 h-5" aria-hidden="true" />
@@ -921,7 +813,7 @@ export default function EntryHistory() {
                           <button type="button" aria-label={t("entryHistory.downloadPdf")} title={t("entryHistory.downloadPdf")} onClick={() => generateEntryPDF(entry)} className="btn btn-ghost btn-sm">
                             <Download aria-hidden="true" /><span className="ui-action-label">PDF</span>
                           </button>
-                          <button type="button" aria-label={t("entryHistory.printReceipt")} title={t("entryHistory.printReceipt")} onClick={() => printEntryReceipt(entry)} className="btn btn-ghost btn-sm">
+                          <button type="button" aria-label={t("entryHistory.printReceipt")} title={t("entryHistory.printReceipt")} disabled={printBusy} onClick={() => void printEntryReceipt(entry)} className="btn btn-ghost btn-sm">
                             <Printer aria-hidden="true" /><span className="ui-action-label">{t("common.print")}</span>
                           </button>
                           <button type="button" aria-label={t("entryHistory.deleteEntry")} title={t("entryHistory.deleteEntry")} onClick={() => handleDeleteEntry(entry)} disabled={entry.status === "deleted"} className="btn btn-ghost btn-sm text-red-600">
@@ -993,11 +885,12 @@ export default function EntryHistory() {
 
               {selectedEntry.editHistory && selectedEntry.editHistory.length > 0 && renderChangeComparison(selectedEntry)}
             </div>
+            <PrintStatus state={printState} />
             <footer className="dialog-foot flex-wrap">
               <button type="button" onClick={() => setShowModal(false)} className="btn btn-secondary">{t("common.close")}</button>
               <button type="button" onClick={() => openEditModal(selectedEntry)} disabled={selectedEntry.status === "deleted"} className="btn btn-secondary"><Edit aria-hidden="true" />{t("entryHistory.editEntry")}</button>
               <button type="button" onClick={() => generateEntryPDF(selectedEntry)} className="btn btn-secondary"><Download aria-hidden="true" />{t("entryHistory.downloadPdf")}</button>
-              <button type="button" onClick={() => printEntryReceipt(selectedEntry)} className="btn btn-primary"><Printer aria-hidden="true" />{t("entryHistory.printReceipt")}</button>
+              <button type="button" disabled={printBusy} onClick={() => void printEntryReceipt(selectedEntry)} className="btn btn-primary"><Printer aria-hidden="true" />{t("entryHistory.printReceipt")}</button>
             </footer>
           </div>
         </Dialog>

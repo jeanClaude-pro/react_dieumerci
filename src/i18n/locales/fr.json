@@ -1116,7 +1116,6 @@
     "loadingItems": "Chargement des articles…",
     "noMatch": "Aucun article ne correspond à « {{term}} ».",
     "noProducts": "Aucun article disponible à la vente pour le moment.",
-    "noQr": "Le serveur n'a pas retourné le QR sécurisé du reçu",
     "notEnough": "pas assez de stock",
     "outOfStock": "En rupture de stock",
     "pay": {
@@ -1134,8 +1133,6 @@
     "priceLocked": "Prix verrouillé (permission requise)",
     "pricePositive": "Le prix unitaire doit être supérieur à zéro",
     "priceUsd": "Prix en USD",
-    "printReceiptFailed": "Impression du reçu impossible",
-    "printStubFailed": "Impression de la souche impossible",
     "productsFailed": "Chargement des articles impossible ({{status}})",
     "qtyOf": "Quantité de {{name}}",
     "qtyPositive": "La quantité doit être supérieure à zéro",
@@ -1180,7 +1177,7 @@
     "stockOut": "En rupture",
     "submit": "Valider la vente",
     "subtitle": "Client, articles, panier puis encaissement.",
-    "success": "Vente effectuée avec succès. Impression du reçu et de la souche…",
+    "success": "Vente enregistrée avec succès.",
     "title": "Nouvelle vente",
     "totalReceived": "Total reçu",
     "unitPrice": "Prix unitaire",
@@ -1301,6 +1298,56 @@
   "pricing": {
     "amountPositive": "Le montant saisi doit être supérieur à zéro",
     "rateRequired": "Un taux de change valide est requis pour un montant en FC"
+  },
+  "printing": {
+    "documents": {
+      "both": "Reçu et souche",
+      "label": "Documents à imprimer",
+      "receipt": "Reçu client seul",
+      "stub": "Souche seule"
+    },
+    "error": {
+      "dialog": "Le navigateur n'a pas pu ouvrir la fenêtre d'impression. Réessayez.",
+      "generic": "Le document n'a pas pu être préparé pour l'impression.",
+      "image": "Une image du document n'a pas pu être chargée : rien n'a été envoyé à l'impression.",
+      "qr": "Le QR de contrôle est absent ou invalide : rien n'a été envoyé à l'impression. Si une vente vient d'être enregistrée, elle l'est bien : imprimez-la depuis l'historique des ventes.",
+      "reprintOffline": "Une copie supplémentaire doit être autorisée par le serveur. Vérifiez la connexion puis réessayez.",
+      "saleChanged": "Cette vente a été modifiée depuis. Imprimez-la depuis l'historique des ventes.",
+      "timeout": "La préparation du document a pris trop de temps. Réessayez."
+    },
+    "settings": {
+      "driverHint": "Le choix de l'imprimante, la coupe du papier et la densité se règlent dans la fenêtre d'impression et dans le pilote de l'imprimante.",
+      "margin": "Marge (mm)",
+      "pageLength": "Longueur de page",
+      "pageLengthDriver": "Format du pilote de l'imprimante (recommandé)",
+      "pageLengthFit": "Ajustée à la hauteur du document",
+      "pageLengthHint": "Essayez la page ajustée si du papier blanc sort après chaque reçu.",
+      "paperWidth": "Largeur du papier",
+      "preview": "Aperçu du reçu",
+      "printableWidth": "Largeur imprimable (mm)",
+      "qrSize": "Taille du QR (mm)",
+      "reset": "Valeurs par défaut",
+      "saleDocuments": "Documents imprimés après une vente",
+      "sampleCustomer": "Client test",
+      "sampleItem": "Article test",
+      "sampleLongItem": "Article test avec un nom très long pour vérifier le retour à la ligne",
+      "separation": "Séparation du reçu et de la souche",
+      "separationHint": "Choisissez deux fenêtres si l'imprimante ne coupe le papier qu'à la fin de chaque impression.",
+      "separationJobs": "Deux fenêtres d'impression, le reçu puis la souche",
+      "separationPage": "Une seule fenêtre d'impression, une page par document",
+      "storageFailed": "Le navigateur a refusé d'enregistrer ces réglages. Ils s'appliquent jusqu'à la fermeture de cette page.",
+      "subtitle": "Ces réglages sont enregistrés sur cet ordinateur uniquement.",
+      "test": "Imprimer un test",
+      "testNotice": "TEST D'IMPRESSION - SANS VALEUR",
+      "title": "Impression sur cet appareil",
+      "widthHint": "Sur du papier de 80 mm, une Epson TM-T20 imprime sur 72 mm. Réduisez la largeur si le texte est coupé sur les bords."
+    },
+    "status": {
+      "closed": "Fenêtre d'impression fermée. Vérifiez que le papier est bien sorti ; sinon, imprimez à nouveau.",
+      "dialog": "Fenêtre d'impression ouverte.",
+      "preparing": "Préparation du document…",
+      "unconfirmed": "Demande envoyée au navigateur. Si aucune fenêtre d'impression n'est apparue, imprimez à nouveau."
+    }
   },
   "products": {
     "actions": {
@@ -1728,7 +1775,6 @@
     "pieces": "Nombre de pièces",
     "piecesTimes": "Pièces : {{count}} ×",
     "price": "Prix",
-    "printEscPos": "Imprimer le reçu (ESC/POS)",
     "productName": "Nom de l'article",
     "productNotFound": "Article sélectionné introuvable",
     "qrUnavailable": "QR du reçu indisponible",

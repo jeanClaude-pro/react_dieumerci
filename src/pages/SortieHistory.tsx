@@ -38,9 +38,10 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import type { AppliedFilters, ExpenseHistoryEntry, ExpenseSummaryStats } from "../types/records";
-import { FESTIVE_GREETING_CSS, festiveGreetingHtml } from "../utils/festiveGreeting";
 import { getVerifiedUserRaw } from "../lib/sessionManager";
-import { printAndClose } from "../utils/printWindow";
+import PrintStatus from "../components/printing/PrintStatus";
+import { buildExpenseDocument } from "../printing/cashDocuments";
+import { usePrintJob } from "../printing/usePrintJob";
 
 interface ExpenseItem {
   _id: string;
@@ -170,6 +171,7 @@ export default function SortieHistory() {
   const [editingExpense, setEditingExpense] = useState<ExpenseItem | null>(null);
   const [deletingExpense, setDeletingExpense] = useState<ExpenseItem | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const { state: printState, busy: printBusy, run: runPrintJob } = usePrintJob();
   const [error, setError] = useState<string | null>(null);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [editForm, setEditForm] = useState({
@@ -760,280 +762,29 @@ export default function SortieHistory() {
     }
   };
 
-  // Print function for expense receipt
-  const esc = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
-  const L = (key: string) => esc(t(`receipt.${key}`));
-  const printExpenseReceipt = (expense: ExpenseItem) => {
-    const printWindow = window.open("", "_blank", "width=320,height=600");
-    if (printWindow) {
-      // Format the amount directly for the print window
-      const formattedAmount = expense.enteredCurrency === "FC"
-        ? `${(expense.enteredAmount ?? expense.amountFC ?? 0).toLocaleString(activeLocale())} FC (${t("entryHistory.equiv")} $${(expense.amountUSD ?? expense.amount).toFixed(2)})`
-        : formatUSD(expense.enteredAmount ?? expense.amount);
-
-      const formattedDate = formatDateTimeGMT2(expense.createdAt);
-      const validatedDate = expense.validatedAt
-        ? formatDateTimeGMT2(expense.validatedAt)
-        : formattedDate;
-
-      printWindow.document.write(`
-<html>
-  <head>
-    <title>${L("expenseReceiptTitle")}</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <style>
-      * {
-        margin: 0;
-        padding: 0;
-        box-sizing: border-box;
-      }
-      body { 
-        font-family: 'Courier New', Courier, monospace; 
-        margin: 0; 
-        padding: 0; 
-        font-size: 13px;
-        font-weight: bold;
-        line-height: 1.1;
-        width: 72mm;
-        background-color: white;
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
-        display: flex;
-        justify-content: center;
-      }
-      .receipt-container { 
-        width: 70mm;
-        margin: 0 auto;
-        padding: 0.5mm;
-        border: none;
-        text-align: center;
-      }
-      .header { 
-        text-align: center; 
-        margin-bottom: 1mm; 
-        padding-bottom: 1mm;
-        border-bottom: 2px double #000;
-      }
-      .shop-name {
-        font-size: 15px;
-        font-weight: bold;
-        margin-bottom: 0.5mm;
-        text-transform: uppercase;
-      }
-      .shop-details {
-        font-size: 11px;
-        margin-bottom: 0.3mm;
-        line-height: 1;
-        font-weight: bold;
-      }
-      .receipt-info {
-        margin: 1mm 0;
-        padding: 1mm;
-        background-color: #f8f8f8;
-        border-left: 3px solid #000;
-      }
-      .receipt-title {
-        font-size: 13px;
-        font-weight: bold;
-        margin: 1mm 0;
-        text-transform: uppercase;
-        background-color: #000;
-        color: white;
-        padding: 1mm;
-        border-radius: 2px;
-      }
-      .expense-details {
-        margin: 1mm 0;
-        padding: 1mm;
-        background-color: #fafafa;
-        border: 1px solid #eee;
-      }
-      .detail-row { 
-        display: flex;
-        justify-content: space-between;
-        margin-bottom: 0.5mm;
-        padding: 0 1mm;
-        border-bottom: 1px dotted #ddd;
-      }
-      .detail-label {
-        text-align: left;
-        font-weight: bold;
-        font-size: 12px;
-        flex: 1;
-      }
-      .detail-value {
-        text-align: right;
-        font-weight: bold;
-        font-size: 12px;
-        flex: 1;
-      }
-      .total-section { 
-        font-weight: bold; 
-        margin-top: 1mm;
-        padding: 1mm;
-        background-color: #f0f0f0;
-        border: 1px solid #ddd;
-        border-radius: 3px;
-      }
-      .total-row {
-        display: flex;
-        justify-content: space-between;
-        margin-bottom: 0.3mm;
-        font-size: 13px;
-        padding: 0 1mm;
-      }
-      .payment-method {
-        text-transform: uppercase;
-        font-weight: bold;
-        font-size: 13px;
-        color: #000;
-      }
-      .footer { 
-        text-align: center; 
-        margin-top: 1mm; 
-        font-size: 11px;
-        font-weight: bold;
-        padding: 1mm;
-        background-color: #f8f8f8;
-        border-top: 1px dashed #000;
-      }
-      .validation-info {
-        margin-top: 1mm;
-        text-align: center;
-        font-weight: bold;
-        font-size: 12px;
-        padding: 1mm;
-        background-color: #e8f5e8;
-        border: 1px solid #4caf50;
-        border-radius: 2px;
-      }
-      .section-divider {
-        height: 2px;
-        background: linear-gradient(to right, transparent, #000, transparent);
-        margin: 1mm 0;
-      }
-      .cut-line {
-        text-align: center;
-        margin: 1mm 0;
-        font-weight: bold;
-        font-size: 11px;
-        color: #000;
-        letter-spacing: 1px;
-      }
-      @media print {
-        @page {
-          margin: 0 !important;
-          size: 72mm auto !important;
-        }
-        body { 
-          margin: 0 !important; 
-          padding: 0 !important; 
-          width: 72mm !important;
-          font-size: 13px !important;
-          background: white !important;
-          font-weight: bold !important;
-          height: auto !important;
-          overflow: hidden !important;
-          -webkit-print-color-adjust: exact !important;
-          print-color-adjust: exact !important;
-          display: flex !important;
-          justify-content: center !important;
-        }
-        .receipt-container { 
-          border: none !important; 
-          box-shadow: none !important; 
-          margin: 0 auto !important;
-          padding: 0.5mm !important;
-          width: 70mm !important;
-          page-break-after: avoid !important;
-          page-break-inside: avoid !important;
-        }
-        .cut-line {
-          page-break-after: always !important;
-          margin-bottom: 0 !important;
-        }
-        body::after,
-        body::before {
-          display: none !important;
-          content: none !important;
-        }
-      }
-    ${FESTIVE_GREETING_CSS}
-    </style>
-  </head>
-  <body>
-    <div class="receipt-container">
-      <div class="header">
-        <div class="shop-name"><strong>ETS. DIEU MERCI</strong></div>
-        <div class="shop-details"><strong>Av Manono Coin Munama N°39, C. Kenya, Lubumbashi</strong></div>
-        <div class="shop-details">${L("tel")}: <strong>+243 977 771 421 / +243 853 549 102</strong></div>
-        <div class="shop-details"><strong>RCCM: 14-A-017885</strong></div>
-      </div>
-      
-      <div class="section-divider"></div>
-      
-      <div class="receipt-info">
-        <div class="shop-details">${L("date")}: <strong>${formattedDate}</strong></div>
-        <div class="shop-details">${L("receiptNo")}: <strong>${esc(expense.expenseId)}</strong></div>
-      </div>
-      
-      <div class="receipt-title">${L("expenseReceipt")}</div>
-      
-      <div class="expense-details">
-        <div class="detail-row">
-          <div class="detail-label"><strong>${L("reason")}:</strong></div>
-          <div class="detail-value"><strong>${esc(expense.reason.toUpperCase())}</strong></div>
-        </div>
-        <div class="detail-row">
-          <div class="detail-label"><strong>${L("recipient")}:</strong></div>
-          <div class="detail-value"><strong>${esc(expense.recipientName.toUpperCase())}</strong></div>
-        </div>
-        <div class="detail-row">
-          <div class="detail-label"><strong>${L("phone")}:</strong></div>
-          <div class="detail-value"><strong>${esc(expense.recipientPhone)}</strong></div>
-        </div>
-        <div class="detail-row">
-          <div class="detail-label"><strong>${L("amount")}:</strong></div>
-          <div class="detail-value"><strong>${formattedAmount}</strong></div>
-        </div>
-        <div class="detail-row">
-          <div class="detail-label"><strong>${L("payment")}:</strong></div>
-          <div class="detail-value"><strong>${esc(uiPaymentLabel(t, expense.paymentMethod).toUpperCase())}</strong></div>
-        </div>
-      </div>
-      
-      <div class="total-section">
-        <div class="total-row">
-          <div><strong>${L("totalAmount")}:</strong></div>
-          <div><strong>${formattedAmount}</strong></div>
-        </div>
-      </div>
-      
-      <div class="validation-info">
-        ${L("validatedBy")}: <strong>${esc(expense.validatedBy || "ADMIN")}</strong><br>
-        ${L("on")}: <strong>${validatedDate}</strong>
-      </div>
-      
-      ${festiveGreetingHtml()}
-      <div class="footer">
-        <div class="thank-you"><strong>${L("expenseStub")}</strong></div>
-        <div class="warning"><strong>${L("keepStub")}</strong></div>
-        <div class="warning">${L("receiptNo")}: <strong>${esc(expense.expenseId)}</strong></div>
-        <div class="warning">${L("date")}: <strong>${formattedDate}</strong></div>
-      </div>
-      
-      <!-- PAPER CUT INDICATOR -->
-      <div class="cut-line">
-        ✄ ────────────────────────── ✄
-      </div>
-    </div>
-  </body>
-</html>
-`);
-      printWindow.document.close();
-      printAndClose(printWindow);
-    }
-  };
+  const printExpenseReceipt = (expense: ExpenseItem) =>
+    runPrintJob(`expense:${expense.expenseId}`, () => {
+      const date = formatDateTimeGMT2(expense.createdAt);
+      return buildExpenseDocument(t, {
+        shop: {
+          shopName: "ETS. DIEU MERCI",
+          shopAddress: "Av Manono Coin Munama N°39, C. Kenya, Lubumbashi",
+          shopNumber: "+243 977 771 421 / +243 853 549 102",
+          shopRegistration: "RCCM: 14-A-017885",
+        },
+        date,
+        receiptNumber: expense.expenseId,
+        reason: expense.reason,
+        recipientName: expense.recipientName,
+        recipientPhone: expense.recipientPhone,
+        paymentMethod: uiPaymentLabel(t, expense.paymentMethod),
+        amount: expense.enteredCurrency === "FC"
+          ? `${(expense.enteredAmount ?? expense.amountFC ?? 0).toLocaleString(activeLocale())} FC (${t("entryHistory.equiv")} $${(expense.amountUSD ?? expense.amount).toFixed(2)})`
+          : formatUSD(expense.enteredAmount ?? expense.amount),
+        validatedBy: expense.validatedBy || "ADMIN",
+        validatedAt: expense.validatedAt ? formatDateTimeGMT2(expense.validatedAt) : date,
+      });
+    });
 
   // Check if user can edit this expense
   const canEditExpense = (expense: ExpenseItem): boolean => {
@@ -1233,6 +984,7 @@ export default function SortieHistory() {
           <button type="button" aria-label={t("common.closeMessage")} onClick={() => setMessage(null)} className="btn btn-ghost btn-icon btn-sm -my-1 -mr-1"><X aria-hidden="true" /></button>
         </div>
       )}
+      {!showModal && <PrintStatus state={printState} />}
       {error && (
         <div className="alert alert-danger" role="alert">
           <AlertTriangle className="w-5 h-5" aria-hidden="true" />
@@ -1314,7 +1066,7 @@ export default function SortieHistory() {
                         </button>
                       )}
                       {expense.status === "validated" && (
-                        <button type="button" aria-label={t("entryHistory.printReceipt")} title={t("entryHistory.printReceipt")} onClick={() => printExpenseReceipt(expense)} className="btn btn-ghost btn-sm">
+                        <button type="button" aria-label={t("entryHistory.printReceipt")} title={t("entryHistory.printReceipt")} disabled={printBusy} onClick={() => void printExpenseReceipt(expense)} className="btn btn-ghost btn-sm">
                           <Printer aria-hidden="true" /><span className="ui-action-label">{t("common.print")}</span>
                         </button>
                       )}
@@ -1377,6 +1129,7 @@ export default function SortieHistory() {
                 </section>
               )}
             </div>
+            <PrintStatus state={printState} />
             <footer className="dialog-foot flex-wrap">
               <button type="button" onClick={() => setShowModal(false)} className="btn btn-secondary">{t("common.close")}</button>
               <button type="button" onClick={() => fetchExpenseHistory(selectedExpense._id)} className="btn btn-secondary"><History aria-hidden="true" />{t("sortieHistory.history")}</button>
@@ -1385,7 +1138,7 @@ export default function SortieHistory() {
               {userPermissions.canValidate && selectedExpense.status !== "validated" && selectedExpense.status !== "rejected" && (
                 <button type="button" onClick={() => openValidationModal(selectedExpense)} className="btn btn-primary"><CheckCircle aria-hidden="true" />{t("sortieHistory.validateOrReject")}</button>
               )}
-              {selectedExpense.status === "validated" && <button type="button" onClick={() => printExpenseReceipt(selectedExpense)} className="btn btn-primary"><Printer aria-hidden="true" />{t("entryHistory.printReceipt")}</button>}
+              {selectedExpense.status === "validated" && <button type="button" disabled={printBusy} onClick={() => void printExpenseReceipt(selectedExpense)} className="btn btn-primary"><Printer aria-hidden="true" />{t("entryHistory.printReceipt")}</button>}
             </footer>
           </div>
         </Dialog>

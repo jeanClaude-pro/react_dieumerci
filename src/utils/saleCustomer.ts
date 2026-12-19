@@ -14,7 +14,7 @@ export interface SaleCustomerPayload {
 
 /**
  * Customer part of the POST /sales payload.
- * Walk-in: optional display name only — never a phone, and the server never
+ * Walk-in: required display name only — never a phone, and the server never
  * creates a Customer record for it. Registered: unchanged (name + phone).
  */
 export function buildSaleCustomer(input: SaleCustomerInput): SaleCustomerPayload | undefined {
@@ -25,15 +25,12 @@ export function buildSaleCustomer(input: SaleCustomerInput): SaleCustomerPayload
   return { name: input.customerName, phone: input.customerPhone, email: "" };
 }
 
-/** Name printed on the receipt. */
+/** Name printed on the receipt. Walk-in sales now require an entered name. */
 export function receiptCustomerName(input: SaleCustomerInput): string {
-  return input.isWalkIn ? input.customerName.trim() || WALK_IN_LABEL : input.customerName;
+  return input.isWalkIn ? input.customerName.trim() : input.customerName;
 }
 
-/** Walk-in needs nothing; a registered customer still needs name and phone. */
+/** Every sale needs a name; only registered customers also need a phone. */
 export function isSaleCustomerValid(input: SaleCustomerInput): boolean {
-  return (
-    input.isWalkIn ||
-    (input.customerName.trim() !== "" && input.customerPhone.trim() !== "")
-  );
+  return input.customerName.trim() !== "" && (input.isWalkIn || input.customerPhone.trim() !== "");
 }

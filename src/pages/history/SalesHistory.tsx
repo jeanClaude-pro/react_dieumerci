@@ -41,7 +41,6 @@ import {
   X,
 } from "lucide-react";
 import jsPDF from "jspdf";
-import QRCode from "qrcode";
 import {
   getItemOriginalCurrency,
   getItemOriginalTotal,
@@ -54,9 +53,15 @@ import {
   type SaleCurrency,
 } from "../../utils/salePricing";
 import type { AppliedFilters, FieldChange, FieldChanges, SalesSummaryStats } from "../../types/records";
-import { FESTIVE_GREETING_CSS, festiveGreetingHtml } from "../../utils/festiveGreeting";
 import { getVerifiedUserRaw } from "../../lib/sessionManager";
-import { printAndClose } from "../../utils/printWindow";
+import PrintStatus from "../../components/printing/PrintStatus";
+import SalePrintButtons from "../../components/printing/SalePrintButtons";
+import { printErrorMessage } from "../../printing/printErrors";
+import { loadPrintPreferences, type SaleDocumentSelection } from "../../printing/printPreferences";
+import { requestReceiptToken } from "../../printing/receiptAuthorization";
+import { createReceiptQr } from "../../printing/receiptQr";
+import { buildSaleDocument } from "../../printing/saleDocuments";
+import { usePrintJob } from "../../printing/usePrintJob";
 
 interface SaleItem {
   productId: string;
@@ -102,7 +107,6 @@ interface Sale {
   type?: string;
   isWalkIn?: boolean;
   exchangeRate?: number;
-  receiptToken?: string;
   receiptVerification?: {
     version: number;
     paymentStatus: "pending" | "approved" | "rejected";
@@ -121,6 +125,12 @@ interface Sale {
     reason: string;
   };
 }
+
+// Legacy sales may contain the old generic walk-in label. Never print that
+// label as though it were the customer's name; new and edited sales require
+// the cashier to enter the actual name.
+const receiptCustomerName = (sale: Sale) =>
+  sale.customer.name.trim() === WALK_IN_LABEL ? "—" : sale.customer.name.trim();
 
 interface Product {
   _id: string;
@@ -315,6 +325,7 @@ export default function SalesHistory() {
   // Admin-only manual receipt-control override (row selection + bulk submit)
   const [selectedOverrideIds, setSelectedOverrideIds] = useState<Set<string>>(new Set());
   const [overrideSubmitting, setOverrideSubmitting] = useState(false);
+  const { state: printState, busy: printBusy, run: runPrintJob } = usePrintJob();
 
   // Fetch current user on component mount
   // Latest fetchCurrentUser for the effect below (its trigger list stays unchanged).
@@ -771,30 +782,9 @@ export default function SalesHistory() {
     );
   };
 
-  const getReceiptQr = async (sale: Sale): Promise<{ receiptToken: string; qrDataUrl: string }> => {
-    let receiptToken = sale.receiptToken;
-    if (!receiptToken) {
-      const response = await fetch(`${serverUrl}/sales/${sale._id}/receipt-token`, {
-        headers: { Authorization: `Bearer ${getToken()}` },
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok || !data.receiptToken) {
-        throw new Error(serverMessage(data.message, t("salesHistory.qrUnavailable")));
-      }
-      receiptToken = data.receiptToken;
-    }
-    if (!receiptToken) throw new Error(t("salesHistory.qrUnavailable"));
-    const qrDataUrl = await (QRCode.toDataURL(receiptToken, {
-      errorCorrectionLevel: "M",
-      margin: 4,
-      width: 320,
-      color: { dark: "#000000", light: "#ffffff" },
-    }) as Promise<string>);
-    return {
-      receiptToken,
-      qrDataUrl,
-    };
-  };
+  // Every reprint and PDF goes through the server: it authorizes and journals it.
+  const getReceiptQr = async (sale: Sale) =>
+    createReceiptQr(await requestReceiptToken(sale._id, getToken()));
 
   const buildScanStatsQueryString = () => {
     const params = new URLSearchParams();
@@ -838,390 +828,31 @@ export default function SalesHistory() {
 
   fetchScanStatsRef.current = fetchScanStats;
 
-  // Print function for ESC/POS receipt - opens print dialog
-  const printESC_POSReceipt = async (sale: Sale) => {
-    let qrDataUrl: string;
-    try {
-      ({ qrDataUrl } = await getReceiptQr(sale));
-    } catch (error) {
-      setError(error instanceof Error ? error.message : t("salesHistory.qrUnavailable"));
-      return;
-    }
-    const printWindow = window.open("", "_blank", "width=320,height=600");
-    if (printWindow) {
-      printWindow.document.write(`
-<html>
-  <head>
-    <title>${t("newSale.receipt.title")}</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <style>
-      * {
-        margin: 0;
-        padding: 0;
-        box-sizing: border-box;
-      }
-      body {
-        font-family: 'Courier New', Courier, monospace;
-        margin: 0;
-        padding: 0;
-        font-size: 12px;
-        font-weight: bold;
-        line-height: 1.2;
-        width: 80mm;
-        background-color: white;
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
-      }
-      .receipt-container {
-        width: 78mm;
-        margin: 0 auto;
-        padding: 1mm 2mm;
-        border: none;
-        text-align: center;
-        position: relative;
-      }
-      .logo-watermark {
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        background-image: url('${window.location.origin}/logo.jpeg');
-        background-repeat: no-repeat;
-        background-position: center;
-        background-size: 65%;
-        opacity: 0.18;
-        pointer-events: none;
-        z-index: 0;
-      }
-      .content-wrapper {
-        position: relative;
-        z-index: 1;
-      }
-      .header {
-        text-align: center;
-        margin-bottom: 2mm;
-        padding-bottom: 1mm;
-        border-bottom: 2px double #000;
-      }
-      .shop-name {
-        font-size: 15px;
-        font-weight: bold;
-        margin-bottom: 0.5mm;
-        text-transform: uppercase;
-      }
-      .shop-details {
-        font-size: 11px;
-        margin-bottom: 0.3mm;
-        line-height: 1;
-        font-weight: bold;
-      }
-      .receipt-info {
-        margin: 2mm 0;
-        padding: 1mm 2mm;
-        background-color: #f8f8f8;
-        border-left: 3px solid #000;
-        text-align: left;
-      }
-      .receipt-title {
-        font-size: 11px;
-        font-weight: bold;
-        margin: 1mm 0;
-        text-transform: uppercase;
-        background-color: #000;
-        color: white;
-        padding: 1mm 2mm;
-        border-radius: 2px;
-        text-align: center;
-      }
-      .items-section {
-        margin: 0;
-        padding: 0;
-        background-color: #fafafa;
-        border: none;
-        border-top: none;
-      }
-      .items-col-header {
-        display: flex;
-        justify-content: space-between;
-        background-color: #e0e0e0;
-        padding: 1mm 2mm;
-        font-weight: bold;
-        text-transform: uppercase;
-        font-size: 10px;
-        margin: 0;
-        border-bottom: 1px solid #999;
-      }
-      .col-article {
-        flex: 2;
-        text-align: left;
-      }
-      .col-qte {
-        width: 10mm;
-        text-align: center;
-      }
-      .col-pu {
-        width: 18mm;
-        text-align: right;
-      }
-      .col-pt {
-        width: 18mm;
-        text-align: right;
-      }
-      .item-row {
-        display: flex;
-        justify-content: space-between;
-        margin-bottom: 0.5mm;
-        padding: 0.5mm 2mm;
-        border-bottom: 1px dotted #ddd;
-        font-size: 10px;
-      }
-      .item-name {
-        flex: 2;
-        text-align: left;
-        font-weight: bold;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        padding-right: 1mm;
-      }
-      .item-quantity {
-        width: 10mm;
-        text-align: center;
-        font-weight: bold;
-      }
-      .item-unit-price {
-        width: 18mm;
-        text-align: right;
-        font-weight: bold;
-      }
-      .item-line-total {
-        width: 18mm;
-        text-align: right;
-        font-weight: bold;
-      }
-      .total-section {
-        font-weight: bold;
-        margin-top: 2mm;
-        padding: 1mm 2mm;
-        background-color: #f0f0f0;
-        border: 1px solid #ddd;
-        border-radius: 3px;
-      }
-      .total-row {
-        display: flex;
-        justify-content: space-between;
-        margin-bottom: 0.5mm;
-        font-size: 11px;
-        padding: 0 1mm;
-      }
-      .payment-method {
-        text-transform: uppercase;
-        font-weight: bold;
-        font-size: 11px;
-        color: #000;
-      }
-      .footer {
-        text-align: center;
-        margin-top: 2mm;
-        font-size: 10px;
-        font-weight: bold;
-        padding: 1mm 2mm;
-        background-color: #f8f8f8;
-        border-top: 1px dashed #000;
-      }
-      .sales-person {
-        margin-top: 2mm;
-        text-align: center;
-        font-weight: bold;
-        font-size: 10px;
-        padding: 1mm 2mm;
-        background-color: #e8e8e8;
-        border: 1px solid #ccc;
-        border-radius: 2px;
-      }
-      .receipt-qr { text-align: center; margin: 2mm auto; padding: 1mm; background: #fff; }
-      .receipt-qr img { width: 42mm; height: 42mm; image-rendering: pixelated; }
-      .qr-promo { margin-top: 0.5mm; font-size: 9px; line-height: 1.15; text-align: center; }
-      .customer-info {
-        margin: 2mm 0;
-        padding: 1mm 2mm;
-        font-weight: bold;
-        text-align: left;
-        background-color: #f5f5f5;
-        border: 1px solid #ddd;
-        border-radius: 3px;
-        font-size: 10px;
-      }
-      .customer-field {
-        margin-bottom: 0.3mm;
-        font-size: 10px;
-      }
-      .separator {
-        border-top: 1px dashed #000;
-        margin: 1mm 0;
-      }
-      .cut-line {
-        text-align: center;
-        margin: 1mm 0;
-        font-weight: bold;
-        font-size: 11px;
-        color: #000;
-        letter-spacing: 1px;
-      }
-      .thank-you {
-        font-weight: bold;
-        margin: 0.5mm 0;
-        font-size: 12px;
-      }
-      .warning {
-        font-size: 10px;
-        color: #000;
-        margin: 0.3mm 0;
-        font-weight: bold;
-      }
-      .section-divider {
-        height: 2px;
-        background: linear-gradient(to right, transparent, #000, transparent);
-        margin: 1mm 0;
-      }
-      @media print {
-        @page {
-          margin: 0 !important;
-          size: 80mm auto !important;
-        }
-        body {
-          margin: 0 !important;
-          padding: 0 !important;
-          width: 80mm !important;
-          font-size: 12px !important;
-          background: white !important;
-          font-weight: bold !important;
-          height: auto !important;
-          -webkit-print-color-adjust: exact !important;
-          print-color-adjust: exact !important;
-        }
-        .receipt-container {
-          border: none !important;
-          box-shadow: none !important;
-          margin: 0 auto !important;
-          padding: 1mm 2mm !important;
-          width: 78mm !important;
-        }
-        .cut-line {
-          page-break-after: always !important;
-          margin-bottom: 0 !important;
-        }
-        body::after,
-        body::before {
-          display: none !important;
-          content: none !important;
-        }
-      }
-    ${FESTIVE_GREETING_CSS}
-    </style>
-  </head>
-  <body>
-    <div class="receipt-container">
-      <div class="logo-watermark"></div>
-      <div class="content-wrapper">
-      <div class="header">
-        <div class="shop-name"><strong>${shopSettings.shopName}</strong></div>
-        <div class="shop-details"><strong>${shopSettings.shopAddress}</strong></div>
-        <div class="shop-details">${t("receipt.tel")}: <strong>${shopSettings.shopNumber}</strong></div>
-        <div class="shop-details"><strong>${shopSettings.shopRegistration}</strong></div>
-      </div>
-      
-      <div class="section-divider"></div>
-      
-      <div class="receipt-info">
-        <div class="shop-details">${t("receipt.date")}: <strong>${formatDate(sale.createdAt)}</strong></div>
-        <div class="shop-details">${t("newSale.receipt.receiptNo")}: <strong>${sale.saleId}</strong></div>
-      </div>
-      
-      <div class="customer-info">
-        <div class="customer-field">${t("newSale.receipt.customer")}: <strong>${(sale.customer.name === WALK_IN_LABEL ? t("newSale.walkInName") : sale.customer.name).toUpperCase()}</strong></div>
-        ${
-          sale.customer.phone
-            ? `<div class="customer-field">${t("newSale.receipt.phone")}: <strong>${sale.customer.phone}</strong></div>`
-            : ""
-        }
-        ${
-          sale.customer.email
-            ? `<div class="customer-field">${t("receipt.email")}: <strong>${sale.customer.email}</strong></div>`
-            : ""
-        }
-      </div>
-      
-      <div class="receipt-title">${t("newSale.receipt.itemsBought")}</div>
-
-      <div class="items-col-header">
-        <span class="col-article">${t("newSale.receipt.item")}</span>
-        <span class="col-qte">${t("newSale.receipt.qty")}</span>
-      </div>
-
-      <div class="items-section">
-      ${sale.items
-        .map(
-          (item) => `
-        <div class="item-row" style="flex-wrap:wrap">
-          <div class="item-name"><strong>${item.name}</strong></div>
-          <div class="item-quantity"><strong>${item.quantity}</strong></div>
-          <div style="width:100%;text-align:left;padding-left:2mm"><strong>${item.quantity} x ${compactDualUnit(item, sale.exchangeRate)} = ${compactDualTotal(item, sale.exchangeRate)}</strong></div>
-        </div>
-      `
-        )
-        .join("")}
-      </div>
-      
-      <div class="total-section">
-        <div class="total-row">
-          <div><strong>${t("newSale.receipt.subtotal")}:</strong></div>
-          <div><strong>${compactDualSaleTotal(sale.subtotal, sale.items, sale.exchangeRate)}</strong></div>
-        </div>
-        <div class="total-row">
-          <div><strong>${t("newSale.receipt.total")}:</strong></div>
-          <div><strong>${compactDualSaleTotal(sale.total, sale.items, sale.exchangeRate)}</strong></div>
-        </div>
-        <div class="total-row">
-          <div><strong>${t("receipt.payment")}:</strong></div>
-          <div class="payment-method"><strong>${sale.paymentMethod.toUpperCase()}</strong></div>
-        </div>
-      </div>
-      
-      <div class="sales-person">
-        ${t("newSale.receipt.agent")}: <strong>${(sale.salesPerson || t("entryHistory.notSpecified")).toUpperCase()}</strong>
-      </div>
-      
-      <div class="receipt-qr"><img src="${qrDataUrl}" alt="${t("newSale.receipt.qrAlt")}" /><div class="qr-promo"><div><strong>${t("newSale.receipt.promoTitle")}</strong></div><div>${t("newSale.receipt.promoBody")}</div><div><strong>WhatsApp : +243 844 311 550</strong></div></div></div>
-
-      ${festiveGreetingHtml()}
-      <div class="footer">
-        <div class="thank-you"><strong>${shopSettings.receiptFooter || t("newSale.receipt.thanks")}</strong></div>
-        <div class="warning"><strong>${t("newSale.receipt.noExchange")}</strong></div>
-        <div class="warning"><strong>${t("newSale.receipt.noRefund")}</strong></div>
-      </div>
-
-      <!-- PAPER CUT INDICATOR -->
-      <div class="cut-line">
-        ✄ ────────────────────────── ✄
-      </div>
-      </div>
-    </div>
-  </body>
-</html>
-`);
-      printWindow.document.close();
-      printAndClose(printWindow);
-    }
-  };
+  const printSale = (sale: Sale, selection: SaleDocumentSelection) =>
+    runPrintJob(`sale:${sale._id}:${selection}`, async () => {
+      const qr = await getReceiptQr(sale);
+      return buildSaleDocument(t, {
+        ...shopSettings,
+        customerName: receiptCustomerName(sale),
+        customerPhone: sale.customer.phone,
+        customerEmail: sale.customer.email,
+        items: sale.items,
+        subtotal: sale.subtotal,
+        total: sale.total,
+        exchangeRate: sale.exchangeRate,
+        paymentMethod: sale.paymentMethod,
+        salesPerson: sale.salesPerson || t("entryHistory.notSpecified"),
+        date: formatDate(sale.createdAt),
+        receiptNumber: sale.saleId,
+      }, qr, selection, loadPrintPreferences());
+    });
 
   const generateReceiptPDF = async (sale: Sale) => {
     let qrDataUrl: string;
     try {
-      ({ qrDataUrl } = await getReceiptQr(sale));
+      ({ dataUrl: qrDataUrl } = await getReceiptQr(sale));
     } catch (error) {
-      setError(error instanceof Error ? error.message : t("salesHistory.qrUnavailable"));
+      setError(printErrorMessage(error));
       return;
     }
     const doc = new jsPDF();
@@ -1258,7 +889,7 @@ export default function SalesHistory() {
     doc.setFontSize(12);
     doc.text(P(`${t("salesHistory.customerInfo")}:`), 20, 85);
     doc.setFontSize(10);
-    doc.text(P(`${t("entryHistory.name")}: ${sale.customer.name === WALK_IN_LABEL ? t("newSale.walkInName") : sale.customer.name}`), 20, 92);
+    doc.text(P(`${t("entryHistory.name")}: ${receiptCustomerName(sale)}`), 20, 92);
     if (sale.customer.phone) {
       doc.text(P(`${t("entryHistory.phone")}: ${sale.customer.phone}`), 20, 99);
     }
@@ -1367,7 +998,7 @@ export default function SalesHistory() {
     setEditForm((prev) => ({
       ...prev,
       isWalkIn: !prev.isWalkIn,
-      // A walk-in keeps its optional display name but never contact details.
+      // A walk-in keeps its required receipt name but never contact details.
       customer: prev.isWalkIn
         ? prev.customer
         : { name: prev.customer.name, phone: "", email: "" },
@@ -1491,7 +1122,7 @@ export default function SalesHistory() {
       return;
     }
 
-    if (!editForm.isWalkIn && (!editForm.customer.name || !editForm.customer.phone)) {
+    if (!editForm.customer.name.trim() || (!editForm.isWalkIn && !editForm.customer.phone.trim())) {
       setError(t("newSale.hintCustomer"));
       return;
     }
@@ -1510,7 +1141,7 @@ export default function SalesHistory() {
       // Make sure we're sending the correct data structure
       const updateData = {
         customer: editForm.isWalkIn
-          ? { name: editForm.customer.name.trim() || "Client de passage", phone: "", email: "" }
+          ? { name: editForm.customer.name.trim(), phone: "", email: "" }
           : editForm.customer,
         isWalkIn: editForm.isWalkIn,
         items: editForm.items.map((item) => ({
@@ -1775,6 +1406,7 @@ export default function SalesHistory() {
           <button type="button" aria-label={t("common.closeMessage")} onClick={() => setMessage(null)} className="btn btn-ghost btn-icon btn-sm -my-1 -mr-1"><X aria-hidden="true" /></button>
         </div>
       )}
+      {!showModal && <PrintStatus state={printState} />}
       {error && !showEditModal && (
         <div className="alert alert-danger" role="alert">
           <AlertTriangle className="w-5 h-5" aria-hidden="true" />
@@ -1900,7 +1532,7 @@ export default function SalesHistory() {
                                   <button type="button" aria-label={t("salesHistory.downloadPdf")} title={t("salesHistory.downloadPdf")} onClick={() => generateReceiptPDF(sale)} className="btn btn-ghost btn-sm">
                                     <Download aria-hidden="true" /><span className="ui-action-label">PDF</span>
                                   </button>
-                                  <button type="button" aria-label={t("entryHistory.printReceipt")} title={t("salesHistory.printEscPos")} onClick={() => printESC_POSReceipt(sale)} className="btn btn-ghost btn-sm">
+                                  <button type="button" aria-label={t("entryHistory.printReceipt")} title={t("entryHistory.printReceipt")} disabled={printBusy} onClick={() => void printSale(sale, "receipt")} className="btn btn-ghost btn-sm">
                                     <Printer aria-hidden="true" /><span className="ui-action-label">{t("common.print")}</span>
                                   </button>
                                 </>
@@ -2006,11 +1638,12 @@ export default function SalesHistory() {
                 <div className="flex justify-between items-center text-lg font-semibold"><span>{t("common.total")}</span><span>{formatCurrency(selectedSale.total)}</span></div>
               </div>
             </div>
+            <PrintStatus state={printState} />
             <footer className="dialog-foot flex-wrap">
               <button type="button" onClick={() => setShowModal(false)} className="btn btn-ghost">{t("common.close")}</button>
               <button type="button" onClick={() => openEditModal(selectedSale)} disabled={editLocked(selectedSale)} className="btn btn-secondary"><Edit aria-hidden="true" />{t("salesHistory.editSale")}</button>
               {canReprintSale(selectedSale) && <button type="button" onClick={() => generateReceiptPDF(selectedSale)} className="btn btn-secondary"><Download aria-hidden="true" />{t("entryHistory.downloadPdf")}</button>}
-              {canReprintSale(selectedSale) && <button type="button" onClick={() => printESC_POSReceipt(selectedSale)} className="btn btn-primary"><Printer aria-hidden="true" />{t("entryHistory.printReceipt")}</button>}
+              {canReprintSale(selectedSale) && <SalePrintButtons disabled={printBusy} onPrint={(selection) => void printSale(selectedSale, selection)} />}
             </footer>
           </div>
         </Dialog>
@@ -2105,8 +1738,8 @@ export default function SalesHistory() {
                 </label>
                 <div className="form-row">
                   <label className="field">
-                    <span className="field-label">{t("entryHistory.name")} {editForm.isWalkIn ? <span className="font-normal text-gray-400">{t("common.optional")}</span> : <span className="text-red-600" aria-hidden="true">*</span>}</span>
-                    <input className="input" type="text" value={editForm.customer.name} required={!editForm.isWalkIn} placeholder={editForm.isWalkIn ? t("newSale.walkInName") : undefined}
+                    <span className="field-label">{t("entryHistory.name")} <span className="text-red-600" aria-hidden="true">*</span></span>
+                    <input className="input" type="text" value={editForm.customer.name} required placeholder={t("sortie.recipientNamePlaceholder")}
                       onChange={(e) => setEditForm((prev) => ({ ...prev, customer: { ...prev.customer, name: e.target.value } }))} />
                   </label>
                   <label className="field">

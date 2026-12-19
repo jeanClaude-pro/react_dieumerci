@@ -1,4 +1,5 @@
 "use client";
+import PrintSettings from "../../components/printing/PrintSettings";
 import ResponsiveTable from "../../components/ui/ResponsiveTable";
 import { EmptyState, LoadingState } from "../../components/ui/States";
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -1351,6 +1352,10 @@ export default function AdminPanel() {
               )}
             </div>
           </div>
+        )}
+
+        {tab === "receipt" && !loadingSettings && (
+          <div className="max-w-2xl mx-auto mt-6"><PrintSettings shop={shopSettings} /></div>
         )}
 
         {/* ══════════════ ROLES & RIGHTS TAB ══════════════ */}

@@ -1116,7 +1116,6 @@
     "loadingItems": "Loading items…",
     "noMatch": "No item matches “{{term}}”.",
     "noProducts": "No item can be sold right now.",
-    "noQr": "The server did not return the receipt's secure QR code",
     "notEnough": "not enough stock",
     "outOfStock": "Out of stock",
     "pay": {
@@ -1134,8 +1133,6 @@
     "priceLocked": "Price locked (permission needed)",
     "pricePositive": "The unit price must be greater than zero",
     "priceUsd": "Price in USD",
-    "printReceiptFailed": "Could not print the receipt",
-    "printStubFailed": "Could not print the stub",
     "productsFailed": "Could not load items ({{status}})",
     "qtyOf": "Quantity of {{name}}",
     "qtyPositive": "The quantity must be greater than zero",
@@ -1180,7 +1177,7 @@
     "stockOut": "Out of stock",
     "submit": "Complete the sale",
     "subtitle": "Customer, items, cart, then payment.",
-    "success": "Sale completed. Printing the receipt and the stub…",
+    "success": "Sale recorded successfully.",
     "title": "New sale",
     "totalReceived": "Total received",
     "unitPrice": "Unit price",
@@ -1301,6 +1298,56 @@
   "pricing": {
     "amountPositive": "The amount entered must be greater than zero",
     "rateRequired": "A valid exchange rate is needed for an FC amount"
+  },
+  "printing": {
+    "documents": {
+      "both": "Receipt and stub",
+      "label": "Documents to print",
+      "receipt": "Customer receipt only",
+      "stub": "Stub only"
+    },
+    "error": {
+      "dialog": "The browser could not open the print dialog. Try again.",
+      "generic": "The document could not be prepared for printing.",
+      "image": "An image in the document could not be loaded, so nothing was sent to print.",
+      "qr": "The control QR code is missing or invalid, so nothing was sent to print. If you just recorded a sale, it is saved: print it from the sales history.",
+      "reprintOffline": "The server must authorize an extra copy. Check the connection and try again.",
+      "saleChanged": "This sale has been edited since. Print it from the sales history.",
+      "timeout": "Preparing the document took too long. Try again."
+    },
+    "settings": {
+      "driverHint": "Printer choice, paper cutting and density are set in the print dialog and in the printer driver.",
+      "margin": "Margin (mm)",
+      "pageLength": "Page length",
+      "pageLengthDriver": "Format set in the printer driver (recommended)",
+      "pageLengthFit": "Fitted to the document's height",
+      "pageLengthHint": "Try the fitted page if blank paper comes out after each receipt.",
+      "paperWidth": "Paper width",
+      "preview": "Receipt preview",
+      "printableWidth": "Printable width (mm)",
+      "qrSize": "QR size (mm)",
+      "reset": "Default values",
+      "saleDocuments": "Documents printed after a sale",
+      "sampleCustomer": "Test customer",
+      "sampleItem": "Test item",
+      "sampleLongItem": "Test item with a very long name to check that it wraps onto the next line",
+      "separation": "Separating the receipt and the stub",
+      "separationHint": "Choose two dialogs if the printer only cuts the paper at the end of each print.",
+      "separationJobs": "Two print dialogs, the receipt then the stub",
+      "separationPage": "One print dialog, one page per document",
+      "storageFailed": "The browser refused to save these settings. They apply until this page is closed.",
+      "subtitle": "These settings are saved on this computer only.",
+      "test": "Print a test",
+      "testNotice": "PRINT TEST - NO VALUE",
+      "title": "Printing on this device",
+      "widthHint": "On 80 mm paper, an Epson TM-T20 prints 72 mm wide. Reduce the width if text is cut off at the edges."
+    },
+    "status": {
+      "closed": "Print dialog closed. Check that the paper came out; if not, print again.",
+      "dialog": "Print dialog open.",
+      "preparing": "Preparing the document…",
+      "unconfirmed": "Request sent to the browser. If no print dialog appeared, print again."
+    }
   },
   "products": {
     "actions": {
@@ -1728,7 +1775,6 @@
     "pieces": "Number of pieces",
     "piecesTimes": "Pieces: {{count}} ×",
     "price": "Price",
-    "printEscPos": "Print the receipt (ESC/POS)",
     "productName": "Item name",
     "productNotFound": "Selected item not found",
     "qrUnavailable": "Receipt QR code unavailable",

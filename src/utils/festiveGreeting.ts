@@ -4,10 +4,7 @@
  * Presentation only: it never reads or changes receipt data, amounts or
  * payment information. The season is evaluated on the store's business
  * calendar (Lubumbashi, UTC+2, no DST), the same calendar used by
- * utils/businessTimeframe.ts and jean-server/utils/festiveGreeting.js.
- *
- * The server prints the same block on ESC/POS receipts; keep the season and
- * the wording below in step with jean-server/utils/festiveGreeting.js.
+ * utils/businessTimeframe.ts.
  */
 
 export const FESTIVE_TIMEZONE = "Africa/Lubumbashi";

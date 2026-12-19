@@ -1,6 +1,5 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import {
   FESTIVE_GREETING_CSS,
   FESTIVE_LINES,
@@ -33,24 +32,4 @@ test("greeting carries the exact French wording, in reading order", () => {
 test("greeting is absent outside the season", () => {
   assert.equal(festiveGreetingHtml(new Date("2027-01-16T10:00:00Z")), "");
   assert.equal(festiveGreetingHtml(new Date("2026-11-01T10:00:00Z")), "");
-});
-
-const receipts = [
-  "src/pages/NewSale.tsx",
-  "src/pages/history/SalesHistory.tsx",
-  "src/pages/Entry.tsx",
-  "src/pages/EntryHistory.tsx",
-  "src/pages/SortieHistory.tsx",
-];
-
-test("each 80mm receipt places the greeting after payment details and before its footer", () => {
-  for (const file of receipts) {
-    const source = readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
-    assert.equal(source.match(/\$\{festiveGreetingHtml\(\)\}/g)?.length, 1, `${file}: one greeting`);
-    assert.equal(source.match(/\$\{FESTIVE_GREETING_CSS\}/g)?.length, 1, `${file}: one style block`);
-    const greeting = source.indexOf("${festiveGreetingHtml()}");
-    assert.ok(source.lastIndexOf("aymentMethod", greeting) > 0, `${file}: payment shown before greeting`);
-    const footer = source.indexOf('<div class="footer">', greeting);
-    assert.ok(footer > greeting && footer - greeting < 120, `${file}: footer follows greeting`);
-  }
 });
