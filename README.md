@@ -55,6 +55,17 @@ src/
 test/                        node tests (*.test.ts) and component tests (*.vitest.test.tsx)
 ```
 
+### Light and dark appearance
+
+The app follows the device's light/dark setting by default and switches live, without a reload.
+The appearance switch (sidebar footer, the phone "Plus" sheet, and the login screen) offers
+**Système · Clair · Sombre**; a pinned choice is stored on that device only (`localStorage` key
+`ui.theme`) and is shared by open tabs. `src/lib/systemTheme.ts` applies it to
+`<html data-color-scheme>`; `index.css` and `styles/system.css` remap their colour tokens under
+`html[data-color-scheme="dark"]`. When adding styles, use the role tokens (`--surface`,
+`--surface-raised`, `--text`, `--text-strong`, `--divider`, `--on-primary`, …) or Tailwind palette
+classes instead of literal colours so both themes stay readable.
+
 ## 5. Screens
 
 | Screen | Who | Notes |

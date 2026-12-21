@@ -184,7 +184,7 @@
     "approve": "Approuver et appliquer",
     "approved": "Modification approuvée et appliquée.",
     "decisionFailed": "Décision impossible",
-    "emptyBody": "Les nouvelles demandes des managers apparaîtront ici.",
+    "emptyBody": "Les demandes de modification du personnel apparaîtront ici.",
     "emptyTitle": "Aucune modification en attente",
     "eyebrow": "Contrôle administrateur",
     "field": "Donnée",
@@ -194,12 +194,69 @@
     "notePlaceholder": "Ajoutez un contexte pour l'audit…",
     "pending": "En attente d'approbation",
     "proposedItems": "Articles proposés",
-    "reason": "Motif du manager",
+    "reason": "Motif de la demande",
     "rejected": "Modification rejetée.",
     "requestedBy": "Demandée par",
     "saleEdit": "Modification de la vente #{{id}}",
-    "subtitle": "Comparez les valeurs originales et proposées avant d'autoriser toute modification opérationnelle.",
-    "title": "Approbation des modifications"
+    "subtitle": "Toute modification faite par un utilisateur non administrateur attend votre décision. Comparez les valeurs avant d'approuver.",
+    "title": "Approbation des modifications",
+    "otherRequests": "Autres modifications",
+    "saleEdits": "Modifications de ventes",
+    "requestReason": "Motif indiqué",
+    "applyFailed": "La dernière approbation n'a pas pu être appliquée :",
+    "removalWarning": "Approuver supprimera définitivement cet élément.",
+    "removed": "Supprimé",
+    "rateValue": "1 USD = {{rate}} FC",
+    "sentForApproval": "Demande envoyée. La modification sera appliquée après approbation d'un administrateur.",
+    "rateSentForApproval": "Nouveau taux envoyé pour approbation. Le taux actuel reste en vigueur jusqu'à la décision d'un administrateur.",
+    "rateHint": "Le nouveau taux sera appliqué uniquement après approbation d'un administrateur.",
+    "sendRequest": "Envoyer pour approbation",
+    "saleEditHint": "La modification sera appliquée uniquement après approbation d'un administrateur.",
+    "sortieHint": "Cette action sera appliquée uniquement après approbation d'un administrateur.",
+    "actions": {
+      "expense_update": "Modifier une sortie de caisse",
+      "expense_delete": "Supprimer / rejeter une sortie de caisse",
+      "expense_validate": "Valider une sortie de caisse",
+      "expense_reject": "Rejeter une sortie de caisse",
+      "rate_create": "Nouveau taux d'échange",
+      "rate_update": "Modifier un taux d'échange",
+      "rate_deactivate": "Désactiver un taux d'échange",
+      "user_username": "Changer de nom d'utilisateur",
+      "user_profile": "Modifier son profil",
+      "sale_expense_update": "Modifier une dépense (historique des ventes)"
+    },
+    "fields": {
+      "type": "Type",
+      "reason": "Motif",
+      "recipientName": "Bénéficiaire",
+      "recipientPhone": "Téléphone",
+      "amount": "Montant",
+      "paymentMethod": "Mode de paiement",
+      "status": "Statut",
+      "rate": "Taux",
+      "notes": "Notes",
+      "isActive": "État",
+      "username": "Nom d'utilisateur",
+      "email": "E-mail"
+    },
+    "types": {
+      "sale": "Vente",
+      "expense": "Dépense"
+    },
+    "mine": {
+      "title": "Mes demandes d'approbation",
+      "pendingCount_one": "{{count}} demande attend la décision d'un administrateur.",
+      "pendingCount_other": "{{count}} demandes attendent la décision d'un administrateur.",
+      "allDecided": "Toutes vos demandes récentes ont été traitées.",
+      "status": {
+        "pending": "En attente d'approbation",
+        "approved": "Approuvée et appliquée",
+        "rejected": "Rejetée"
+      },
+      "by": "par {{name}}",
+      "showAll": "Voir les {{count}} demandes",
+      "showLess": "Réduire"
+    }
   },
   "audit": {
     "actions": {
@@ -266,7 +323,8 @@
       "notification_preferences": "Préférences de notification",
       "notification_read": "Notification lue",
       "notification_read_all": "Notifications : tout lu",
-      "notification_unread": "Notification non lue"
+      "notification_unread": "Notification non lue",
+      "approval_decision": "Décision sur une demande de modification"
     },
     "anonymous": "Non connecté",
     "categories": {
@@ -1175,6 +1233,7 @@
     "title": "Notifications",
     "subtitle": "Les événements importants qui demandent votre attention.",
     "bell": "Notifications",
+    "short": "Alertes",
     "unreadLabel_one": "{{count}} notification non lue",
     "unreadLabel_other": "{{count}} notifications non lues",
     "noUnread": "Aucune notification non lue",
@@ -1406,6 +1465,12 @@
         "receipt_settings_changed": {
           "title": "Paramètres des reçus modifiés",
           "body": "{{actor}} a modifié les paramètres des reçus."
+        }
+      },
+      "approval": {
+        "requested": {
+          "title": "Modification à approuver",
+          "body": "{{requestedBy}} demande : {{action}} ({{reference}})."
         }
       }
     }
@@ -2255,7 +2320,8 @@
       "invalidDateFormat": "Format de date invalide : {{value}}. Utilisez AAAA-MM-JJ.",
       "productNotFoundId": "Article introuvable : {{id}}",
       "startAfterEnd": "La date de début doit précéder la date de fin",
-      "stockChanged": "Le stock a changé pendant la modification (actuel : {{stock}}). Actualisez puis réessayez."
+      "stockChanged": "Le stock a changé pendant la modification (actuel : {{stock}}). Actualisez puis réessayez.",
+      "approvalNotApplied": "La modification n'a pas pu être appliquée : {{detail}}"
     },
     "periodeTropLonguePourCetteGranularite": "Période trop longue pour ce regroupement",
     "permissionsMustBeAnArray": "Les permissions doivent être une liste",
@@ -2310,7 +2376,24 @@
     "votreRoleNEstPasAutoriseAEffectuer": "Votre rôle n'est pas autorisé à effectuer cette opération.",
     "vousNePouvezPasSupprimerVotrePropreCompte": "Vous ne pouvez pas supprimer votre propre compte",
     "youCanOnlyDeleteYourOwnPendingExpenses": "Vous ne pouvez supprimer que vos propres dépenses en attente",
-    "youCanOnlyEditYourOwnPendingExpenses": "Vous ne pouvez modifier que vos propres dépenses en attente"
+    "youCanOnlyEditYourOwnPendingExpenses": "Vous ne pouvez modifier que vos propres dépenses en attente",
+    "demandeEnvoyeeEnAttenteDApprobation": "Demande envoyée — en attente d'approbation administrateur",
+    "uneDemandeEstDejaEnAttentePourCetElement": "Une demande de modification est déjà en attente pour cet élément.",
+    "demandeRejeteeRienNAEteModifie": "Demande rejetée ; rien n'a été modifié.",
+    "leCompteDuDemandeurEstDesactive": "Le compte du demandeur n'existe plus ou est désactivé ; rejetez cette demande.",
+    "leDemandeurNAPlusAcces": "Le demandeur n'a plus accès à cette opération ; rejetez cette demande.",
+    "typeDeDemandeInconnu": "Type de demande inconnu ; rejetez cette demande.",
+    "demandeIllisible": "Demande illisible ; rejetez cette demande.",
+    "echecDeLApplicationDeLaModification": "Échec de l'application de la modification.",
+    "impossibleDeChargerLesDemandesEnAttente": "Impossible de charger les demandes en attente.",
+    "impossibleDeChargerVosDemandes": "Impossible de charger vos demandes.",
+    "echecDuTraitementDeLaDemande": "Échec du traitement de la demande.",
+    "impossibleDEnregistrerLaDemande": "Impossible d'enregistrer la demande.",
+    "demandeTropVolumineuse": "Demande trop volumineuse.",
+    "identifiantDeDemandeInvalide": "Identifiant de demande invalide.",
+    "typeDeDemandeInvalide": "Type de demande invalide.",
+    "expenseIsAlreadyValidated": "Cette sortie est déjà validée.",
+    "nothingToChange": "Aucune modification à enregistrer."
   },
   "sortie": {
     "amount": "Montant",
@@ -2458,6 +2541,14 @@
     "mustLogin": "Vous devez être connecté pour accéder à cette page.",
     "noModulesBody": "Contactez votre administrateur pour obtenir l'accès aux modules nécessaires à votre poste.",
     "noModulesTitle": "Aucun module attribué"
+  },
+  "theme": {
+    "label": "Apparence",
+    "system": "Système",
+    "light": "Clair",
+    "dark": "Sombre",
+    "systemHint": "Suit l'appareil (actuellement : {{mode}})",
+    "switchTo": "Passer en mode {{mode}}"
   },
   "trend": {
     "averageMark": "Moyenne {{value}}",

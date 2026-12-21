@@ -184,7 +184,7 @@
     "approve": "Approve and apply",
     "approved": "Change approved and applied.",
     "decisionFailed": "Could not save the decision",
-    "emptyBody": "New requests from managers will appear here.",
+    "emptyBody": "Change requests from staff will appear here.",
     "emptyTitle": "No change waiting",
     "eyebrow": "Administrator control",
     "field": "Field",
@@ -194,12 +194,69 @@
     "notePlaceholder": "Add context for the audit…",
     "pending": "Waiting for approval",
     "proposedItems": "Proposed items",
-    "reason": "Manager's reason",
+    "reason": "Reason for the request",
     "rejected": "Change rejected.",
     "requestedBy": "Requested by",
     "saleEdit": "Change to sale #{{id}}",
-    "subtitle": "Compare the original and proposed values before allowing any change.",
-    "title": "Change approvals"
+    "subtitle": "Every change made by a non-administrator waits for your decision. Compare the values before approving.",
+    "title": "Change approvals",
+    "otherRequests": "Other changes",
+    "saleEdits": "Sale changes",
+    "requestReason": "Stated reason",
+    "applyFailed": "The last approval could not be applied:",
+    "removalWarning": "Approving will permanently delete this item.",
+    "removed": "Deleted",
+    "rateValue": "1 USD = {{rate}} FC",
+    "sentForApproval": "Request sent. The change will be applied once an administrator approves it.",
+    "rateSentForApproval": "New rate sent for approval. The current rate stays in force until an administrator decides.",
+    "rateHint": "The new rate will only be applied once an administrator approves it.",
+    "sendRequest": "Send for approval",
+    "saleEditHint": "The change will only be applied once an administrator approves it.",
+    "sortieHint": "This action will only be applied once an administrator approves it.",
+    "actions": {
+      "expense_update": "Edit a cash-out",
+      "expense_delete": "Delete / reject a cash-out",
+      "expense_validate": "Validate a cash-out",
+      "expense_reject": "Reject a cash-out",
+      "rate_create": "New exchange rate",
+      "rate_update": "Edit an exchange rate",
+      "rate_deactivate": "Deactivate an exchange rate",
+      "user_username": "Change username",
+      "user_profile": "Edit own profile",
+      "sale_expense_update": "Edit an expense (sales history)"
+    },
+    "fields": {
+      "type": "Type",
+      "reason": "Reason",
+      "recipientName": "Recipient",
+      "recipientPhone": "Phone",
+      "amount": "Amount",
+      "paymentMethod": "Payment method",
+      "status": "Status",
+      "rate": "Rate",
+      "notes": "Notes",
+      "isActive": "State",
+      "username": "Username",
+      "email": "Email"
+    },
+    "types": {
+      "sale": "Sale",
+      "expense": "Expense"
+    },
+    "mine": {
+      "title": "My approval requests",
+      "pendingCount_one": "{{count}} request is waiting for an administrator's decision.",
+      "pendingCount_other": "{{count}} requests are waiting for an administrator's decision.",
+      "allDecided": "All your recent requests have been handled.",
+      "status": {
+        "pending": "Awaiting approval",
+        "approved": "Approved and applied",
+        "rejected": "Rejected"
+      },
+      "by": "by {{name}}",
+      "showAll": "Show all {{count}} requests",
+      "showLess": "Show less"
+    }
   },
   "audit": {
     "actions": {
@@ -266,7 +323,8 @@
       "notification_preferences": "Notification preferences",
       "notification_read": "Notification read",
       "notification_read_all": "Notifications: all read",
-      "notification_unread": "Notification unread"
+      "notification_unread": "Notification unread",
+      "approval_decision": "Decision on a change request"
     },
     "anonymous": "Not signed in",
     "categories": {
@@ -1175,6 +1233,7 @@
     "title": "Notifications",
     "subtitle": "Important events that need your attention.",
     "bell": "Notifications",
+    "short": "Alerts",
     "unreadLabel_one": "{{count}} unread notification",
     "unreadLabel_other": "{{count}} unread notifications",
     "noUnread": "No unread notifications",
@@ -1406,6 +1465,12 @@
         "receipt_settings_changed": {
           "title": "Receipt settings changed",
           "body": "{{actor}} changed the receipt settings."
+        }
+      },
+      "approval": {
+        "requested": {
+          "title": "Change awaiting approval",
+          "body": "{{requestedBy}} asks: {{action}} ({{reference}})."
         }
       }
     }
@@ -2255,7 +2320,8 @@
       "invalidDateFormat": "Invalid date format: {{value}}. Use YYYY-MM-DD.",
       "productNotFoundId": "Product not found: {{id}}",
       "startAfterEnd": "The start date must be before the end date",
-      "stockChanged": "Stock changed during the edit (now {{stock}}). Refresh and try again."
+      "stockChanged": "Stock changed during the edit (now {{stock}}). Refresh and try again.",
+      "approvalNotApplied": "The change could not be applied: {{detail}}"
     },
     "periodeTropLonguePourCetteGranularite": "Period too long for this grouping",
     "permissionsMustBeAnArray": "Permissions must be a list",
@@ -2310,7 +2376,24 @@
     "votreRoleNEstPasAutoriseAEffectuer": "Your role is not allowed to perform this operation.",
     "vousNePouvezPasSupprimerVotrePropreCompte": "You cannot delete your own account",
     "youCanOnlyDeleteYourOwnPendingExpenses": "You can only delete your own pending expenses",
-    "youCanOnlyEditYourOwnPendingExpenses": "You can only edit your own pending expenses"
+    "youCanOnlyEditYourOwnPendingExpenses": "You can only edit your own pending expenses",
+    "demandeEnvoyeeEnAttenteDApprobation": "Request sent — awaiting administrator approval",
+    "uneDemandeEstDejaEnAttentePourCetElement": "A change request is already pending for this item.",
+    "demandeRejeteeRienNAEteModifie": "Request rejected; nothing was changed.",
+    "leCompteDuDemandeurEstDesactive": "The requester's account no longer exists or is disabled; reject this request.",
+    "leDemandeurNAPlusAcces": "The requester no longer has access to this operation; reject this request.",
+    "typeDeDemandeInconnu": "Unknown request type; reject this request.",
+    "demandeIllisible": "Unreadable request; reject this request.",
+    "echecDeLApplicationDeLaModification": "The change could not be applied.",
+    "impossibleDeChargerLesDemandesEnAttente": "Could not load the pending requests.",
+    "impossibleDeChargerVosDemandes": "Could not load your requests.",
+    "echecDuTraitementDeLaDemande": "Could not process the request.",
+    "impossibleDEnregistrerLaDemande": "Could not save the request.",
+    "demandeTropVolumineuse": "Request too large.",
+    "identifiantDeDemandeInvalide": "Invalid request ID.",
+    "typeDeDemandeInvalide": "Invalid request type.",
+    "expenseIsAlreadyValidated": "This cash-out is already validated.",
+    "nothingToChange": "Nothing to change."
   },
   "sortie": {
     "amount": "Amount",
@@ -2458,6 +2541,14 @@
     "mustLogin": "You must be signed in to open this page.",
     "noModulesBody": "Contact your administrator to get access to the modules your job requires.",
     "noModulesTitle": "No module assigned"
+  },
+  "theme": {
+    "label": "Appearance",
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark",
+    "systemHint": "Follows the device (currently: {{mode}})",
+    "switchTo": "Switch to {{mode}}"
   },
   "trend": {
     "averageMark": "Average {{value}}",

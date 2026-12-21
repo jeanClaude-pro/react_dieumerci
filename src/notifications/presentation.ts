@@ -5,6 +5,7 @@ import type { NotificationCategory } from "./logic";
 import type { NotificationItem } from "./types";
 import { roleLabel } from "../i18n/nav";
 import { formatNumber } from "../i18n/format";
+import { actionLabel } from "../approvals/changeRequests";
 
 export const CATEGORY_ICONS: Record<NotificationCategory, ComponentType<{ className?: string; "aria-hidden"?: boolean | "true" }>> = {
   sales: ShoppingCart,
@@ -20,6 +21,7 @@ export const CATEGORY_ICONS: Record<NotificationCategory, ComponentType<{ classN
 const PARAM_NAMES = [
   "saleNumber", "requestedBy", "reviewedBy", "actor", "expenseId", "kind", "entryId", "creditorName",
   "productName", "stage", "reason", "count", "username", "role", "fromRole", "toRole", "previousRate", "newRate",
+  "action", "reference",
 ];
 
 export function notificationTexts(t: TFunction, item: Pick<NotificationItem, "type" | "params">) {
@@ -34,6 +36,7 @@ export function notificationTexts(t: TFunction, item: Pick<NotificationItem, "ty
   for (const name of ["kind", "stage", "reason"]) {
     if (params[name]) values[name] = t(`notifications.params.${String(params[name])}`, { defaultValue: String(params[name]) });
   }
+  if (params.action) values.action = actionLabel(t, String(params.action));
   for (const name of ["previousRate", "newRate", "count"]) {
     if (typeof params[name] === "number") values[name] = formatNumber(params[name] as number);
   }

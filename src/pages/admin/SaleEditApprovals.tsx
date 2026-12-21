@@ -7,6 +7,8 @@ import { serverUrl } from "../../utils/constants";
 import { useTranslation } from "react-i18next";
 import { formatDateTime, formatUSD } from "../../i18n/format";
 import { serverMessage } from "../../i18n/serverMessages";
+import ChangeRequestCard from "../../components/approvals/ChangeRequestCard";
+import { announceApprovalChange, type ChangeRequest } from "../../approvals/changeRequests";
 
 type Item = { productId: string; name: string; quantity: number; price: number; total: number };
 type Snapshot = {
@@ -42,26 +44,37 @@ export default function SaleEditApprovals() {
   const payment = (value?: string) => (value ? t(`payment.${value}`, { defaultValue: value }) : "");
   const { token } = useAuth();
   const [queue, setQueue] = useState<QueueSale[]>([]);
+  const [requests, setRequests] = useState<ChangeRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [notes, setNotes] = useState<Record<string, string>>({});
   // Opened from a notification (?sale=<id>): bring that request into view.
   const [searchParams] = useSearchParams();
   const focusedSale = searchParams.get("sale");
+  const focusedRequest = searchParams.get("request");
   useEffect(() => {
-    if (loading || !focusedSale || !/^[a-f0-9]{24}$/.test(focusedSale)) return;
-    document.getElementById(`approval-${focusedSale}`)?.scrollIntoView({ block: "start", behavior: "smooth" });
-  }, [loading, focusedSale]);
+    if (loading) return;
+    const target = focusedSale && /^[a-f0-9]{24}$/.test(focusedSale) ? `approval-${focusedSale}`
+      : focusedRequest && /^[a-f0-9]{24}$/.test(focusedRequest) ? `approval-request-${focusedRequest}` : null;
+    if (target) document.getElementById(target)?.scrollIntoView({ block: "start", behavior: "smooth" });
+  }, [loading, focusedSale, focusedRequest]);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const response = await fetch(`${serverUrl}/sales/edit-approvals/pending`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const body = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(serverMessage(body.error, t("approvals.loadFailed")));
-      setQueue(body.data || []);
+      const headers = { Authorization: `Bearer ${token}` };
+      const [salesResponse, requestsResponse] = await Promise.all([
+        fetch(`${serverUrl}/sales/edit-approvals/pending`, { headers }),
+        fetch(`${serverUrl}/approvals/pending`, { headers }),
+      ]);
+      const [salesBody, requestsBody] = await Promise.all([
+        salesResponse.json().catch(() => ({})),
+        requestsResponse.json().catch(() => ({})),
+      ]);
+      if (!salesResponse.ok) throw new Error(serverMessage(salesBody.error, t("approvals.loadFailed")));
+      if (!requestsResponse.ok) throw new Error(serverMessage(requestsBody.error, t("approvals.loadFailed")));
+      setQueue(salesBody.data || []);
+      setRequests(requestsBody.data || []);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t("approvals.loadFailed"));
     } finally {
@@ -91,6 +104,35 @@ export default function SaleEditApprovals() {
     }
   };
 
+  const decideRequest = async (request: ChangeRequest, decision: "approved" | "rejected") => {
+    const key = `request-${request._id}`;
+    setBusyId(key);
+    try {
+      const response = await fetch(`${serverUrl}/approvals/${request._id}/decision`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ decision, note: notes[key] || "" }),
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        // Not applied (the record changed meanwhile…): the request stays in
+        // the queue with the reason, so the administrator can reject it.
+        if (response.status === 409) void load();
+        throw new Error(serverMessage(body.error, t("approvals.decisionFailed")));
+      }
+      toast.success(serverMessage(body.message, decision === "approved" ? t("approvals.approved") : t("approvals.rejected")));
+      setRequests((current) => current.filter((entry) => entry._id !== request._id));
+      announceApprovalChange();
+      window.dispatchEvent(new Event("salesUpdated"));
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : t("approvals.decisionFailed"));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const empty = queue.length === 0 && requests.length === 0;
+
   return <div className="approval-page">
     <header className="approval-page-header">
       <div><span className="approval-eyebrow"><ShieldCheck aria-hidden="true" /> {t("approvals.eyebrow")}</span><h1>{t("approvals.title")}</h1><p>{t("approvals.subtitle")}</p></div>
@@ -98,8 +140,21 @@ export default function SaleEditApprovals() {
     </header>
 
     {loading ? <div className="approval-empty"><RefreshCw className="animate-spin" aria-hidden="true" /><strong>{t("approvals.loading")}</strong></div>
-      : queue.length === 0 ? <div className="approval-empty"><ShieldCheck aria-hidden="true" /><strong>{t("approvals.emptyTitle")}</strong><span>{t("approvals.emptyBody")}</span></div>
-      : <div className="approval-list">{queue.map((sale) => {
+      : empty ? <div className="approval-empty"><ShieldCheck aria-hidden="true" /><strong>{t("approvals.emptyTitle")}</strong><span>{t("approvals.emptyBody")}</span></div>
+      : <>
+      {requests.length > 0 && <section className="approval-section" aria-labelledby="approval-requests-title">
+        <h2 id="approval-requests-title" className="approval-section-title">{t("approvals.otherRequests")} <span className="badge">{requests.length}</span></h2>
+        <div className="approval-list">{requests.map((request) => {
+          const key = `request-${request._id}`;
+          return <ChangeRequestCard key={request._id} request={request} note={notes[key] || ""}
+            onNote={(value) => setNotes((current) => ({ ...current, [key]: value }))}
+            busy={busyId === key} focused={focusedRequest === request._id}
+            onDecide={(decision) => void decideRequest(request, decision)} />;
+        })}</div>
+      </section>}
+      {queue.length > 0 && <section className="approval-section" aria-labelledby="approval-sales-title">
+      <h2 id="approval-sales-title" className="approval-section-title">{t("approvals.saleEdits")} <span className="badge">{queue.length}</span></h2>
+      <div className="approval-list">{queue.map((sale) => {
         const request = sale.saleEditApproval;
         return <article className={`approval-card ${focusedSale === sale._id ? "is-focused" : ""}`} key={sale._id} id={`approval-${sale._id}`}
           tabIndex={focusedSale === sale._id ? -1 : undefined}>
@@ -120,6 +175,8 @@ export default function SaleEditApprovals() {
           <label className="approval-note">{t("approvals.note")}<textarea value={notes[sale._id] || ""} onChange={(event) => setNotes((current) => ({ ...current, [sale._id]: event.target.value }))} maxLength={500} placeholder={t("approvals.notePlaceholder")} /></label>
           <footer className="approval-actions"><button type="button" className="reject" disabled={busyId === sale._id} onClick={() => void decide(sale, "rejected")}><X aria-hidden="true" /> {t("sortieHistory.reject")}</button><button type="button" className="approve" disabled={busyId === sale._id} onClick={() => void decide(sale, "approved")}><Check aria-hidden="true" /> {t("approvals.approve")}</button></footer>
         </article>;
-      })}</div>}
+      })}</div>
+      </section>}
+      </>}
   </div>;
 }

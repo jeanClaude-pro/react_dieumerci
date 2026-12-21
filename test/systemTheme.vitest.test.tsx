@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { installSystemTheme } from "../src/lib/systemTheme";
+import { act, cleanup as cleanupDom, fireEvent, render, screen } from "@testing-library/react";
+import "../src/i18n";
+import ThemeToggle from "../src/components/ui/ThemeToggle";
+import { getThemePreference, installSystemTheme, setThemePreference, THEME_STORAGE_KEY } from "../src/lib/systemTheme";
 
 function mockSystemTheme(initiallyDark: boolean) {
   let listener: ((event: MediaQueryListEvent) => void) | undefined;
@@ -19,6 +22,8 @@ function mockSystemTheme(initiallyDark: boolean) {
 
 describe("system PWA theme", () => {
   afterEach(() => {
+    cleanupDom();
+    localStorage.clear();
     vi.unstubAllGlobals();
     document.documentElement.removeAttribute("data-color-scheme");
     document.documentElement.style.removeProperty("color-scheme");
@@ -48,6 +53,81 @@ describe("system PWA theme", () => {
     cleanup();
     expect(system.media.removeEventListener).toHaveBeenCalledOnce();
   });
+
+  it("a pinned dark or light choice wins over the device and survives a restart", () => {
+    document.head.innerHTML = '<meta name="theme-color" content="#000000">';
+    const system = mockSystemTheme(false);
+    const cleanup = installSystemTheme();
+
+    setThemePreference("dark");
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("dark");
+    expect(document.documentElement.dataset.colorScheme).toBe("dark");
+    expect(document.querySelector('meta[name="theme-color"]')?.getAttribute("content")).toBe("#0d1511");
+
+    // The device switching appearance does not override the pinned choice.
+    system.change(false);
+    expect(document.documentElement.dataset.colorScheme).toBe("dark");
+    cleanup();
+
+    // Next launch: the stored choice is applied even though the device is dark.
+    mockSystemTheme(true);
+    localStorage.setItem(THEME_STORAGE_KEY, "light");
+    const cleanupAgain = installSystemTheme();
+    expect(getThemePreference()).toBe("light");
+    expect(document.documentElement.dataset.colorScheme).toBe("light");
+    cleanupAgain();
+  });
+
+  it("going back to Système forgets the pin and follows the device again", () => {
+    const system = mockSystemTheme(true);
+    localStorage.setItem(THEME_STORAGE_KEY, "light");
+    const cleanup = installSystemTheme();
+    expect(document.documentElement.dataset.colorScheme).toBe("light");
+
+    setThemePreference("system");
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBeNull();
+    expect(document.documentElement.dataset.colorScheme).toBe("dark");
+    system.change(false);
+    expect(document.documentElement.dataset.colorScheme).toBe("light");
+    cleanup();
+  });
+
+  it("ignores an unknown stored value", () => {
+    mockSystemTheme(true);
+    localStorage.setItem(THEME_STORAGE_KEY, "purple");
+    const cleanup = installSystemTheme();
+    expect(getThemePreference()).toBe("system");
+    expect(document.documentElement.dataset.colorScheme).toBe("dark");
+    cleanup();
+  });
+
+  it("the appearance switch marks the active choice and applies a new one at once", () => {
+    mockSystemTheme(false);
+    const cleanup = installSystemTheme();
+    render(<ThemeToggle />);
+
+    expect(screen.getByRole("button", { name: "Système" })).toHaveAttribute("aria-pressed", "true");
+    act(() => { fireEvent.click(screen.getByRole("button", { name: "Sombre" })); });
+    expect(screen.getByRole("button", { name: "Sombre" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Système" })).toHaveAttribute("aria-pressed", "false");
+    expect(document.documentElement.dataset.colorScheme).toBe("dark");
+    cleanup();
+  });
+
+  it("the compact switch cycles Système → Clair → Sombre", () => {
+    mockSystemTheme(false);
+    const cleanup = installSystemTheme();
+    render(<ThemeToggle compact />);
+
+    const button = () => screen.getByRole("button");
+    expect(button()).toHaveAccessibleName(/Apparence : Système\. Passer en mode Clair/);
+    act(() => { fireEvent.click(button()); });
+    expect(getThemePreference()).toBe("light");
+    act(() => { fireEvent.click(button()); });
+    expect(getThemePreference()).toBe("dark");
+    expect(button()).toHaveAccessibleName(/Passer en mode Système/);
+    act(() => { fireEvent.click(button()); });
+    expect(getThemePreference()).toBe("system");
+    cleanup();
+  });
 });
-
-

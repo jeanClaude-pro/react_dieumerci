@@ -7,6 +7,9 @@ import { formatDateTimeGMT2 } from "../utils/dateUtils";
 import { serverUrl } from "../utils/constants";
 import { formatNumber } from "../i18n/format";
 import { serverMessage } from "../i18n/serverMessages";
+import MyChangeRequests from "../components/approvals/MyChangeRequests";
+import { useAuth } from "../hooks/useAuth";
+import { announceApprovalChange, isPendingApproval } from "../approvals/changeRequests";
 
 interface ExchangeRate {
   _id?: string;
@@ -22,6 +25,8 @@ const authHeaders = () => ({ Authorization: `Bearer ${localStorage.getItem("toke
 
 export default function Rate() {
   const { t } = useTranslation();
+  const { user } = useAuth();
+  const needsApproval = user?.role !== "admin";
   const [current, setCurrent] = useState<ExchangeRate | null>(null);
   const [history, setHistory] = useState<ExchangeRate[]>([]);
   const [loading, setLoading] = useState(true);
@@ -83,7 +88,11 @@ export default function Rate() {
         body: JSON.stringify({ rate: newRate, effectiveFrom: form.effectiveFrom || new Date().toISOString(), notes: form.notes }),
       });
       const data = await response.json().catch(() => ({}));
-      if (response.ok) {
+      if (isPendingApproval(response)) {
+        setMessage(t("approvals.rateSentForApproval"));
+        setForm({ rate: "", effectiveFrom: "", notes: "" });
+        announceApprovalChange();
+      } else if (response.ok) {
         setMessage(t("rate.updated"));
         setForm({ rate: "", effectiveFrom: "", notes: "" });
         await loadRates();
@@ -127,6 +136,8 @@ export default function Rate() {
           <button type="button" aria-label={t("common.closeMessage")} onClick={() => setError(null)} className="btn btn-ghost btn-icon btn-sm"><X aria-hidden="true" /></button>
         </div>
       )}
+
+      <MyChangeRequests resourceType="exchangeRate" />
 
       <div className="rate-grid">
         <section className="card rate-current" aria-labelledby="rate-current-title">
@@ -176,9 +187,10 @@ export default function Rate() {
               <span className="field-label">{t("rate.notes")} {t("common.optional")}</span>
               <textarea className="input" rows={2} value={form.notes} onChange={(event) => setForm({ ...form, notes: event.target.value })} placeholder={t("rate.notesPlaceholder")} />
             </label>
+            {needsApproval && <p className="field-hint approval-hint">{t("approvals.rateHint")}</p>}
             <button type="submit" disabled={submitting || !form.rate} className="btn btn-primary">
               {submitting ? <RefreshCw className="animate-spin" aria-hidden="true" /> : <Save aria-hidden="true" />}
-              {submitting ? t("rate.updating") : t("rate.submit")}
+              {submitting ? t("rate.updating") : needsApproval ? t("approvals.sendRequest") : t("rate.submit")}
             </button>
           </form>
         </section>

@@ -1093,7 +1093,7 @@ export default function AdminPanel() {
                         }}
                         className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors flex-shrink-0 ${useCustomPerms ? "bg-amber-500" : "bg-gray-300"}`}
                       >
-                        <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${useCustomPerms ? "translate-x-6" : "translate-x-1"}`} />
+                        <span className={`inline-block h-4 w-4 transform rounded-full bg-[#fff] shadow transition-transform ${useCustomPerms ? "translate-x-6" : "translate-x-1"}`} />
                       </button>
                     </div>
 
@@ -1473,7 +1473,7 @@ export default function AdminPanel() {
 
         {/* Current user info footer */}
         {currentUser && (
-          <div className="mt-6 flex items-center gap-2 text-xs text-gray-400">
+          <div className="mt-6 flex items-center gap-2 text-xs text-gray-500">
             <Shield className="w-3 h-3" aria-hidden="true" />
             {t("admin.signedInAs")}{" "}
             <span className="font-semibold text-gray-600">{currentUser.username}</span>

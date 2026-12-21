@@ -11,6 +11,8 @@ import PageHeader from "../components/ui/PageHeader";
 import { formatNumber, formatPercent, formatUSD } from "../i18n/format";
 import { activeLocale } from "../i18n/translate";
 import { serverMessage } from "../i18n/serverMessages";
+import MyChangeRequests from "../components/approvals/MyChangeRequests";
+import { announceApprovalChange, isPendingApproval } from "../approvals/changeRequests";
 import { uiPaymentLabel } from "../utils/entryLabels";
 import { serverUrl } from "../utils/constants";
 import { initialPeriodSelection, usePeriodRange } from "../hooks/usePeriodRange";
@@ -564,7 +566,11 @@ export default function SortieHistory() {
           }
         );
 
-        if (response.ok) {
+        if (isPendingApproval(response)) {
+          setMessage(t("approvals.sentForApproval"));
+          closeValidationModal();
+          announceApprovalChange();
+        } else if (response.ok) {
           setMessage(t("sortieHistory.rejected"));
           closeValidationModal();
 
@@ -594,7 +600,11 @@ export default function SortieHistory() {
           }
         );
 
-        if (response.ok) {
+        if (isPendingApproval(response)) {
+          setMessage(t("approvals.sentForApproval"));
+          closeValidationModal();
+          announceApprovalChange();
+        } else if (response.ok) {
           setMessage(t("sortieHistory.validated"));
           closeValidationModal();
           fetchExpenses();
@@ -646,7 +656,11 @@ export default function SortieHistory() {
         }
       );
 
-      if (response.ok) {
+      if (isPendingApproval(response)) {
+        setMessage(t("approvals.sentForApproval"));
+        closeEditModal();
+        announceApprovalChange();
+      } else if (response.ok) {
         const updatedExpense = await response.json();
         setMessage(t("sortieHistory.updated"));
         closeEditModal();
@@ -697,7 +711,11 @@ export default function SortieHistory() {
         },
       });
 
-      if (response.ok) {
+      if (isPendingApproval(response)) {
+        setMessage(t("approvals.sentForApproval"));
+        closeDeleteModal();
+        announceApprovalChange();
+      } else if (response.ok) {
         const result = await response.json();
         setMessage(serverMessage(result.message, t("sortieHistory.deleted")));
         closeDeleteModal();
@@ -873,6 +891,8 @@ export default function SortieHistory() {
       />
 
       <SummaryStats />
+
+      <MyChangeRequests resourceType="expense" />
 
       <section className="card" aria-labelledby="expenses-period-title">
         <div className="card-header">
@@ -1122,6 +1142,7 @@ export default function SortieHistory() {
               </div>
               <p className="text-xs text-gray-500">{t("sortieHistory.rejectHint")}<br />{t("sortieHistory.validateHint")}</p>
             </div>
+            {!userPermissions.isAdmin && <p className="approval-hint approval-hint-block">{t("approvals.sortieHint")}</p>}
             <footer className="dialog-foot">
               <button type="button" onClick={() => validateExpense(false)} disabled={busy("validating", validatingExpense._id)} className="btn btn-danger">
                 {busy("validating", validatingExpense._id) ? <RefreshCw className="animate-spin" aria-hidden="true" /> : <XCircle aria-hidden="true" />}
@@ -1192,6 +1213,7 @@ export default function SortieHistory() {
                 <textarea className="input" rows={2} value={editForm.notes} placeholder={t("sortieHistory.notesPlaceholder")} onChange={(e) => setEditForm({ ...editForm, notes: e.target.value })} />
               </label>
             </div>
+            {!userPermissions.isAdmin && <p className="approval-hint approval-hint-block">{t("approvals.sortieHint")}</p>}
             <footer className="dialog-foot">
               <button type="button" onClick={closeEditModal} className="btn btn-secondary">{t("common.cancel")}</button>
               <button type="button" onClick={handleEditExpense} disabled={busy("editing", editingExpense._id)} className="btn btn-primary">
@@ -1241,6 +1263,7 @@ export default function SortieHistory() {
                 {deletingExpense.status === "validated" && ` ${t("sortieHistory.deleteNoteEmail")}`}
               </p>
             </div>
+            {!userPermissions.isAdmin && <p className="approval-hint approval-hint-block">{t("approvals.sortieHint")}</p>}
             <footer className="dialog-foot">
               <button type="button" onClick={closeDeleteModal} className="btn btn-secondary">{t("common.cancel")}</button>
               <button type="button" onClick={handleDeleteExpense} disabled={busy("deleting", deletingExpense._id)} className="btn btn-danger">

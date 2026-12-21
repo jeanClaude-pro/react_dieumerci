@@ -159,7 +159,7 @@ export default function NotificationBell({ variant = "sidebar" }: { variant?: "s
         <Bell aria-hidden="true" />
         {badge && <span className="notif-bell-badge" aria-hidden="true">{badge}</span>}
       </span>
-      {variant === "tab" && <span>{t("notifications.bell")}</span>}
+      {variant === "tab" && <span>{t("notifications.short")}</span>}
     </button>
     {panel}
   </>;

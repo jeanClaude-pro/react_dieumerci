@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { getAccessibleSections, isNavigationItemActive } from "../config/navigation";
 import { navLabel, navShort, roleLabel, sectionTitle } from "../i18n/nav";
 import LanguageToggle from "./ui/LanguageToggle";
+import ThemeToggle from "./ui/ThemeToggle";
 import { formatDayGMT2, formatTimeGMT2 } from "../utils/dateUtils";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import NotificationBell from "./notifications/NotificationBell";
@@ -99,6 +100,7 @@ export default function Sidebar() {
       </nav>
 
       <footer className="sidebar-footer">
+        <ThemeToggle compact={!expanded} className="sidebar-theme" />
         <LanguageToggle compact={!expanded} className="sidebar-lang" />
         <div className="sidebar-clock"><span>{formatDayGMT2(now)}</span><strong>{formatTimeGMT2(now)}</strong></div>
         <div className="sidebar-account">

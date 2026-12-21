@@ -224,7 +224,24 @@ const EXACT: Record<string, string> = {
   "Origin not allowed": "originNotAllowed",
   "HTTPS required": "httpsRequired",
   "Invalid JSON request": "invalidJsonRequest",
-  "Request payload too large": "requestPayloadTooLarge"
+  "Request payload too large": "requestPayloadTooLarge",
+  "Demande envoyée — en attente d'approbation administrateur": "demandeEnvoyeeEnAttenteDApprobation",
+  "Une demande de modification est déjà en attente pour cet élément": "uneDemandeEstDejaEnAttentePourCetElement",
+  "Demande rejetée; rien n'a été modifié": "demandeRejeteeRienNAEteModifie",
+  "Le compte du demandeur n'existe plus ou est désactivé; rejetez cette demande": "leCompteDuDemandeurEstDesactive",
+  "Le demandeur n'a plus accès à cette opération; rejetez cette demande": "leDemandeurNAPlusAcces",
+  "Type de demande inconnu; rejetez cette demande": "typeDeDemandeInconnu",
+  "Demande illisible; rejetez cette demande": "demandeIllisible",
+  "Échec de l'application de la modification": "echecDeLApplicationDeLaModification",
+  "Impossible de charger les demandes en attente": "impossibleDeChargerLesDemandesEnAttente",
+  "Impossible de charger vos demandes": "impossibleDeChargerVosDemandes",
+  "Échec du traitement de la demande": "echecDuTraitementDeLaDemande",
+  "Impossible d'enregistrer la demande": "impossibleDEnregistrerLaDemande",
+  "Demande trop volumineuse": "demandeTropVolumineuse",
+  "Identifiant de demande invalide": "identifiantDeDemandeInvalide",
+  "Type de demande invalide": "typeDeDemandeInvalide",
+  "Expense is already validated": "expenseIsAlreadyValidated",
+  "Nothing to change": "nothingToChange"
 };
 
 const PATTERNS: [RegExp, string][] = [
@@ -236,6 +253,7 @@ const PATTERNS: [RegExp, string][] = [
   [/^Invalid date format: (?<value>.+)\. Use YYYY-MM-DD format\.$/, "invalidDateFormat"],
   [/^Invalid date: (?<value>.+)$/, "invalidDate"],
   [/^Start date must be before or equal to end date$/, "startAfterEnd"],
+  [/^La modification n'a pas pu être appliquée : (?<detail>.+)$/s, "approvalNotApplied"],
 ];
 
 export function serverMessage(message: string | null | undefined, fallback = ""): string {
@@ -245,7 +263,12 @@ export function serverMessage(message: string | null | undefined, fallback = "")
   if (key) return i18n.t(`server.${key}`);
   for (const [pattern, name] of PATTERNS) {
     const match = pattern.exec(text);
-    if (match) return i18n.t(`server.p.${name}`, { ...(match.groups ?? {}) });
+    if (match) {
+      const groups: Record<string, string> = { ...(match.groups ?? {}) };
+      // The reason a queued change could not be applied is itself a server message.
+      if (groups.detail) groups.detail = serverMessage(groups.detail, groups.detail);
+      return i18n.t(`server.p.${name}`, groups);
+    }
   }
   return text;
 }

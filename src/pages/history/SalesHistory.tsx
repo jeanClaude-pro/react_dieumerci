@@ -1831,6 +1831,7 @@ export default function SalesHistory() {
                 <textarea className="input" rows={2} required value={editForm.reason} placeholder={t("salesHistory.editReasonPlaceholder")}
                   onChange={(e) => setEditForm((prev) => ({ ...prev, reason: e.target.value }))} />
               </label>
+              {sessionUser?.role !== "admin" && <p className="field-hint approval-hint">{t("approvals.saleEditHint")}</p>}
             </div>
             <footer className="dialog-foot">
               <button type="button" onClick={closeEditModal} className="btn btn-secondary">{t("common.cancel")}</button>

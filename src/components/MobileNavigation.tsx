@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { getAccessibleSections, getMobilePrimaryItems, isNavigationItemActive } from "../config/navigation";
 import { navLabel, navShort, roleLabel, sectionTitle } from "../i18n/nav";
 import LanguageToggle from "./ui/LanguageToggle";
+import ThemeToggle from "./ui/ThemeToggle";
 import Dialog from "./ui/Dialog";
 import NotificationBell from "./notifications/NotificationBell";
 
@@ -49,6 +50,7 @@ export default function MobileNavigation() {
               })}</div>
             </nav>;
           })}
+          <div className="mobile-lang-row mobile-theme-row"><span>{t("theme.label")}</span><ThemeToggle /></div>
           <div className="mobile-lang-row"><span>{t("language.label")}</span><LanguageToggle /></div>
           <div className="mobile-account-card">
             <span className="sidebar-avatar" style={{ background: "var(--primary-soft)", color: "var(--primary)" }} aria-hidden="true">{user.username.slice(0, 2).toUpperCase()}</span>

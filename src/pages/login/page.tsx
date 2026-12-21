@@ -7,6 +7,7 @@ import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { login as loginApi } from "../../services/authService";
 import { useTranslation } from "react-i18next";
 import LanguageToggle from "../../components/ui/LanguageToggle";
+import ThemeToggle from "../../components/ui/ThemeToggle";
 import { serverMessage } from "../../i18n/serverMessages";
 
 const SESSION_EXPIRED_TOAST_ID = "session-expired";
@@ -81,7 +82,10 @@ const LoginPage = () => {
       </aside>
 
       <div className="login-main">
-        <LanguageToggle className="login-lang" />
+        <div className="login-lang">
+          <ThemeToggle compact className="login-theme" />
+          <LanguageToggle />
+        </div>
         <div className="login-card">
           <div className="login-mobile-brand">
             <img src="/logo.jpeg" alt="" />
