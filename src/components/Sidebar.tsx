@@ -8,6 +8,7 @@ import { navLabel, navShort, roleLabel, sectionTitle } from "../i18n/nav";
 import LanguageToggle from "./ui/LanguageToggle";
 import { formatDayGMT2, formatTimeGMT2 } from "../utils/dateUtils";
 import { useMediaQuery } from "../hooks/useMediaQuery";
+import NotificationBell from "./notifications/NotificationBell";
 
 const COLLAPSE_KEY = "ui.sidebar.collapsed";
 
@@ -69,6 +70,7 @@ export default function Sidebar() {
         <Link to="/" className="sidebar-brand" aria-label={t("nav.brandHome")}>
           <img src="/logo.jpeg" alt="" /><span>ETS. DIEU MERCI<small>{t("nav.tagline")}</small></span>
         </Link>
+        {user.role === "admin" && <NotificationBell variant="sidebar" />}
         <button type="button" className="sidebar-toggle" onClick={toggle} aria-expanded={expanded}
           aria-label={expanded ? t("nav.collapse") : t("nav.expand")} title={expanded ? t("nav.collapse") : t("nav.expand")}>
           {expanded ? <PanelLeftClose aria-hidden="true" /> : <PanelLeftOpen aria-hidden="true" />}

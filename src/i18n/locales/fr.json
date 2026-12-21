@@ -258,7 +258,15 @@
       "user_profile_change": "Modification d'un profil utilisateur",
       "user_rename": "Changement de nom d'utilisateur",
       "user_role_change": "Changement de rôle d'un compte",
-      "user_status_change": "Activation / désactivation d'un compte"
+      "user_status_change": "Activation / désactivation d'un compte",
+      "notification_clear_read": "Notifications lues effacées",
+      "notification_delete": "Notification supprimée",
+      "notification_device_subscribe": "Appareil abonné aux notifications",
+      "notification_device_unsubscribe": "Appareil désabonné des notifications",
+      "notification_preferences": "Préférences de notification",
+      "notification_read": "Notification lue",
+      "notification_read_all": "Notifications : tout lu",
+      "notification_unread": "Notification non lue"
     },
     "anonymous": "Non connecté",
     "categories": {
@@ -275,7 +283,8 @@
       "security": "Sécurité",
       "settings": "Paramètres",
       "stock": "Stock",
-      "users": "Comptes"
+      "users": "Comptes",
+      "notifications": "Notifications"
     },
     "detail": {
       "category": "Catégorie",
@@ -1161,6 +1170,245 @@
     "walkIn": "De passage",
     "walkInHint": "Aucun téléphone requis. Le nom figure sur le reçu ; aucune fiche client n'est créée.",
     "walkInName": "Client de passage"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "subtitle": "Les événements importants qui demandent votre attention.",
+    "bell": "Notifications",
+    "unreadLabel_one": "{{count}} notification non lue",
+    "unreadLabel_other": "{{count}} notifications non lues",
+    "noUnread": "Aucune notification non lue",
+    "recent": "Récentes",
+    "viewAll": "Voir toutes les notifications",
+    "markRead": "Marquer comme lue",
+    "markUnread": "Marquer comme non lue",
+    "markAllRead": "Tout marquer comme lu",
+    "delete": "Supprimer la notification",
+    "clearRead": "Effacer les notifications lues",
+    "clearReadConfirm": "Supprimer définitivement toutes les notifications lues ?",
+    "loadMore": "Afficher plus",
+    "unreadDot": "Non lue",
+    "highPriority": "Prioritaire",
+    "emptyTitle": "Aucune notification",
+    "emptyBody": "Vous serez prévenu ici des opérations importantes.",
+    "emptyFiltered": "Aucune notification ne correspond à ces filtres.",
+    "loadFailed": "Impossible de charger les notifications.",
+    "actionFailed": "L'action n'a pas pu être effectuée. Réessayez.",
+    "resourceGone": "L'élément concerné n'existe plus. La notification reste disponible dans l'historique.",
+    "openFailed": "Impossible d'ouvrir cette notification.",
+    "newHighPriority": "Nouvelle notification prioritaire : {{title}}",
+    "live": "Mises à jour en direct",
+    "polling": "Mises à jour périodiques",
+    "paused": "Mises à jour en pause",
+    "groups": {
+      "today": "Aujourd'hui",
+      "yesterday": "Hier",
+      "thisWeek": "Cette semaine",
+      "older": "Plus anciennes"
+    },
+    "filters": {
+      "label": "Filtres",
+      "status": "Statut",
+      "all": "Toutes",
+      "unread": "Non lues",
+      "read": "Lues",
+      "category": "Catégorie",
+      "priority": "Priorité",
+      "anyCategory": "Toutes les catégories",
+      "anyPriority": "Toutes les priorités",
+      "from": "Du",
+      "to": "Au",
+      "reset": "Réinitialiser"
+    },
+    "categories": {
+      "sales": "Ventes",
+      "finance": "Finances",
+      "debts": "Dettes",
+      "inventory": "Stock",
+      "verification": "Contrôle paiement",
+      "administration": "Administration"
+    },
+    "priorities": {
+      "high": "Haute",
+      "normal": "Normale",
+      "low": "Basse"
+    },
+    "params": {
+      "repayment": "remboursement",
+      "expense": "dépense",
+      "cancelled": "annulé",
+      "obsolete": "obsolète",
+      "payment": "à la caisse",
+      "exit": "à la sortie",
+      "unknown": "—"
+    },
+    "push": {
+      "title": "Notifications sur cet appareil",
+      "intro": "Recevez une alerte sur ce téléphone ou cet ordinateur, même lorsque l'application est fermée. Aucun montant ni nom de client n'apparaît sur l'écran verrouillé.",
+      "enable": "Activer les notifications",
+      "enabling": "Activation…",
+      "disable": "Désactiver sur cet appareil",
+      "later": "Plus tard",
+      "enabled": "Les notifications sont activées sur cet appareil.",
+      "disabled": "Les notifications ne sont pas activées sur cet appareil.",
+      "denied": "Les notifications sont bloquées pour ce site. Pour les autoriser, ouvrez les paramètres du site dans votre navigateur (icône à gauche de l'adresse), puis autorisez les notifications.",
+      "unsupported": "Ce navigateur ne permet pas les notifications. Le compteur dans l'application reste disponible.",
+      "insecure": "Les notifications exigent une connexion sécurisée (HTTPS).",
+      "iosInstall": "Sur iPhone et iPad, installez d'abord l'application : touchez Partager, puis « Sur l'écran d'accueil », et ouvrez-la depuis l'icône.",
+      "serverDisabled": "Les notifications sur appareil ne sont pas configurées sur le serveur.",
+      "failed": "L'activation a échoué. Réessayez.",
+      "badgeHint": "Le nombre de notifications non lues s'affiche aussi sur l'icône de l'application lorsque l'appareil le permet."
+    },
+    "settings": {
+      "title": "Préférences",
+      "highPriorityOnly": "Seulement les notifications prioritaires sur l'appareil",
+      "muted": "Catégories sans alerte sur l'appareil",
+      "mutedHint": "Elles restent visibles dans ce centre de notifications.",
+      "saved": "Préférences enregistrées.",
+      "saveFailed": "Les préférences n'ont pas pu être enregistrées."
+    },
+    "events": {
+      "sale": {
+        "edit_requested": {
+          "title": "Demande de modification de vente",
+          "body": "{{requestedBy}} demande à modifier la vente {{saleNumber}}."
+        },
+        "edit_approved": {
+          "title": "Modification de vente approuvée",
+          "body": "{{reviewedBy}} a approuvé la modification de la vente {{saleNumber}}."
+        },
+        "edit_rejected": {
+          "title": "Modification de vente rejetée",
+          "body": "{{reviewedBy}} a rejeté la modification de la vente {{saleNumber}}."
+        },
+        "voided": {
+          "title": "Vente annulée",
+          "body": "{{actor}} a annulé la vente {{saleNumber}}."
+        },
+        "deleted": {
+          "title": "Vente supprimée",
+          "body": "{{actor}} a supprimé la vente {{saleNumber}}."
+        },
+        "corrected": {
+          "title": "Vente corrigée",
+          "body": "{{actor}} a corrigé la vente {{saleNumber}}."
+        }
+      },
+      "expense": {
+        "approval_requested": {
+          "title": "Sortie de caisse à approuver",
+          "body": "{{actor}} a enregistré la sortie {{expenseId}} ({{kind}}), en attente d'approbation."
+        },
+        "recorded": {
+          "title": "Nouvelle sortie de caisse",
+          "body": "{{actor}} a enregistré la sortie {{expenseId}}."
+        },
+        "updated": {
+          "title": "Sortie de caisse modifiée",
+          "body": "{{actor}} a modifié la sortie {{expenseId}}."
+        },
+        "rejected": {
+          "title": "Sortie de caisse rejetée",
+          "body": "{{actor}} a rejeté la sortie {{expenseId}}."
+        },
+        "deleted": {
+          "title": "Sortie de caisse supprimée",
+          "body": "{{actor}} a supprimé la sortie {{expenseId}}."
+        }
+      },
+      "cash": {
+        "entry_corrected": {
+          "title": "Entrée de caisse corrigée",
+          "body": "{{actor}} a corrigé l'entrée {{entryId}}."
+        },
+        "entry_deleted": {
+          "title": "Entrée de caisse supprimée",
+          "body": "{{actor}} a supprimé l'entrée {{entryId}}."
+        },
+        "entry_restored": {
+          "title": "Entrée de caisse restaurée",
+          "body": "{{actor}} a restauré l'entrée {{entryId}}."
+        }
+      },
+      "debt": {
+        "creditor_created": {
+          "title": "Nouveau créancier",
+          "body": "{{actor}} a ajouté le créancier {{creditorName}}."
+        },
+        "recorded": {
+          "title": "Nouvelle dette enregistrée",
+          "body": "{{actor}} a enregistré une dette auprès de {{creditorName}}."
+        },
+        "repayment_applied": {
+          "title": "Remboursement de dette appliqué",
+          "body": "Le remboursement {{expenseId}} a été appliqué à la dette de {{creditorName}}."
+        },
+        "creditor_archived": {
+          "title": "Créancier archivé",
+          "body": "{{actor}} a archivé le créancier {{creditorName}}."
+        }
+      },
+      "inventory": {
+        "out_of_stock": {
+          "title": "Article en rupture de stock",
+          "body": "{{productName}} n'a plus de stock."
+        },
+        "stock_adjusted": {
+          "title": "Correction de stock",
+          "body": "{{actor}} a corrigé le stock de {{productName}}."
+        },
+        "product_deactivated": {
+          "title": "Article désactivé",
+          "body": "{{actor}} a désactivé {{productName}}."
+        },
+        "product_reactivated": {
+          "title": "Article réactivé",
+          "body": "{{actor}} a réactivé {{productName}}."
+        }
+      },
+      "verification": {
+        "invalid_receipt": {
+          "title": "Reçu invalide présenté",
+          "body": "Reçu {{saleNumber}} ({{reason}}) présenté {{stage}} par {{actor}}."
+        },
+        "manual_override": {
+          "title": "Contrôle de reçus forcé",
+          "body": "{{actor}} a validé manuellement {{count}} reçu(s)."
+        }
+      },
+      "user": {
+        "created": {
+          "title": "Nouveau compte utilisateur",
+          "body": "{{actor}} a créé le compte {{username}} ({{role}})."
+        },
+        "role_changed": {
+          "title": "Rôle d'utilisateur modifié",
+          "body": "{{actor}} a changé le rôle de {{username}} : {{fromRole}} → {{toRole}}."
+        },
+        "deactivated": {
+          "title": "Compte utilisateur désactivé",
+          "body": "{{actor}} a désactivé le compte {{username}}."
+        },
+        "reactivated": {
+          "title": "Compte utilisateur réactivé",
+          "body": "{{actor}} a réactivé le compte {{username}}."
+        },
+        "deleted": {
+          "title": "Compte utilisateur supprimé",
+          "body": "{{actor}} a supprimé le compte {{username}}."
+        }
+      },
+      "config": {
+        "exchange_rate_changed": {
+          "title": "Taux de change modifié",
+          "body": "{{actor}} a changé le taux : {{previousRate}} → {{newRate}} FC."
+        },
+        "receipt_settings_changed": {
+          "title": "Paramètres des reçus modifiés",
+          "body": "{{actor}} a modifié les paramètres des reçus."
+        }
+      }
+    }
   },
   "payment": {
     "bank": "Banque",

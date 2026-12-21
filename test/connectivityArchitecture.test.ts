@@ -16,9 +16,14 @@ test("connectivity uses backend reachability instead of browser events alone", (
 });
 
 test("API traffic is never served by the service-worker cache", () => {
+  // The worker is hand-written (injectManifest, for Web Push); its routes
+  // keep the API network-only and out of the navigation fallback.
   const vite = read("vite.config.ts");
-  assert.match(vite, /handler: 'NetworkOnly'/);
-  assert.match(vite, /navigateFallbackDenylist/);
+  assert.match(vite, /strategies: 'injectManifest'/);
+  const worker = read("src/sw.ts");
+  assert.match(worker, /url\.href\.startsWith\(apiUrl\),\s*new NetworkOnly\(\)/);
+  assert.match(worker, /denylist: \[\/\^\\\/api\(\?:\\\/\|\$\)\/\]/);
+  assert.doesNotMatch(worker, /StaleWhileRevalidate|NetworkFirst/);
 });
 
 test("sale submissions carry a stable idempotency key", () => {

@@ -13,6 +13,8 @@ import {
 } from "../lib/sessionManager";
 import { checkSession, logoutOnServer } from "../services/authService";
 import i18n from "../i18n";
+import { SESSION_RECHECK_EVENT, teardownNotifications } from "../notifications/session";
+import { SESSION_INVALIDATED_EVENT } from "../lib/sessionManager";
 
 // setTimeout's delay is a 32-bit signed int; clamp defensively so a
 // misconfigured/longer-lived token can never overflow into an immediate fire.
@@ -159,6 +161,7 @@ export const AuthProvider: React.FC<React.PropsWithChildren> = ({
     const handleStorage = (event: StorageEvent) => {
       if (event.key !== AUTH_TOKEN_KEY && event.key !== null) return;
       if (event.key === AUTH_TOKEN_KEY && event.newValue) return; // token was set, not removed
+      void teardownNotifications(null);
       clearExpiryTimer();
       tokenRef.current = null;
       setVerifiedUser(null);
@@ -168,6 +171,25 @@ export const AuthProvider: React.FC<React.PropsWithChildren> = ({
     window.addEventListener("storage", handleStorage);
     return () => window.removeEventListener("storage", handleStorage);
   }, [clearExpiryTimer]);
+
+  // The notification stream reports a lost role / ended session: ask the
+  // server now instead of waiting for the next periodic check.
+  React.useEffect(() => {
+    const recheck = () => {
+      const token = tokenRef.current;
+      if (token) void verify(token, false);
+    };
+    window.addEventListener(SESSION_RECHECK_EVENT, recheck);
+    return () => window.removeEventListener(SESSION_RECHECK_EVENT, recheck);
+  }, [verify]);
+
+  // Session ended (expired, refused, logged out elsewhere): nothing
+  // account-specific may remain — stream, counters, icon badge, device push.
+  React.useEffect(() => {
+    const cleanup = () => { void teardownNotifications(null); };
+    window.addEventListener(SESSION_INVALIDATED_EVENT, cleanup);
+    return () => window.removeEventListener(SESSION_INVALIDATED_EVENT, cleanup);
+  }, []);
 
   React.useEffect(() => clearExpiryTimer, [clearExpiryTimer]);
 
@@ -188,6 +210,7 @@ export const AuthProvider: React.FC<React.PropsWithChildren> = ({
   );
 
   const clearAuth = React.useCallback(() => {
+    void teardownNotifications(null);
     clearExpiryTimer();
     setUnreachable(false);
     tokenRef.current = null;
@@ -197,6 +220,9 @@ export const AuthProvider: React.FC<React.PropsWithChildren> = ({
 
   const logout = React.useCallback(async () => {
     const token = tokenRef.current || localStorage.getItem(AUTH_TOKEN_KEY);
+    // First, while the session is still valid: this device stops receiving
+    // notifications, the badge and shown notifications are cleared.
+    await teardownNotifications(token);
     if (token) await logoutOnServer(token);
     clearAuth();
     window.location.href = "/login";

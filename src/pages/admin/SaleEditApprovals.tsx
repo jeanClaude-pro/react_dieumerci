@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Check, Clock3, RefreshCw, ShieldCheck, X } from "lucide-react";
 import { toast } from "react-toastify";
 import { useAuth } from "../../hooks/useAuth";
@@ -44,6 +45,13 @@ export default function SaleEditApprovals() {
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [notes, setNotes] = useState<Record<string, string>>({});
+  // Opened from a notification (?sale=<id>): bring that request into view.
+  const [searchParams] = useSearchParams();
+  const focusedSale = searchParams.get("sale");
+  useEffect(() => {
+    if (loading || !focusedSale || !/^[a-f0-9]{24}$/.test(focusedSale)) return;
+    document.getElementById(`approval-${focusedSale}`)?.scrollIntoView({ block: "start", behavior: "smooth" });
+  }, [loading, focusedSale]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -93,7 +101,8 @@ export default function SaleEditApprovals() {
       : queue.length === 0 ? <div className="approval-empty"><ShieldCheck aria-hidden="true" /><strong>{t("approvals.emptyTitle")}</strong><span>{t("approvals.emptyBody")}</span></div>
       : <div className="approval-list">{queue.map((sale) => {
         const request = sale.saleEditApproval;
-        return <article className="approval-card" key={sale._id}>
+        return <article className={`approval-card ${focusedSale === sale._id ? "is-focused" : ""}`} key={sale._id} id={`approval-${sale._id}`}
+          tabIndex={focusedSale === sale._id ? -1 : undefined}>
           <div className="approval-card-header"><div><span className="approval-pending"><Clock3 aria-hidden="true" /> {t("approvals.pending")}</span><h2>{t("approvals.saleEdit", { id: sale.saleNumber || sale.saleId })}</h2><p>{t("approvals.requestedBy")} <strong>{request.requestedByName}</strong> · {dateTime(request.requestedAt)}</p></div></div>
           <div className="approval-reason"><strong>{t("approvals.reason")}</strong><p>{request.reason}</p></div>
           <div className="approval-compare-head"><span>{t("approvals.field")}</span><strong>{t("entryHistory.before")}</strong><strong>{t("entryHistory.after")}</strong></div>

@@ -628,3 +628,88 @@ button.audit-tile:hover { border-color: var(--border-strong); }
 .trend-tooltip-badge.is-peak { background: #14532d; color: #fffdf9; }
 .trend-tooltip-badge.is-low { background: #fff4ec; color: #9a3f1a; border: 1px solid #b4532a; }
 .trend-tooltip-row.is-secondary { opacity: 0.85; }
+
+/* System-dark counterparts for the report/inventory vocabulary above. The
+   names stay semantic so charts, stock stories and money screens retain the
+   same meaning in either appearance. */
+html[data-color-scheme="dark"] {
+  --forest-900: #d3f5dd;
+  --forest-800: #b8edc9;
+  --forest-700: #9be3b2;
+  --forest-600: #67c58b;
+  --forest-500: #56b87b;
+  --forest-300: #3f855c;
+  --forest-100: #24563a;
+  --forest-50: #183a27;
+  --ivory: #0d1511;
+  --ivory-card: #121d17;
+  --ivory-deep: #17251d;
+  --charcoal: #eef5f0;
+  --charcoal-2: #d1ddd5;
+  --stone: #a8b8ae;
+  --hairline: #26372e;
+  --loss: #f87171;
+  --loss-soft: #391717;
+  --gain: #86efac;
+  --gain-soft: #12341f;
+  --amber: #f6c453;
+  --amber-soft: #35270e;
+}
+
+html[data-color-scheme="dark"] :is(.lang-toggle, .mobile-lang-row, .check-card, .kpi, .trend-card, .product-kpi, .filter-chip) {
+  background: var(--ivory-card);
+  border-color: var(--hairline);
+}
+
+html[data-color-scheme="dark"] .lang-toggle button:hover,
+html[data-color-scheme="dark"] .filter-chip,
+html[data-color-scheme="dark"] .link-button {
+  color: var(--charcoal);
+}
+
+html[data-color-scheme="dark"] :is(.check-card:hover, .dialog-foot, .bridge-foot, .trend-foot) {
+  background: var(--ivory-deep);
+}
+
+html[data-color-scheme="dark"] .check-card.is-checked {
+  background: var(--forest-50);
+  border-color: var(--forest-300);
+}
+
+html[data-color-scheme="dark"] :is(.trend-tooltip, .rate-figure.is-secondary) {
+  background: rgb(18 29 23 / 0.98);
+  border-color: var(--hairline);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.36);
+}
+
+html[data-color-scheme="dark"] .sold-item.is-out {
+  background: #211414;
+}
+
+html[data-color-scheme="dark"] .trend-marker rect {
+  fill: #67c58b;
+}
+
+html[data-color-scheme="dark"] .trend-marker text {
+  fill: #08100c;
+}
+
+html[data-color-scheme="dark"] .trend-marker.is-low rect {
+  fill: #391717;
+  stroke: #f87171;
+}
+
+html[data-color-scheme="dark"] .trend-marker.is-low text {
+  fill: #fecaca;
+}
+
+html[data-color-scheme="dark"] .trend-key-peak {
+  background: #67c58b;
+  box-shadow: 0 0 0 2px var(--ivory-card), 0 0 0 3px #67c58b;
+}
+
+html[data-color-scheme="dark"] .trend-tooltip-badge.is-low {
+  background: #391717;
+  color: #fecaca;
+  border-color: #f87171;
+}

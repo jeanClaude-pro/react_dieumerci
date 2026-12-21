@@ -258,7 +258,15 @@
       "user_profile_change": "User profile changed",
       "user_rename": "Username changed",
       "user_role_change": "Account role changed",
-      "user_status_change": "Account enabled / disabled"
+      "user_status_change": "Account enabled / disabled",
+      "notification_clear_read": "Read notifications cleared",
+      "notification_delete": "Notification deleted",
+      "notification_device_subscribe": "Device subscribed to notifications",
+      "notification_device_unsubscribe": "Device unsubscribed from notifications",
+      "notification_preferences": "Notification preferences",
+      "notification_read": "Notification read",
+      "notification_read_all": "Notifications: all read",
+      "notification_unread": "Notification unread"
     },
     "anonymous": "Not signed in",
     "categories": {
@@ -275,7 +283,8 @@
       "security": "Security",
       "settings": "Settings",
       "stock": "Stock",
-      "users": "Accounts"
+      "users": "Accounts",
+      "notifications": "Notifications"
     },
     "detail": {
       "category": "Category",
@@ -1161,6 +1170,245 @@
     "walkIn": "Walk-in",
     "walkInHint": "No phone needed. The name is printed on the receipt; no customer record is created.",
     "walkInName": "Walk-in customer"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "subtitle": "Important events that need your attention.",
+    "bell": "Notifications",
+    "unreadLabel_one": "{{count}} unread notification",
+    "unreadLabel_other": "{{count}} unread notifications",
+    "noUnread": "No unread notifications",
+    "recent": "Recent",
+    "viewAll": "View all notifications",
+    "markRead": "Mark as read",
+    "markUnread": "Mark as unread",
+    "markAllRead": "Mark all as read",
+    "delete": "Delete notification",
+    "clearRead": "Clear read notifications",
+    "clearReadConfirm": "Permanently delete all read notifications?",
+    "loadMore": "Show more",
+    "unreadDot": "Unread",
+    "highPriority": "Priority",
+    "emptyTitle": "No notifications",
+    "emptyBody": "Important operations will be reported here.",
+    "emptyFiltered": "No notification matches these filters.",
+    "loadFailed": "Notifications could not be loaded.",
+    "actionFailed": "The action could not be completed. Try again.",
+    "resourceGone": "The related item no longer exists. The notification stays in your history.",
+    "openFailed": "This notification could not be opened.",
+    "newHighPriority": "New priority notification: {{title}}",
+    "live": "Live updates",
+    "polling": "Periodic updates",
+    "paused": "Updates paused",
+    "groups": {
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "thisWeek": "This week",
+      "older": "Older"
+    },
+    "filters": {
+      "label": "Filters",
+      "status": "Status",
+      "all": "All",
+      "unread": "Unread",
+      "read": "Read",
+      "category": "Category",
+      "priority": "Priority",
+      "anyCategory": "All categories",
+      "anyPriority": "All priorities",
+      "from": "From",
+      "to": "To",
+      "reset": "Reset"
+    },
+    "categories": {
+      "sales": "Sales",
+      "finance": "Finance",
+      "debts": "Debts",
+      "inventory": "Stock",
+      "verification": "Payment control",
+      "administration": "Administration"
+    },
+    "priorities": {
+      "high": "High",
+      "normal": "Normal",
+      "low": "Low"
+    },
+    "params": {
+      "repayment": "repayment",
+      "expense": "expense",
+      "cancelled": "cancelled",
+      "obsolete": "obsolete",
+      "payment": "at the cash desk",
+      "exit": "at the exit",
+      "unknown": "—"
+    },
+    "push": {
+      "title": "Notifications on this device",
+      "intro": "Get an alert on this phone or computer, even when the app is closed. No amount or customer name appears on the lock screen.",
+      "enable": "Enable notifications",
+      "enabling": "Enabling…",
+      "disable": "Turn off on this device",
+      "later": "Later",
+      "enabled": "Notifications are on for this device.",
+      "disabled": "Notifications are not on for this device.",
+      "denied": "Notifications are blocked for this site. To allow them, open the site settings in your browser (icon left of the address) and allow notifications.",
+      "unsupported": "This browser does not support notifications. The in-app counter remains available.",
+      "insecure": "Notifications require a secure (HTTPS) connection.",
+      "iosInstall": "On iPhone and iPad, install the app first: tap Share, then “Add to Home Screen”, and open it from the icon.",
+      "serverDisabled": "Device notifications are not configured on the server.",
+      "failed": "Enabling failed. Try again.",
+      "badgeHint": "The unread count also appears on the app icon when the device supports it."
+    },
+    "settings": {
+      "title": "Preferences",
+      "highPriorityOnly": "Only priority notifications on the device",
+      "muted": "Categories without device alerts",
+      "mutedHint": "They remain visible in this notification centre.",
+      "saved": "Preferences saved.",
+      "saveFailed": "Preferences could not be saved."
+    },
+    "events": {
+      "sale": {
+        "edit_requested": {
+          "title": "Sale modification request",
+          "body": "{{requestedBy}} asks to modify sale {{saleNumber}}."
+        },
+        "edit_approved": {
+          "title": "Sale modification approved",
+          "body": "{{reviewedBy}} approved the change to sale {{saleNumber}}."
+        },
+        "edit_rejected": {
+          "title": "Sale modification rejected",
+          "body": "{{reviewedBy}} rejected the change to sale {{saleNumber}}."
+        },
+        "voided": {
+          "title": "Sale voided",
+          "body": "{{actor}} voided sale {{saleNumber}}."
+        },
+        "deleted": {
+          "title": "Sale deleted",
+          "body": "{{actor}} deleted sale {{saleNumber}}."
+        },
+        "corrected": {
+          "title": "Sale corrected",
+          "body": "{{actor}} corrected sale {{saleNumber}}."
+        }
+      },
+      "expense": {
+        "approval_requested": {
+          "title": "Cash-out awaiting approval",
+          "body": "{{actor}} recorded cash-out {{expenseId}} ({{kind}}), awaiting approval."
+        },
+        "recorded": {
+          "title": "New cash-out",
+          "body": "{{actor}} recorded cash-out {{expenseId}}."
+        },
+        "updated": {
+          "title": "Cash-out modified",
+          "body": "{{actor}} modified cash-out {{expenseId}}."
+        },
+        "rejected": {
+          "title": "Cash-out rejected",
+          "body": "{{actor}} rejected cash-out {{expenseId}}."
+        },
+        "deleted": {
+          "title": "Cash-out deleted",
+          "body": "{{actor}} deleted cash-out {{expenseId}}."
+        }
+      },
+      "cash": {
+        "entry_corrected": {
+          "title": "Cash-in corrected",
+          "body": "{{actor}} corrected cash-in {{entryId}}."
+        },
+        "entry_deleted": {
+          "title": "Cash-in deleted",
+          "body": "{{actor}} deleted cash-in {{entryId}}."
+        },
+        "entry_restored": {
+          "title": "Cash-in restored",
+          "body": "{{actor}} restored cash-in {{entryId}}."
+        }
+      },
+      "debt": {
+        "creditor_created": {
+          "title": "New creditor",
+          "body": "{{actor}} added creditor {{creditorName}}."
+        },
+        "recorded": {
+          "title": "New debt recorded",
+          "body": "{{actor}} recorded a debt with {{creditorName}}."
+        },
+        "repayment_applied": {
+          "title": "Debt repayment applied",
+          "body": "Repayment {{expenseId}} was applied to the debt with {{creditorName}}."
+        },
+        "creditor_archived": {
+          "title": "Creditor archived",
+          "body": "{{actor}} archived creditor {{creditorName}}."
+        }
+      },
+      "inventory": {
+        "out_of_stock": {
+          "title": "Product out of stock",
+          "body": "{{productName}} is out of stock."
+        },
+        "stock_adjusted": {
+          "title": "Stock correction",
+          "body": "{{actor}} corrected the stock of {{productName}}."
+        },
+        "product_deactivated": {
+          "title": "Product deactivated",
+          "body": "{{actor}} deactivated {{productName}}."
+        },
+        "product_reactivated": {
+          "title": "Product reactivated",
+          "body": "{{actor}} reactivated {{productName}}."
+        }
+      },
+      "verification": {
+        "invalid_receipt": {
+          "title": "Invalid receipt presented",
+          "body": "Receipt {{saleNumber}} ({{reason}}) presented {{stage}} by {{actor}}."
+        },
+        "manual_override": {
+          "title": "Receipt control overridden",
+          "body": "{{actor}} manually validated {{count}} receipt(s)."
+        }
+      },
+      "user": {
+        "created": {
+          "title": "New user account",
+          "body": "{{actor}} created the account {{username}} ({{role}})."
+        },
+        "role_changed": {
+          "title": "User role changed",
+          "body": "{{actor}} changed the role of {{username}}: {{fromRole}} → {{toRole}}."
+        },
+        "deactivated": {
+          "title": "User account deactivated",
+          "body": "{{actor}} deactivated the account {{username}}."
+        },
+        "reactivated": {
+          "title": "User account reactivated",
+          "body": "{{actor}} reactivated the account {{username}}."
+        },
+        "deleted": {
+          "title": "User account deleted",
+          "body": "{{actor}} deleted the account {{username}}."
+        }
+      },
+      "config": {
+        "exchange_rate_changed": {
+          "title": "Exchange rate changed",
+          "body": "{{actor}} changed the rate: {{previousRate}} → {{newRate}} FC."
+        },
+        "receipt_settings_changed": {
+          "title": "Receipt settings changed",
+          "body": "{{actor}} changed the receipt settings."
+        }
+      }
+    }
   },
   "payment": {
     "bank": "Bank",

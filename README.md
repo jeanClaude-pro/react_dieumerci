@@ -128,3 +128,19 @@ Wi-Fi). The server never talks to a printer, and no extension or local program i
 
 - `src/pages/pos/Pos.tsx` is an older POS screen that is no longer routed; the live screen is `pages/NewSale.tsx`.
 - Products have no purchase or selling price to manage: prices are typed in New sale for each sale.
+
+
+## Administrator notifications
+
+Administrators (and only them — the server decides) get a bell with the unread count (sidebar and phone tab bar),
+a dropdown of recent notifications on desktop, and the notification centre at `/notifications` (filters, day
+groups, read/unread, delete, "load more"). Updates arrive live (`fetch` event stream, one connection per browser,
+polling fallback paused when the app is hidden or offline).
+
+Device notifications use Web Push through the custom service worker `src/sw.ts` (vite-plugin-pwa
+`injectManifest`; same caching rules as before: precache, SPA fallback outside `/api`, network-only API, cached
+images). Permission is requested only from the **Activer les notifications** button. On iPhone/iPad, Web Push works
+only from the app installed on the home screen (iOS/iPadOS 16.4+). The unread count is also shown on the installed
+app icon where the Badging API exists (Chrome/Edge desktop, installed iOS/iPadOS web apps); many Android launchers
+show a dot or nothing — the in-app counter is always authoritative. Logout removes the device subscription, the
+badge and the notifications already shown.

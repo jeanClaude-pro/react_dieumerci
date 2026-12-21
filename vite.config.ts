@@ -66,6 +66,12 @@ export default defineConfig(({ mode }) => {
     VitePWA({
       registerType: 'prompt',
       injectRegister: false,
+      // Custom worker (src/sw.ts) so it can display Web Push notifications
+      // and update the app icon badge. Its caching rules are the ones the
+      // generated worker used before (see the comment at the top of sw.ts).
+      strategies: 'injectManifest',
+      srcDir: 'src',
+      filename: 'sw.ts',
       includeAssets: ['logo.jpeg'],
       manifest: {
         name: 'ETS. DIEU MERCI',
@@ -97,32 +103,9 @@ export default defineConfig(({ mode }) => {
           },
         ],
       },
-      workbox: {
+      injectManifest: {
         globPatterns: [
           '**/*.{js,css,html,ico,png,jpg,jpeg,svg,webp,woff,woff2}',
-        ],
-        navigateFallback: '/index.html',
-        // API failures must reach application code as failures; never answer
-        // them with the app shell or a stale financial/authentication payload.
-        navigateFallbackDenylist: [/^\/api(?:\/|$)/],
-        runtimeCaching: [
-          {
-            urlPattern: ({ url }) => Boolean(apiUrl) && url.href.startsWith(apiUrl!),
-            handler: 'NetworkOnly',
-            method: 'GET',
-            options: { cacheName: 'api-network-only' },
-          },
-          {
-            urlPattern: ({ request }) => request.destination === 'image',
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'images-cache',
-              expiration: {
-                maxEntries: 100,
-                maxAgeSeconds: 60 * 60 * 24 * 30,
-              },
-            },
-          },
         ],
       },
       devOptions: {

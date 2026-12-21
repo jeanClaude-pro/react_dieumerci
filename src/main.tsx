@@ -5,12 +5,15 @@ import { toast } from 'react-toastify'
 import { registerSW } from 'virtual:pwa-register'
 import i18n from './i18n'
 import { installConnectivityManager } from './lib/connectivity'
+import { installSystemTheme } from './lib/systemTheme'
 import './lib/authFetchInterceptor'
 import './index.css'
 import './styles/system.css'
+import './styles/notifications.css'
 import App from './App.tsx'
 
 const updateToastId = 'pwa-update-available'
+installSystemTheme()
 installConnectivityManager()
 
 const updateSW = registerSW({

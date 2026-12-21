@@ -24,5 +24,7 @@
     "noUncheckedSideEffectImports": true,
     "resolveJsonModule": true
   },
-  "include": ["src"]
+  "include": ["src"],
+  // The service worker runs in a worker, not a page: see tsconfig.sw.json.
+  "exclude": ["src/sw.ts"]
 }

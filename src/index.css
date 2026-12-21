@@ -3211,3 +3211,358 @@ button.dash-health:active {
   padding: .1rem .55rem;
   color: inherit;
 }
+
+/* 7. Adaptive polish ======================================================
+   The PWA deliberately follows the operating-system appearance. There is no
+   saved theme preference to become stale when a phone changes at sunset.
+   `systemTheme.ts` mirrors prefers-color-scheme onto data-color-scheme and
+   updates browser chrome; these rules own the visual palette. */
+
+/* A quiet wash gives large screens depth without competing with operational
+   content. It collapses to a simpler, cheaper layer on phones. */
+.app-main {
+  background:
+    radial-gradient(circle at 92% 2%, color-mix(in srgb, var(--primary-soft) 68%, transparent) 0, transparent 26rem),
+    linear-gradient(145deg, color-mix(in srgb, var(--app-bg) 94%, var(--surface)) 0%, var(--app-bg) 55%);
+}
+
+.card,
+.metric-card,
+.kpi,
+.product-kpi {
+  box-shadow: 0 1px 2px rgb(17 43 29 / 0.035), 0 10px 30px rgb(17 43 29 / 0.035);
+}
+
+.btn,
+.input,
+input,
+select,
+textarea,
+.card,
+.metric-card,
+.kpi {
+  transition-property: color, background-color, border-color, box-shadow, transform;
+  transition-duration: 170ms;
+  transition-timing-function: var(--ease);
+}
+
+.btn:hover:not(:disabled) {
+  box-shadow: 0 5px 14px rgb(21 60 39 / 0.1);
+}
+
+.btn-primary:hover:not(:disabled),
+.btn-success:hover:not(:disabled),
+.btn-danger:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+@media (max-width: 639px) {
+  .app-main {
+    background: var(--app-bg);
+  }
+
+  .login-main {
+    position: relative;
+    align-items: center;
+    padding: max(4.5rem, calc(env(safe-area-inset-top) + 3.75rem)) max(1rem, env(safe-area-inset-right))
+      max(1.25rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+    background:
+      radial-gradient(circle at 12% 4%, color-mix(in srgb, var(--primary-soft) 78%, transparent), transparent 14rem),
+      var(--app-bg);
+  }
+
+  .login-card {
+    padding: 1.25rem;
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    background: color-mix(in srgb, var(--surface) 94%, transparent);
+    box-shadow: 0 18px 50px rgb(17 43 29 / 0.1);
+  }
+
+  .login-mobile-brand {
+    margin-bottom: 1.5rem;
+  }
+
+  .login-lang {
+    top: max(0.75rem, env(safe-area-inset-top));
+    right: max(0.75rem, env(safe-area-inset-right));
+  }
+
+  .page,
+  .approval-page {
+    padding: 0.875rem max(0.875rem, env(safe-area-inset-right)) 1.25rem max(0.875rem, env(safe-area-inset-left));
+  }
+
+  .card,
+  .metric-card,
+  .kpi,
+  .product-kpi {
+    box-shadow: 0 1px 2px rgb(17 43 29 / 0.045), 0 6px 18px rgb(17 43 29 / 0.035);
+  }
+
+  .mobile-bottom-nav {
+    background: color-mix(in srgb, var(--surface) 91%, transparent);
+    box-shadow: 0 -8px 28px rgb(15 35 24 / 0.08);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    backdrop-filter: blur(18px) saturate(140%);
+  }
+
+  .mobile-bottom-nav > a,
+  .mobile-bottom-nav > button {
+    min-height: 3.5rem;
+  }
+}
+
+html[data-color-scheme="dark"] {
+  color-scheme: dark;
+
+  /* Tailwind utilities read these variables too, so legacy screens join the
+     same palette without a fragile page-by-page rewrite. */
+  --color-app: #0d1511;
+  --color-surface: #121d17;
+  --color-surface-muted: #17251d;
+  --color-line: #26372e;
+  --color-line-strong: #34493d;
+  --color-ink: #eef5f0;
+  --color-muted: #a8b8ae;
+  --color-subtle: #7e9185;
+  --color-primary: #67c58b;
+  --color-primary-hover: #7bd79b;
+  --color-primary-soft: #183a27;
+  --color-nav: #080f0b;
+
+  --color-gray-50: #101a14;
+  --color-gray-100: #16231b;
+  --color-gray-200: #24362c;
+  --color-gray-300: #354a3e;
+  --color-gray-400: #829589;
+  --color-gray-500: #9dafa4;
+  --color-gray-600: #b9c8bf;
+  --color-gray-700: #d1ddd5;
+  --color-gray-800: #e2ebe5;
+  --color-gray-900: #f2f7f3;
+  --color-slate-50: #101a14;
+  --color-slate-100: #16231b;
+  --color-slate-200: #24362c;
+  --color-slate-300: #354a3e;
+  --color-slate-400: #829589;
+  --color-slate-500: #9dafa4;
+  --color-slate-600: #b9c8bf;
+  --color-slate-700: #d1ddd5;
+  --color-slate-800: #e2ebe5;
+  --color-slate-900: #f2f7f3;
+  --color-blue-50: #132d1e;
+  --color-blue-100: #183a27;
+  --color-blue-200: #24563a;
+  --color-blue-300: #3b7954;
+  --color-blue-400: #67c58b;
+  --color-blue-500: #56b87b;
+  --color-blue-600: #3a9c63;
+  --color-blue-700: #7bd79b;
+  --color-blue-800: #a2e5b8;
+  --color-blue-900: #d3f5dd;
+  --color-indigo-50: #132d1e;
+  --color-indigo-100: #183a27;
+  --color-indigo-600: #67c58b;
+  --color-indigo-700: #8cdda7;
+  --color-purple-50: #2b251a;
+  --color-purple-100: #3a3020;
+  --color-purple-600: #d2b577;
+  --color-purple-700: #e0c992;
+
+  --app-bg: var(--color-app);
+  --surface: var(--color-surface);
+  --surface-muted: var(--color-surface-muted);
+  --border: var(--color-line);
+  --border-strong: var(--color-line-strong);
+  --text: var(--color-ink);
+  --text-muted: var(--color-muted);
+  --text-subtle: var(--color-subtle);
+  --primary: var(--color-primary);
+  --primary-hover: var(--color-primary-hover);
+  --primary-soft: var(--color-primary-soft);
+  --focus-ring: 0 0 0 3px rgb(103 197 139 / 0.25);
+}
+
+html[data-color-scheme="dark"] body {
+  background: #0d1511;
+}
+
+html[data-color-scheme="dark"] ::selection {
+  background: rgb(103 197 139 / 0.28);
+}
+
+html[data-color-scheme="dark"] :is(input, select, textarea) {
+  background-color: #101a14;
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+html[data-color-scheme="dark"] :is(input, select, textarea):disabled,
+html[data-color-scheme="dark"] :is(input, select, textarea)[readonly] {
+  background-color: #17251d;
+  color: var(--text-muted);
+}
+
+html[data-color-scheme="dark"] ::-webkit-scrollbar-thumb {
+  background-color: #405448;
+}
+
+/* Hard-coded white legacy panels and modern utility panels. */
+html[data-color-scheme="dark"] :is(.app-content, .ui-dialog, .login-main) .bg-white,
+html[data-color-scheme="dark"] .mobile-module-grid a,
+html[data-color-scheme="dark"] .login-card,
+html[data-color-scheme="dark"] .input,
+html[data-color-scheme="dark"] .btn-secondary,
+html[data-color-scheme="dark"] .btn-danger-soft,
+html[data-color-scheme="dark"] .btn-warning {
+  background-color: var(--surface);
+}
+
+html[data-color-scheme="dark"] .btn-ghost {
+  --btn-fg: var(--text-muted);
+  --btn-hover: var(--surface-muted);
+}
+
+html[data-color-scheme="dark"] .btn-secondary {
+  --btn-hover: #1d2d24;
+}
+
+html[data-color-scheme="dark"] :is(.badge, .mobile-module-icon) {
+  background: #1c2b22;
+  color: var(--text-muted);
+}
+
+html[data-color-scheme="dark"] :is(.badge-brand, .mobile-module-grid a.is-active) {
+  background: var(--primary-soft);
+  color: #8cdda7;
+  border-color: #295f40;
+}
+
+html[data-color-scheme="dark"] .badge-success {
+  background: #12341f;
+  color: #86efac;
+  border-color: #27643c;
+}
+
+html[data-color-scheme="dark"] .badge-warning {
+  background: #35270e;
+  color: #fcd34d;
+  border-color: #705219;
+}
+
+html[data-color-scheme="dark"] .badge-danger {
+  background: #391717;
+  color: #fca5a5;
+  border-color: #742b2b;
+}
+
+html[data-color-scheme="dark"] .badge-info {
+  background: #102d3e;
+  color: #7dd3fc;
+  border-color: #245570;
+}
+
+html[data-color-scheme="dark"] :is(.alert-success, .bg-green-100) {
+  background-color: #12341f;
+  color: #bbf7d0;
+  border-color: #27643c;
+}
+
+html[data-color-scheme="dark"] :is(.alert-warning, .bg-yellow-100, .bg-amber-100) {
+  background-color: #35270e;
+  color: #fde68a;
+  border-color: #705219;
+}
+
+html[data-color-scheme="dark"] :is(.alert-danger, .bg-red-100) {
+  background-color: #391717;
+  color: #fecaca;
+  border-color: #742b2b;
+}
+
+html[data-color-scheme="dark"] :is(.alert-info, .bg-blue-100) {
+  background-color: #102d3e;
+  color: #bae6fd;
+  border-color: #245570;
+}
+
+html[data-color-scheme="dark"] :is(.text-red-600, .text-red-700, .text-red-800) { color: #fca5a5; }
+html[data-color-scheme="dark"] :is(.text-green-600, .text-green-700, .text-green-800) { color: #86efac; }
+html[data-color-scheme="dark"] :is(.text-yellow-600, .text-yellow-700, .text-orange-600) { color: #fcd34d; }
+
+html[data-color-scheme="dark"] .skeleton {
+  background: linear-gradient(90deg, #16231b 0%, #22352a 50%, #16231b 100%);
+  background-size: 200% 100%;
+}
+
+html[data-color-scheme="dark"] .ui-dialog-layer,
+html[data-color-scheme="dark"] .sidebar-scrim {
+  background: rgb(2 8 5 / 0.72);
+}
+
+html[data-color-scheme="dark"] .ui-dialog > :first-child {
+  background: var(--surface);
+  border-color: var(--border-strong);
+  box-shadow: 0 28px 70px rgb(0 0 0 / 0.5);
+}
+
+html[data-color-scheme="dark"] .mobile-bottom-nav {
+  border-top-color: var(--border);
+  box-shadow: 0 -10px 30px rgb(0 0 0 / 0.28);
+}
+
+html[data-color-scheme="dark"] .mobile-bottom-nav > :is(a, button) {
+  color: var(--text-muted);
+}
+
+html[data-color-scheme="dark"] .mobile-bottom-nav > .is-active {
+  color: #8cdda7;
+}
+
+html[data-color-scheme="dark"] .login-page,
+html[data-color-scheme="dark"] .login-main {
+  background: var(--app-bg);
+}
+
+@media (max-width: 639px) {
+  html[data-color-scheme="dark"] .login-main {
+    background:
+      radial-gradient(circle at 12% 4%, rgb(103 197 139 / 0.13), transparent 14rem),
+      var(--app-bg);
+  }
+
+  html[data-color-scheme="dark"] .login-card {
+    background: rgb(18 29 23 / 0.94);
+    box-shadow: 0 20px 56px rgb(0 0 0 / 0.34);
+  }
+}
+
+html[data-color-scheme="dark"] .login-brand {
+  background:
+    radial-gradient(circle at 20% 15%, rgb(103 197 139 / 0.14), transparent 17rem),
+    linear-gradient(155deg, #0c1b13, #070c09 72%);
+}
+
+html[data-color-scheme="dark"] .Toastify__toast {
+  background: #17251d;
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --border: var(--border-strong);
+    --focus-ring: 0 0 0 4px color-mix(in srgb, var(--primary) 42%, transparent);
+  }
+
+  .card,
+  .metric-card,
+  .kpi,
+  .input,
+  input,
+  select,
+  textarea {
+    border-width: 2px;
+  }
+}

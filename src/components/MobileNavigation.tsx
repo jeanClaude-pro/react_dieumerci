@@ -7,6 +7,7 @@ import { getAccessibleSections, getMobilePrimaryItems, isNavigationItemActive } 
 import { navLabel, navShort, roleLabel, sectionTitle } from "../i18n/nav";
 import LanguageToggle from "./ui/LanguageToggle";
 import Dialog from "./ui/Dialog";
+import NotificationBell from "./notifications/NotificationBell";
 
 /** Phone tab bar: up to four permitted destinations + "Plus" sheet with the rest. */
 export default function MobileNavigation() {
@@ -65,6 +66,7 @@ export default function MobileNavigation() {
           <span className="tab-icon"><Icon aria-hidden="true" /></span><span>{navShort(t, item)}</span>
         </Link>;
       })}
+      {user.role === "admin" && <NotificationBell variant="tab" />}
       <button type="button" className={isMoreOpen || secondaryActive ? "is-active" : ""} onClick={() => setIsMoreOpen(true)}
         aria-haspopup="dialog" aria-expanded={isMoreOpen}>
         <span className="tab-icon"><MoreHorizontal aria-hidden="true" /></span><span>{t("nav.more")}</span>
