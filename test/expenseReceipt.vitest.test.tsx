@@ -1,0 +1,161 @@
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
+import { AuthContext } from "../src/context/auth-context";
+import SortieHistory from "../src/pages/SortieHistory";
+import i18n from "../src/i18n";
+import { buildExpenseDocument } from "../src/printing/cashDocuments";
+import { createExpenseQr, createReceiptQr } from "../src/printing/receiptQr";
+import { printDocument, type PrintOptions } from "../src/printing/printService";
+import type { PrintDocument } from "../src/printing/printDocument";
+import type { Role } from "../src/types/auth";
+
+vi.mock("../src/printing/printService", () => ({ printDocument: vi.fn() }));
+const printed = vi.mocked(printDocument);
+const CODE = "DEP:0123456789ABCDEF";
+const none = { count: 0, amount: 0 };
+const base = { _id: "e1", expenseId: "EXP-1", reason: "Transport", recipientName: "Kasongo", recipientPhone: "099", amount: 40, enteredAmount: 40, enteredCurrency: "USD", paymentMethod: "cash", status: "validated", recordedBy: "Awa", createdAt: "2026-12-22T10:00:00Z", updatedAt: "2026-12-22T10:00:00Z", validatedBy: "patron" };
+type Answer = () => Response | Promise<Response>;
+let expense: Record<string, unknown>;
+let print: Answer, scan: Answer, reopen: Answer;
+let calls: { path: string; body: unknown; key: string | null }[];
+
+beforeEach(() => {
+  localStorage.setItem("token", "t");
+  calls = [];
+  expense = { ...base, payout: { status: "to_print", issue: 0 } };
+  print = () => { expense = { ...expense, payout: { status: "printed", issue: 1, printedAt: "2026-12-22T11:00:00Z", printedByName: "Awa" } }; return Response.json({ expense, receiptToken: CODE }); };
+  scan = () => Response.json({ expense: base, paidAt: "2026-12-22T12:00:00Z", paidByName: "Awa" });
+  reopen = () => { expense = { ...expense, payout: { status: "to_print", issue: 1 } }; return Response.json({ expense }); };
+  printed.mockReset().mockImplementation(async (_document: PrintDocument, options: PrintOptions) => { options.onPhase?.("dialog", ["receipt"]); return "closed"; });
+  vi.spyOn(console, "log").mockImplementation(() => undefined);
+});
+afterEach(() => { cleanup(); localStorage.clear(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+
+const open = async (role: Role) => {
+  vi.stubGlobal("fetch", vi.fn(async (input: string, init: RequestInit = {}) => {
+    const path = new URL(input).pathname.replace("/api", "");
+    if (init.method === "POST") {
+      calls.push({ path, body: JSON.parse(String(init.body)), key: new Headers(init.headers).get("X-Idempotency-Key") });
+      return path.endsWith("/scan") ? scan() : path.endsWith("/reopen") ? reopen() : print();
+    }
+    if (path.endsWith("/permissions/me")) return Response.json({ isAdmin: role === "admin", canValidate: role === "admin", canEditAll: role === "admin", canDeleteAll: role === "admin", userId: "u1", userName: "Awa" });
+    return Response.json({ success: true, data: path === "/expenses" ? [expense] : [], timeframe: { description: "" }, summary: { totalRecords: 1, totalAmount: 40, pending: none, validated: none, rejected: none }, filtersApplied: {}, pagination: { page: 1, limit: 50, totalRecords: 1, totalPages: 1 } });
+  }));
+  const user = { id: "u1", username: "Awa", email: "a@x.t", role };
+  render(<AuthContext.Provider value={{ user, token: "t", loading: false, setAuth: vi.fn(), clearAuth: vi.fn(), logout: vi.fn() }}><MemoryRouter><SortieHistory /></MemoryRouter></AuthContext.Provider>);
+  await screen.findByText("EXP-1");
+  return userEvent.setup();
+};
+/** What a USB scanner does. */
+const usb = async (text: string, target: Element | Window = window) => { await act(async () => { for (const key of [...text, "Enter"]) fireEvent.keyDown(target, { key }); }); };
+const scans = () => calls.filter((call) => call.path === "/expenses/payout/scan");
+
+test("printing is announced as unique, asked once, and carries the server's code", async () => {
+  const actor = await open("cashier_supervisor");
+  await actor.click(screen.getByRole("button", { name: "Imprimer le reçu" }));
+  const dialog = screen.getByRole("dialog");
+  expect(dialog).toHaveTextContent("ne s'imprime qu'une seule fois");
+  expect(calls).toHaveLength(0);
+  await actor.dblClick(within(dialog).getByRole("button", { name: "Imprimer" }));
+  await waitFor(() => expect(printed).toHaveBeenCalledTimes(1));
+  expect(calls).toHaveLength(1);
+  expect(calls[0].key).toMatch(/^[\w-]{16,}$/);
+  expect(printed.mock.calls[0][0].sections[0]).toMatchObject({ requiresQr: true });
+  expect(printed.mock.calls[0][0].sections[0].html).toContain("Valable une seule fois");
+  expect(await screen.findByText("Argent à remettre")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Imprimer le reçu" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Donner une autre chance" })).not.toBeInTheDocument();
+});
+
+test("a lost answer or a window that never opened is finished with the same key", async () => {
+  const first = print;
+  print = () => { throw new TypeError("Failed to fetch"); };
+  const actor = await open("cashier_supervisor");
+  const click = async () => { await actor.click(screen.getByRole("button", { name: "Imprimer le reçu" })); await actor.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Imprimer" })); };
+  await click();
+  await screen.findByRole("alert");
+  print = first;
+  printed.mockRejectedValueOnce(new Error("fenêtre bloquée"));
+  await click();
+  await actor.click(await screen.findByRole("button", { name: "Terminer l'impression" }));
+  await waitFor(() => expect(calls).toHaveLength(3));
+  expect(new Set(calls.map((call) => call.key)).size).toBe(1);
+  await waitFor(() => expect(screen.queryByRole("button", { name: "Terminer l'impression" })).not.toBeInTheDocument());
+});
+
+test("an expense validated before keeps its receipt: no QR, no question, no server call", async () => {
+  expense = { ...base };
+  const actor = await open("cashier_supervisor");
+  for (let time = 1; time <= 2; time += 1) {
+    await actor.click(screen.getByRole("button", { name: "Imprimer le reçu" }));
+    await waitFor(() => expect(printed).toHaveBeenCalledTimes(time));
+  }
+  expect(printed.mock.calls[0][0].sections[0].html).not.toContain("receipt-qr");
+  expect(calls).toHaveLength(0);
+});
+
+test("one scan confirms that the money is given and shows whom and how much", async () => {
+  await open("cashier_supervisor");
+  await usb(CODE);
+  const answer = await screen.findByText("Argent remis, c'est confirmé");
+  expect(answer.closest("[role=status]")).toHaveTextContent(/\$40\.00.*Kasongo/);
+  await usb(CODE); // the trigger held too long
+  expect(scans().map((call) => call.body)).toEqual([{ token: CODE }]);
+});
+
+test("Caps Lock, sale receipts, typing in a field and refusals", async () => {
+  scan = () => Response.json({ code: "ALREADY_PAID", error: "Reçu déjà utilisé : l'argent a déjà été remis", expense: base, paidAt: "2026-12-22T12:00:00Z", paidByName: "Ben" }, { status: 409 });
+  await open("cashier_supervisor");
+  await usb(CODE, screen.getByRole("searchbox"));
+  await usb("de");
+  expect(scans()).toHaveLength(0);
+  await usb(CODE.toLowerCase());
+  const alert = (await screen.findByText(/Reçu déjà utilisé/)).closest("[role=alert]");
+  expect(alert).toHaveTextContent(/Kasongo.*Remis par Ben/);
+  await usb(`EDM1:${"a".repeat(43)}`);
+  expect(scans().map((call) => (call.body as { token: string }).token.slice(0, 5))).toEqual(["DEP:0", "EDM1:"]);
+});
+
+test("without an answer the same paper can be scanned again at once", async () => {
+  const works = scan;
+  scan = () => { throw new TypeError("Failed to fetch"); };
+  await open("cashier_supervisor");
+  await usb(CODE);
+  expect(await screen.findByText(/Scannez à nouveau avant de remettre/)).toBeInTheDocument();
+  scan = works;
+  await usb(CODE);
+  expect(await screen.findByText("Argent remis, c'est confirmé")).toBeInTheDocument();
+});
+
+test.each(["admin", "manager", "inventory_manager"] as Role[])("%s has no scan area", async (role) => {
+  await open(role);
+  await usb(CODE);
+  expect(screen.queryByText("Remettre l'argent d'une dépense")).not.toBeInTheDocument();
+  expect(scans()).toHaveLength(0);
+});
+
+test("an administrator gives another chance, with a reason and a warning when already paid", async () => {
+  expense = { ...base, payout: { status: "paid", issue: 1, printedAt: "2026-12-22T11:00:00Z", printedByName: "Awa", paidAt: "2026-12-22T12:00:00Z", paidByName: "Awa" } };
+  const actor = await open("admin");
+  expect(screen.getByText("Argent remis")).toBeInTheDocument();
+  await actor.click(screen.getByRole("button", { name: "Donner une autre chance" }));
+  const dialog = screen.getByRole("dialog");
+  expect(dialog).toHaveTextContent("L'argent a déjà été remis par Awa");
+  const allow = within(dialog).getByRole("button", { name: "Autoriser" });
+  expect(allow).toBeDisabled();
+  await actor.type(within(dialog).getByLabelText(/Motif/), "Scanné par erreur");
+  await actor.click(allow);
+  expect(await screen.findByRole("button", { name: "Imprimer le reçu" })).toBeInTheDocument();
+  expect(calls).toEqual([{ path: "/expenses/e1/receipt/reopen", body: { reason: "Scanné par erreur" }, key: null }]);
+});
+
+test("the expense QR is the smallest format and is never interchangeable with a sale's", async () => {
+  const qr = await createExpenseQr(CODE);
+  expect(qr.modules).toBe(21 + 8);
+  await expect(createExpenseQr(`EDM1:${"a".repeat(43)}`)).rejects.toThrow();
+  await expect(createReceiptQr(CODE)).rejects.toThrow();
+  const data = { shop: { shopName: "S", shopAddress: "A", shopNumber: "1" }, date: "d", receiptNumber: "E", reason: "R", recipientName: "P", recipientPhone: "1", paymentMethod: "cash", amount: "$1", validatedBy: "A", validatedAt: "d" };
+  expect(buildExpenseDocument(i18n.t, data, qr).sections[0].html).toMatch(/width:14\.5\d+mm/);
+});

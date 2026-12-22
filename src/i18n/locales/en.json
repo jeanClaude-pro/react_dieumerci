@@ -133,9 +133,7 @@
       "reset": "Reset to the role",
       "selectUser": "Select a user",
       "subtitle": "Pages and actions allowed per user",
-      "title": "Permission management",
-      "ownAccount": "Access to “My account”",
-      "ownAccountHint": "Opens a restricted Administration module: users see their own profile and change their password. No administrator rights are granted."
+      "title": "Permission management"
     },
     "receipt": {
       "address": "Address",
@@ -180,7 +178,19 @@
       "roles": "Roles & rights",
       "users": "Users"
     },
-    "title": "Administration"
+    "title": "Administration",
+    "reset": {
+      "title": "Change the password",
+      "for": "Change the password of {{name}}",
+      "dialog": "New password for {{name}}",
+      "ruleIdentifier": "Without the account's name, e-mail or number",
+      "adminPassword": "Your administrator password",
+      "why": "To confirm that it is really you.",
+      "notice": "All devices of {{name}} will be signed out. Then give them the new password in person.",
+      "submit": "Change the password",
+      "done": "Password of {{name}} changed. The old one no longer works.",
+      "network": "No answer from the server. The password may have been changed: check before trying again."
+    }
   },
   "approvals": {
     "approve": "Approve and apply",
@@ -344,7 +354,11 @@
       "closing_carry_forward": "Cash carried forward",
       "closing_adjust_opening": "Opening cash adjusted",
       "closing_withdraw": "Cash marked as taken",
-      "user_phone_change": "Account phone number changed"
+      "user_phone_change": "Account phone number changed",
+      "user_password_reset": "Account password changed",
+      "expense_receipt_print": "Expense receipt printed",
+      "expense_payout_confirm": "Expense money given",
+      "expense_receipt_reopen": "Another chance for an expense receipt"
     },
     "anonymous": "Not signed in",
     "categories": {
@@ -1520,6 +1534,10 @@
         "deleted": {
           "title": "User account deleted",
           "body": "{{actor}} deleted the account {{username}}."
+        },
+        "password_reset": {
+          "title": "Password reset",
+          "body": "{{actor}} changed the password of the account {{username}}."
         }
       },
       "config": {
@@ -2476,7 +2494,7 @@
     "nouveauMotDePasseRequis": "New password required",
     "nouveauMotDePasseTropCourt": "The new password must be at least 8 characters long",
     "nouveauMotDePasseTropLong": "The new password cannot exceed 128 characters",
-    "motDePasseContientIdentifiant": "The new password must not contain your username or e-mail",
+    "motDePasseContientIdentifiant": "The new password must not contain the account's name, e-mail or number",
     "motDePasseTropCourant": "This password is too common or too easy to guess",
     "motsDePasseDifferents": "The two new passwords do not match",
     "motDePasseActuelIncorrect": "The current password is incorrect",
@@ -2517,7 +2535,25 @@
     "jourDejaCloture": "This day is already closed: confirm and give the reason",
     "jourDejaOuvert": "This day already has an opening cash: confirm to add this amount and give the reason",
     "caisseDejaRetiree": "This cash is already marked as taken",
-    "leMotDePasseDoitComporterEntre8": "The password must be 8 to 128 characters long"
+    "leMotDePasseDoitComporterEntre8": "The password must be 8 to 128 characters long",
+    "motDePasseAdministrateurIncorrect": "Your administrator password is wrong",
+    "utilisezMonCompte": "For your own password, use the “My account” tab",
+    "compteModifieAilleurs": "This account was just changed by another request. Refresh and try again.",
+    "argentDejaRemisImpression": "The money of this expense was already given: the receipt can no longer be printed",
+    "recuDejaImprime": "This receipt was already printed. Ask an administrator for another chance.",
+    "depenseNonValidee": "The expense must be validated first",
+    "depenseSansControle": "This expense was validated before the QR code control",
+    "recuDeVente": "This is a sale receipt, not an expense receipt",
+    "pasUnRecuDeDepense": "This code is not an expense receipt",
+    "depenseSupprimee": "This expense was deleted or is no longer validated: do not give the money",
+    "recuDepenseInconnu": "Unknown expense receipt: do not give the money",
+    "recuDejaUtilise": "Receipt already used: the money was already given",
+    "recuRemplace": "This receipt was cancelled by an administrator: use the new receipt",
+    "recuDejaOuvert": "This receipt can already be printed",
+    "recuModifieAilleurs": "This receipt was just changed; refresh and try again",
+    "echecOperationRecu": "The receipt operation failed",
+    "seulAdminValideDepense": "Only an administrator can validate an expense",
+    "seulAdminRejetteDepense": "Only an administrator can reject an expense"
   },
   "sortie": {
     "amount": "Amount",
@@ -2755,7 +2791,6 @@
   },
   "account": {
     "title": "My account",
-    "subtitle": "View your profile and change your password.",
     "security": "Account security",
     "username": "Username",
     "email": "E-mail",
@@ -2789,7 +2824,8 @@
       "ruleTodo": "not met yet",
       "tip": "A phrase of several words is stronger and easier to remember. Common passwords are refused.",
       "logoutNotice": "All your devices will be signed out, including this one."
-    }
+    },
+    "passwordShort": "Password"
   },
   "cashClosing": {
     "title": "Cash Closing",
@@ -3018,5 +3054,42 @@
     "addFor": "Add a phone number for {{name}}",
     "editFor": "Change the phone number of {{name}}",
     "missing": "Not set"
+  },
+  "expenseReceipt": {
+    "section": "Receipt and money",
+    "status": {
+      "to_print": "Receipt to print",
+      "printed": "Money to give",
+      "paid": "Money given"
+    },
+    "scan": {
+      "title": "Give the money of an expense",
+      "help": "Scan the expense receipt while giving the money. One scan is enough.",
+      "ready": "Ready to scan",
+      "checking": "Checking…",
+      "camera": "Scan with the camera",
+      "paid": "Money given, confirmed",
+      "paidBy": "Given by {{name}} on {{date}}",
+      "network": "No answer from the server. Scan again before giving the money."
+    },
+    "confirmTitle": "Print the expense receipt",
+    "confirmPrint": "Print",
+    "confirmOnce": "This receipt prints only once. Check that the printer is ready and has paper.",
+    "finishPrint": "Finish printing",
+    "reopen": "Give another chance",
+    "reopenConfirm": "Allow",
+    "reopenBody": "The old receipt will stop working. A new receipt can be printed once and scanned once.",
+    "reopenPaid": "The money was already given by {{by}} on {{date}}. Allow only if that was a mistake.",
+    "reopened": "Another chance given: receipt {{id}} can be printed once",
+    "history": {
+      "printed": "Receipt printed by {{by}}",
+      "paid": "Money given, confirmed by {{by}}",
+      "reopened": "Another chance given by {{by}}"
+    },
+    "print": {
+      "scan": "SCAN WHEN GIVING THE MONEY",
+      "once": "Valid only once",
+      "qrAlt": "Expense QR code"
+    }
   }
 }

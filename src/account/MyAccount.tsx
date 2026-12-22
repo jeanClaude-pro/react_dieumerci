@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from "react";
 import { Shield, UserRound } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../hooks/useAuth";
-import PageHeader from "../components/ui/PageHeader";
 import { ErrorState, Skeleton } from "../components/ui/States";
 import { formatDateTime } from "../i18n/format";
 import { roleLabel } from "../i18n/nav";
@@ -15,7 +14,7 @@ interface Account {
   security: { passwordChangedAt: string | null };
 }
 
-/** Own identity (read-only) and password: also a tab of the administrator's panel. */
+/** The administrator's own profile and password: a tab of the Administration page. */
 export function AccountPanel() {
   const { t } = useTranslation();
   const { user } = useAuth();
@@ -55,17 +54,6 @@ export function AccountPanel() {
           {error ? <ErrorState action={<button type="button" className="btn btn-secondary" onClick={load}>{t("common.retry")}</button>}>{error}</ErrorState> : <PasswordForm />}
         </div>
       </section>
-    </div>
-  );
-}
-
-/** What the Administration module is for someone who is not an administrator. */
-export default function MyAccount() {
-  const { t } = useTranslation();
-  return (
-    <div className="page page-narrow">
-      <PageHeader eyebrow={t("nav.items.admin.label")} icon={<Shield aria-hidden="true" />} title={t("account.title")} description={t("account.subtitle")} />
-      <AccountPanel />
     </div>
   );
 }

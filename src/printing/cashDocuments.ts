@@ -3,6 +3,10 @@ import { festiveGreetingHtml } from "../utils/festiveGreeting";
 import { escapeHtml } from "./html";
 import { line, pair, shopHeader, thermalPage, type ShopIdentity } from "./receiptParts";
 import type { PrintDocument, PrintSection } from "./printDocument";
+import { qrPrintSizeMm, type QrImage } from "./receiptQr";
+
+/** The expense code fits the smallest QR format: 4 printer dots per module, like a sale's. */
+const EXPENSE_QR_MM = 15;
 
 export interface EntryPrintData {
   shop: ShopIdentity;
@@ -99,7 +103,19 @@ export function buildEntryDocument(
   };
 }
 
-export function buildExpenseDocument(t: TFunction, data: ExpensePrintData): PrintDocument {
+function expenseQrBlock(t: TFunction, qr: QrImage): string {
+  const size = `${qrPrintSizeMm(qr.modules, EXPENSE_QR_MM).toFixed(3)}mm`;
+  return `<div class="receipt-qr">
+        <img src="${escapeHtml(qr.dataUrl)}" style="width:${size};height:${size}" alt="${escapeHtml(t("expenseReceipt.print.qrAlt"))}">
+        <div class="qr-promo">
+          <div>${escapeHtml(t("expenseReceipt.print.scan"))}</div>
+          <div>${escapeHtml(t("expenseReceipt.print.once"))}</div>
+        </div>
+      </div>`;
+}
+
+/** `qr`: single-use control code. Expenses validated before it existed print without. */
+export function buildExpenseDocument(t: TFunction, data: ExpensePrintData, qr?: QrImage): PrintDocument {
   const html = `${shopHeader(data.shop, t("receipt.tel"))}
       ${info(t, data)}
       <div class="title-bar">${escapeHtml(t("receipt.expenseReceipt"))}</div>
@@ -113,6 +129,7 @@ export function buildExpenseDocument(t: TFunction, data: ExpensePrintData): Prin
         ${line(t("receipt.validatedBy"), data.validatedBy)}
         ${line(t("receipt.on"), data.validatedAt)}
       </div>
+      ${qr ? expenseQrBlock(t, qr) : ""}
       ${festiveGreetingHtml()}
       <div class="footer">${footerLines([
         t("receipt.expenseStub"),
@@ -123,6 +140,6 @@ export function buildExpenseDocument(t: TFunction, data: ExpensePrintData): Prin
   return {
     title: t("receipt.expenseReceiptTitle"),
     format: "thermal",
-    sections: [{ id: "receipt", html: thermalPage(html, { large: true }) }],
+    sections: [{ id: "receipt", html: thermalPage(html, { large: true }), ...(qr ? { requiresQr: true } : {}) }],
   };
 }

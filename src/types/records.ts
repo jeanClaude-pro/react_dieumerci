@@ -34,7 +34,11 @@ export interface SalesSummaryStats {
 }
 
 export interface ExpenseHistoryEntry {
-  action: string;
+  action?: string;
+  /** Receipt and money: printed, scanned, reopened by an administrator. */
+  type?: "printed" | "paid" | "reopened";
+  by?: string;
+  reason?: string;
   formattedDate?: string;
   timestamp: string;
 }

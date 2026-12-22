@@ -58,7 +58,7 @@ const THERMAL_CSS = `
   .total-row { display: flex; justify-content: space-between; gap: 2mm; margin-bottom: 0.5mm; font-size: 11px; }
   .total-row > :first-child { text-align: left; overflow-wrap: break-word; }
   .total-row > :last-child { text-align: right; min-width: 0; }
-  .receipt-qr { margin: 2mm auto; background: #fff; break-inside: avoid; }
+  .receipt-qr { margin: 0.5mm auto 1mm; background: #fff; break-inside: avoid; }
   .receipt-qr img { display: block; margin: 0 auto; image-rendering: pixelated; }
   .qr-promo { margin-top: 0.5mm; font-size: 9px; line-height: 1.15; }
   .footer { margin-top: 2mm; padding: 1mm 2mm; border-top: 1px dashed #000; font-size: 10px; break-inside: avoid; }

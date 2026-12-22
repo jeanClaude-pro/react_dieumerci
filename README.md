@@ -129,7 +129,7 @@ Wi-Fi). The server never talks to a printer, and no extension or local program i
 - The sale is recorded before printing starts, so a printing problem never changes or repeats it. The first print
   needs no connection. Each **extra copy** is authorized by the server and recorded in the audit log.
 - The browser cannot tell whether paper came out. The app only says that the dialog was opened and closed.
-- *Administration → Receipt → Printing on this device*: paper width, printable width, margin, QR size, page length,
+- *Administration → Receipt → Printing on this device*: paper width, printable width, margin, QR size (21 mm by default, up to 30), page length,
   documents printed after a sale, preview and test print. These are stored per computer.
 - Set in the **printer driver**, not in the app: printer choice, 80 mm roll format, paper cut (after each page or each
   document), blank-paper saving and density. In the print dialog, choose margins “Default” or “None”, scale 100, and
@@ -158,7 +158,8 @@ badge and the notifications already shown.
 
 ## Mon compte and Clôture de caisse
 
-- `/admin`: the administrator's panel, or "Mon compte" (own profile and password) for a user who was granted the page in Administration › Permissions.
+- `/admin`: administrators only. "Mot de passe" in the users list gives a user a new password (`src/account/ResetPasswordDialog.tsx`); the "Mon compte" tab changes the administrator's own. No other role has a password screen.
 - `/reports/cash-closing`: the cashier supervisor declares the counted cash; administrators reconcile and validate it, then make it the entry of the next day or of a chosen day, or mark it as taken. The supervisor's screen never receives the expected amounts.
+- `/sortiehistory`: `src/expenseReceipts/ExpenseScanner.tsx` is the scan area of the cashier supervisor (USB scanner or camera). It never accepts a sale receipt.
 - Sign-in by e-mail or phone number: `src/phone/` holds the calling codes, the searchable country list and the number field.
 - `src/lib/request.ts` sends these operations to the network only, with no cache and no offline queue. A submission keeps its idempotency key until the declaration changes, so sending again after a lost answer is safe.

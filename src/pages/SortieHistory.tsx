@@ -4,7 +4,7 @@ import Dialog from "../components/ui/Dialog";
 import { EmptyState, LoadingState } from "../components/ui/States";
 import PeriodPicker from "../components/inventory/PeriodPicker";
 
-import { useState, useEffect, useRef } from "react";
+import { useCallback, useState, useEffect, useRef } from "react";
 import { formatDateTimeGMT2, formatTimeGMT2 } from "../utils/dateUtils";
 import { useTranslation } from "react-i18next";
 import PageHeader from "../components/ui/PageHeader";
@@ -38,12 +38,20 @@ import {
   Shield,
   Lock,
   AlertTriangle,
+  RotateCcw,
+  HandCoins,
 } from "lucide-react";
 import type { AppliedFilters, ExpenseHistoryEntry, ExpenseSummaryStats } from "../types/records";
 import { getVerifiedUserRaw } from "../lib/sessionManager";
 import PrintStatus from "../components/printing/PrintStatus";
 import { buildExpenseDocument } from "../printing/cashDocuments";
 import { usePrintJob } from "../printing/usePrintJob";
+import { createExpenseQr, type QrImage } from "../printing/receiptQr";
+import { useAuth } from "../hooks/useAuth";
+import { ApiError } from "../lib/request";
+import { expenseReceiptApi, type Payout } from "../expenseReceipts/api";
+import ExpenseScanner from "../expenseReceipts/ExpenseScanner";
+import { ActionDialog } from "./cashClosing/parts";
 
 interface ExpenseItem {
   _id: string;
@@ -67,6 +75,7 @@ interface ExpenseItem {
   validatedAt?: string;
   expenseType?: "normal" | "repayment";
   creditorSnapshot?: { name?: string; type?: string };
+  payout?: Payout;
 }
 
 interface ExpensesResponse {
@@ -174,6 +183,15 @@ export default function SortieHistory() {
   const [deletingExpense, setDeletingExpense] = useState<ExpenseItem | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const { state: printState, busy: printBusy, run: runPrintJob } = usePrintJob();
+  // Receipts with a control QR: printed once, reopened by an administrator.
+  const { user } = useAuth();
+  const [printingExpense, setPrintingExpense] = useState<ExpenseItem | null>(null);
+  const [reopeningExpense, setReopeningExpense] = useState<ExpenseItem | null>(null);
+  const [reopening, setReopening] = useState(false);
+  const [reopenError, setReopenError] = useState("");
+  // Prints allowed by the server whose window never opened: they can be finished.
+  const printKeys = useRef<Record<string, string>>({});
+  const [unfinishedPrints, setUnfinishedPrints] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [editForm, setEditForm] = useState({
@@ -342,9 +360,9 @@ export default function SortieHistory() {
     }
   };
 
-  const fetchExpenses = async () => {
+  const fetchExpenses = async (quiet = false) => {
     try {
-      setLoading(true);
+      if (!quiet) setLoading(true);
       setError(null);
       
       const queryString = buildQueryString();
@@ -606,7 +624,10 @@ export default function SortieHistory() {
           announceApprovalChange();
         } else if (response.ok) {
           setMessage(t("sortieHistory.validated"));
+          const validated: ExpenseItem | null = await response.json().catch(() => null);
           closeValidationModal();
+          // The receipt is what the person takes to be paid: offer it at once.
+          if (validated?.payout) setPrintingExpense(validated);
           fetchExpenses();
         } else {
           const errorData = await response.json().catch(() => ({}));
@@ -741,8 +762,7 @@ export default function SortieHistory() {
     }
   };
 
-  const printExpenseReceipt = (expense: ExpenseItem) =>
-    runPrintJob(`expense:${expense.expenseId}`, () => {
+  const expenseDocument = (expense: ExpenseItem, qr?: QrImage) => {
       const date = formatDateTimeGMT2(expense.createdAt);
       return buildExpenseDocument(t, {
         shop: {
@@ -762,8 +782,60 @@ export default function SortieHistory() {
           : formatUSD(expense.enteredAmount ?? expense.amount),
         validatedBy: expense.validatedBy || "ADMIN",
         validatedAt: expense.validatedAt ? formatDateTimeGMT2(expense.validatedAt) : date,
-      });
-    });
+      }, qr);
+  };
+
+  /** Replaces what is on screen by the server's version of one expense. */
+  const applyExpense = (updated: ExpenseItem) => {
+    const merge = (item: ExpenseItem) => (item._id === updated._id ? { ...item, ...updated } : item);
+    setExpenses((current) => current.map(merge));
+    setAllExpenses((current) => current.map(merge));
+    setSelectedExpense((current) => (current ? merge(current) : current));
+  };
+
+  /** Validated before the control QR existed: the receipt is unchanged. */
+  const printEarlierReceipt = (expense: ExpenseItem) =>
+    runPrintJob(`expense:${expense.expenseId}`, () => expenseDocument(expense));
+
+  /** The server allows it once and gives the code; a lost answer can be finished. */
+  const printControlledReceipt = async (expense: ExpenseItem) => {
+    const id = expense._id;
+    const key = (printKeys.current[id] ??= crypto.randomUUID());
+    let finished = false;
+    const forget = () => { finished = true; delete printKeys.current[id]; };
+    setPrintingExpense(null);
+    await runPrintJob(`expense:${expense.expenseId}`, async () => {
+      try {
+        const answer = await expenseReceiptApi.print<ExpenseItem>(id, key);
+        applyExpense(answer.expense);
+        return expenseDocument(answer.expense, await createExpenseQr(answer.receiptToken));
+      } catch (reason) {
+        // Refused for good (already printed elsewhere…): nothing to finish.
+        if (reason instanceof ApiError && reason.status >= 400 && reason.status < 500) { forget(); void fetchExpenses(); }
+        throw reason;
+      }
+    }, forget);
+    setUnfinishedPrints((current) => [...current.filter((item) => item !== id), ...(finished ? [] : [id])]);
+  };
+
+  const reopenReceipt = async (reason: string) => {
+    if (!reopeningExpense || reopening) return;
+    setReopening(true);
+    setReopenError("");
+    try {
+      const { expense } = await expenseReceiptApi.reopen<ExpenseItem>(reopeningExpense._id, reason);
+      applyExpense(expense);
+      setReopeningExpense(null);
+      setMessage(t("expenseReceipt.reopened", { id: expense.expenseId }));
+    } catch (failure) {
+      setReopenError((failure as Error).message);
+    } finally {
+      setReopening(false);
+    }
+  };
+
+  // The list follows a scan without the page blinking for the next one.
+  const refreshAfterScan = useCallback(() => { void fetchExpensesRef.current(true); }, []);
 
   // Check if user can edit this expense
   const canEditExpense = (expense: ExpenseItem): boolean => {
@@ -805,6 +877,27 @@ export default function SortieHistory() {
       {statusLabel(status)}
     </span>
   );
+  const payoutBadge = ({ payout, status }: ExpenseItem) => payout && status === "validated" && (
+    <span className={`badge ${payout.status === "paid" ? "badge-success" : payout.status === "printed" ? "badge-info" : "badge-warning"}`}>
+      {payout.status === "paid" ? <HandCoins aria-hidden="true" /> : <Printer aria-hidden="true" />}{t(`expenseReceipt.status.${payout.status}`)}
+    </span>
+  );
+  /** Print, or another chance: the same rule in the list and in the details. */
+  const receiptButton = (expense: ExpenseItem, place: "list" | "details") => {
+    if (expense.status !== "validated") return null;
+    const { payout } = expense;
+    const button = (label: string, short: string, Icon: typeof Printer, onClick: () => void, primary: boolean) => (
+      <button type="button" aria-label={place === "list" ? label : undefined} title={label} disabled={printBusy} onClick={onClick} className={place === "list" ? "btn btn-ghost btn-sm" : `btn ${primary ? "btn-primary" : "btn-secondary"}`}>
+        <Icon aria-hidden="true" /><span className={place === "list" ? "ui-action-label" : ""}>{place === "list" ? short : label}</span>
+      </button>
+    );
+    if (!payout) return button(t("entryHistory.printReceipt"), t("common.print"), Printer, () => void printEarlierReceipt(expense), true);
+    if (payout.status === "to_print") return button(t("entryHistory.printReceipt"), t("common.print"), Printer, () => setPrintingExpense(expense), true);
+    return <>
+      {unfinishedPrints.includes(expense._id) && payout.status === "printed" && button(t("expenseReceipt.finishPrint"), t("expenseReceipt.finishPrint"), Printer, () => void printControlledReceipt(expense), true)}
+      {userPermissions.isAdmin && button(t("expenseReceipt.reopen"), t("expenseReceipt.reopen"), RotateCcw, () => { setReopenError(""); setReopeningExpense(expense); }, false)}
+    </>;
+  };
   const filterValue = (value?: string) => (!value || value === "none" || value === "all" ? t("common.all") : value);
 
   // Summary Statistics component - Only visible to admins
@@ -883,12 +976,14 @@ export default function SortieHistory() {
             <input aria-label={t("sortieHistory.searchLabel")} type="search" placeholder={t("sortieHistory.searchPlaceholder")}
               className="input" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
           </div>
-          <button type="button" onClick={fetchExpenses} disabled={loading} className="btn btn-secondary">
+          <button type="button" onClick={() => void fetchExpenses()} disabled={loading} className="btn btn-secondary">
             <RefreshCw className={loading ? "animate-spin" : ""} aria-hidden="true" />
             {t("common.refresh")}
           </button>
         </>}
       />
+
+      {user?.role === "cashier_supervisor" && <ExpenseScanner onPaid={refreshAfterScan} />}
 
       <SummaryStats />
 
@@ -1016,7 +1111,7 @@ export default function SortieHistory() {
                   </td>
                   <td className="num is-num whitespace-nowrap"><strong>{formatOriginalAmount(expense)}</strong></td>
                   <td className="is-text"><span className="badge">{uiPaymentLabel(t, expense.paymentMethod)}</span></td>
-                  <td className="is-text">{statusBadge(expense.status)}</td>
+                  <td className="is-text"><div className="expense-badges">{statusBadge(expense.status)}{payoutBadge(expense)}</div></td>
                   <td className="is-text whitespace-nowrap text-gray-500">{formatDate(expense.createdAt)}</td>
                   <td className="is-text is-actions">
                     <div className="flex gap-1 whitespace-nowrap">
@@ -1046,11 +1141,7 @@ export default function SortieHistory() {
                           <Trash2 aria-hidden="true" /><span className="ui-action-label">{t("common.delete")}</span>
                         </button>
                       )}
-                      {expense.status === "validated" && (
-                        <button type="button" aria-label={t("entryHistory.printReceipt")} title={t("entryHistory.printReceipt")} disabled={printBusy} onClick={() => void printExpenseReceipt(expense)} className="btn btn-ghost btn-sm">
-                          <Printer aria-hidden="true" /><span className="ui-action-label">{t("common.print")}</span>
-                        </button>
-                      )}
+                      {receiptButton(expense, "list")}
                     </div>
                   </td>
                 </tr>
@@ -1086,7 +1177,7 @@ export default function SortieHistory() {
               <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
                 <div><dt className="text-gray-500">{t("common.date")}</dt><dd className="font-medium">{formatDate(selectedExpense.createdAt)}</dd></div>
                 <div><dt className="text-gray-500">{t("sortie.paymentMethod")}</dt><dd className="font-medium">{uiPaymentLabel(t, selectedExpense.paymentMethod)}</dd></div>
-                <div><dt className="text-gray-500">{t("common.status")}</dt><dd>{statusBadge(selectedExpense.status)}</dd></div>
+                <div><dt className="text-gray-500">{t("common.status")}</dt><dd className="expense-badges">{statusBadge(selectedExpense.status)}{payoutBadge(selectedExpense)}</dd></div>
                 <div><dt className="text-gray-500">{t("sortie.recordedBy")}</dt><dd className="font-medium">{selectedExpense.recordedBy}</dd></div>
               </dl>
               <section className="form-section">
@@ -1103,6 +1194,13 @@ export default function SortieHistory() {
                   <div><dt className="text-gray-500">{t("entryHistory.phone")}</dt><dd className="font-medium">{selectedExpense.recipientPhone}</dd></div>
                 </dl>
               </section>
+              {selectedExpense.payout && selectedExpense.payout.status !== "to_print" && (
+                <section className="form-section">
+                  <h4 className="section-title flex items-center gap-2"><HandCoins className="w-4 h-4" aria-hidden="true" />{t("expenseReceipt.section")}</h4>
+                  <p className="text-sm">{t("expenseReceipt.history.printed", { by: selectedExpense.payout.printedByName })} · {formatDate(selectedExpense.payout.printedAt!)}</p>
+                  {selectedExpense.payout.paidAt && <p className="text-sm">{t("expenseReceipt.history.paid", { by: selectedExpense.payout.paidByName })} · {formatDate(selectedExpense.payout.paidAt)}</p>}
+                </section>
+              )}
               {selectedExpense.notes && (
                 <section className="form-section">
                   <h4 className="section-title">{t("sortie.notes")}</h4>
@@ -1119,7 +1217,7 @@ export default function SortieHistory() {
               {userPermissions.canValidate && selectedExpense.status !== "validated" && selectedExpense.status !== "rejected" && (
                 <button type="button" onClick={() => openValidationModal(selectedExpense)} className="btn btn-primary"><CheckCircle aria-hidden="true" />{t("sortieHistory.validateOrReject")}</button>
               )}
-              {selectedExpense.status === "validated" && <button type="button" disabled={printBusy} onClick={() => void printExpenseReceipt(selectedExpense)} className="btn btn-primary"><Printer aria-hidden="true" />{t("entryHistory.printReceipt")}</button>}
+              {receiptButton(selectedExpense, "details")}
             </footer>
           </div>
         </Dialog>
@@ -1142,7 +1240,6 @@ export default function SortieHistory() {
               </div>
               <p className="text-xs text-gray-500">{t("sortieHistory.rejectHint")}<br />{t("sortieHistory.validateHint")}</p>
             </div>
-            {!userPermissions.isAdmin && <p className="approval-hint approval-hint-block">{t("approvals.sortieHint")}</p>}
             <footer className="dialog-foot">
               <button type="button" onClick={() => validateExpense(false)} disabled={busy("validating", validatingExpense._id)} className="btn btn-danger">
                 {busy("validating", validatingExpense._id) ? <RefreshCw className="animate-spin" aria-hidden="true" /> : <XCircle aria-hidden="true" />}
@@ -1155,6 +1252,20 @@ export default function SortieHistory() {
             </footer>
           </div>
         </Dialog>
+      )}
+
+      {printingExpense && (
+        <ActionDialog title={t("expenseReceipt.confirmTitle")} confirm={t("expenseReceipt.confirmPrint")} busy={false} error="" onClose={() => setPrintingExpense(null)} onConfirm={() => void printControlledReceipt(printingExpense)}>
+          <div className="expense-print-summary"><strong className="num">{formatOriginalAmount(printingExpense)}</strong><span>{t("sortieHistory.forName", { name: printingExpense.recipientName })}</span><small>{printingExpense.reason}</small></div>
+          <div className="alert alert-warning"><AlertTriangle aria-hidden="true" /><span>{t("expenseReceipt.confirmOnce")}</span></div>
+        </ActionDialog>
+      )}
+      {reopeningExpense && (
+        <ActionDialog title={t("expenseReceipt.reopen")} confirm={t("expenseReceipt.reopenConfirm")} reasonLabel={t("cashClosing.reason")} busy={reopening} error={reopenError} onClose={() => setReopeningExpense(null)} onConfirm={(reason) => void reopenReceipt(reason)}>
+          <div className="expense-print-summary"><strong className="num">{formatOriginalAmount(reopeningExpense)}</strong><span>{t("sortieHistory.forName", { name: reopeningExpense.recipientName })}</span></div>
+          {reopeningExpense.payout?.status === "paid" && <div className="alert alert-danger"><AlertTriangle aria-hidden="true" /><span>{t("expenseReceipt.reopenPaid", { by: reopeningExpense.payout.paidByName, date: formatDate(reopeningExpense.payout.paidAt!) })}</span></div>}
+          <p>{t("expenseReceipt.reopenBody")}</p>
+        </ActionDialog>
       )}
 
       {showEditModal && editingExpense && (
@@ -1298,7 +1409,7 @@ export default function SortieHistory() {
                     {expenseHistory.map((item, index) => (
                       <li key={index} className="border-l-4 border-blue-500 pl-3 py-1">
                         <div className="flex justify-between items-start gap-2">
-                          <p className="text-sm text-gray-900 font-medium">{item.action}</p>
+                          <p className="text-sm text-gray-900 font-medium">{item.type ? t(`expenseReceipt.history.${item.type}`, { by: item.by }) : item.action}{item.reason && <em className="block font-normal text-gray-500">“{item.reason}”</em>}</p>
                           <span className="text-xs text-gray-500 whitespace-nowrap">{formatDate(item.timestamp)}</span>
                         </div>
                       </li>

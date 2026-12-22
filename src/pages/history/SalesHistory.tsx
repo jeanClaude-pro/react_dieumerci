@@ -924,15 +924,15 @@ export default function SalesHistory() {
     yPos += 7;
     doc.text(P(`${t("salesHistory.subtotal")} ${compactDualSaleTotal(sale.subtotal, sale.items, sale.exchangeRate)}`), 20, yPos);
     doc.text(P(`${t("common.total")}: ${compactDualSaleTotal(sale.total, sale.items, sale.exchangeRate)}`), 20, yPos + 5);
-    doc.addImage(qrDataUrl, "PNG", 84, yPos + 10, 42, 42);
+    doc.addImage(qrDataUrl, "PNG", 92.5, yPos + 8, 25, 25);
     doc.setFontSize(8);
     doc.setFont("helvetica", "bold");
-    doc.text(P(t("newSale.receipt.promoTitle")), 105, yPos + 56, { align: "center" });
+    doc.text(P(t("newSale.receipt.promoTitle")), 105, yPos + 37, { align: "center" });
     doc.setFont("helvetica", "normal");
-    doc.text(P(t("newSale.receipt.promoBody")), 105, yPos + 60, { align: "center" });
+    doc.text(P(t("newSale.receipt.promoBody")), 105, yPos + 41, { align: "center" });
     doc.setFont("helvetica", "bold");
-    doc.text("WhatsApp : +243 844 311 550", 105, yPos + 64, { align: "center" });
-    yPos += 53;
+    doc.text("WhatsApp : +243 844 311 550", 105, yPos + 45, { align: "center" });
+    yPos += 34;
 
     // Footer
     doc.setFontSize(10);

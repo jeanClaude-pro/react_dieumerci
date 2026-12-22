@@ -12,12 +12,12 @@ test("mobile and desktop navigation rules preserve fixed operational roles", () 
   assert.equal(canAccessNavigationItem(item("/payment-verification"), user("inventory_manager")), true);
 });
 
-test("Administration is granted explicitly: own account for others, and the role's pages stay", () => {
-  assert.equal(canAccessNavigationItem(item("/admin"), user("manager")), false);
-  const granted = user("manager", ["/admin"]);
-  assert.equal(canAccessNavigationItem(item("/admin"), granted), true);
-  assert.equal(canAccessNavigationItem(item("/sales"), granted), true);
-  assert.equal(canAccessNavigationItem(item("/admin/sale-edit-approvals"), granted), false);
+test("Administration belongs to administrators; an old grant opens nothing and hides nothing", () => {
+  for (const role of ["manager", "inventory_manager", "cashier_supervisor", "staff"] as Role[]) {
+    assert.equal(canAccessNavigationItem(item("/admin"), user(role)), false);
+    assert.equal(canAccessNavigationItem(item("/admin"), user(role, ["/admin"])), false);
+  }
+  assert.equal(canAccessNavigationItem(item("/sales"), user("manager", ["/admin"])), true);
   assert.equal(canAccessNavigationItem(item("/sales"), user("manager", ["/entry", "/admin"])), false);
   assert.equal(canAccessNavigationItem(item("/admin"), user("admin", ["/sales"])), true);
 });

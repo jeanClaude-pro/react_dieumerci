@@ -17,11 +17,11 @@ const RECEIPT_TOKEN_PREFIX = "EDM1:";
 // scan (or a stuck key) can never grow the buffer without bound.
 const CAPTURE_MAX_LENGTH = 96;
 
-function isPossibleTokenPrefix(value: string): boolean {
-  const literalPart = value.slice(0, RECEIPT_TOKEN_PREFIX.length);
-  if (RECEIPT_TOKEN_PREFIX.startsWith(literalPart)) return true;
-  if (!value.startsWith(RECEIPT_TOKEN_PREFIX)) return false;
-  const body = value.slice(RECEIPT_TOKEN_PREFIX.length);
+function isPossibleTokenPrefix(value: string, prefix: string): boolean {
+  const literalPart = value.slice(0, prefix.length);
+  if (prefix.startsWith(literalPart)) return true;
+  if (!value.startsWith(prefix)) return false;
+  const body = value.slice(prefix.length);
   return /^[A-Za-z0-9_-]*$/.test(body);
 }
 
@@ -34,15 +34,16 @@ export interface ScannerCaptureBuffer {
   isEmpty(): boolean;
 }
 
-export function createScannerCaptureBuffer(): ScannerCaptureBuffer {
+/** `prefixes`: the codes this page listens to. Sales pages keep the default. */
+export function createScannerCaptureBuffer(prefixes: readonly string[] = [RECEIPT_TOKEN_PREFIX]): ScannerCaptureBuffer {
   let buffer = "";
   return {
     handleChar(char: string): void {
       if (typeof char !== "string" || char.length !== 1) return;
       const next = buffer + char;
-      if (isPossibleTokenPrefix(next)) {
+      if (prefixes.some((prefix) => isPossibleTokenPrefix(next, prefix))) {
         buffer = next.length > CAPTURE_MAX_LENGTH ? next.slice(-CAPTURE_MAX_LENGTH) : next;
-      } else if (char === RECEIPT_TOKEN_PREFIX[0]) {
+      } else if (prefixes.some((prefix) => char === prefix[0])) {
         // Doesn't extend the current buffer, but could start a fresh token.
         buffer = char;
       } else {

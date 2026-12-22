@@ -5,10 +5,13 @@ import { serverUrl } from "../utils/constants";
 export class ApiError extends Error {
   status: number;
   code: string;
-  constructor(status: number, code: string, message: string) {
+  /** Whole answer of the server, when it carries more than a message. */
+  data?: unknown;
+  constructor(status: number, code: string, message: string, data?: unknown) {
     super(message);
     this.status = status;
     this.code = code;
+    this.data = data;
   }
 }
 
@@ -30,7 +33,7 @@ export async function request<T>(method: string, path: string, body?: unknown, h
   }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    throw new ApiError(response.status, String(data.code ?? ""), serverMessage(data.error || data.message, i18n.t("common.requestRefused", { status: response.status })));
+    throw new ApiError(response.status, String(data.code ?? ""), serverMessage(data.error || data.message, i18n.t("common.requestRefused", { status: response.status })), data);
   }
   return { status: response.status, data: data as T };
 }

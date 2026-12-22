@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import MyAccount from "../src/account/MyAccount";
+import { AccountPanel } from "../src/account/MyAccount";
 import { AuthContext } from "../src/context/auth-context";
 import type { User } from "../src/types/auth";
 
-const user: User = { id: "u1", username: "Superviseur", email: "sup@shop.test", role: "cashier_supervisor", permissions: ["/admin"] };
+const user: User = { id: "u1", username: "Patron", email: "chef@shop.test", role: "admin", permissions: [] };
 const OLD = "ancien-mot-de-passe";
 const NEW = "girafe violette sous la pluie";
 const fetchMock = vi.fn();
@@ -27,7 +27,7 @@ beforeEach(() => {
 afterEach(() => { cleanup(); localStorage.clear(); vi.unstubAllGlobals(); });
 
 async function open() {
-  render(<AuthContext.Provider value={{ user, token: "t", loading: false, setAuth: vi.fn(), clearAuth, logout: vi.fn() }}><MyAccount /></AuthContext.Provider>);
+  render(<AuthContext.Provider value={{ user, token: "t", loading: false, setAuth: vi.fn(), clearAuth, logout: vi.fn() }}><AccountPanel /></AuthContext.Provider>);
   await screen.findByText("Jamais modifié");
   const actor = userEvent.setup();
   const fill = async (current = OLD, next = NEW, confirm = next) => {
@@ -43,8 +43,8 @@ const changes = () => fetchMock.mock.calls.filter(([url]) => String(url).endsWit
 
 test("shows only one's own profile, read-only, with empty password-manager friendly boxes", async () => {
   await open();
-  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Mon compte");
-  expect(screen.getByText("Superviseur caisse")).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "Mon compte" })).toBeInTheDocument();
+  expect(screen.getByText("Administrateur")).toBeInTheDocument();
   expect(screen.getByLabelText("Mot de passe actuel")).toHaveAttribute("autocomplete", "current-password");
   for (const label of ["Nouveau mot de passe", "Confirmer le nouveau mot de passe"]) {
     expect(screen.getByLabelText(label)).toHaveAttribute("autocomplete", "new-password");

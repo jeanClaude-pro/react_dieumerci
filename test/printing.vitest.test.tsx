@@ -133,25 +133,32 @@ describe("layout", () => {
 
   it("gives every QR module the same whole number of printer dots", async () => {
     const { modules } = await createReceiptQr(TOKEN);
-    const size = qrPrintSizeMm(modules, 42);
+    const size = qrPrintSizeMm(modules, DEFAULT_PRINT_PREFERENCES.qrSize);
     const dots = (size * 203) / 25.4 / modules;
     expect(dots).toBeCloseTo(Math.round(dots), 6);
-    expect(size).toBeLessThanOrEqual(42);
-    expect(size).toBeGreaterThan(36);
+    expect(Math.round(dots)).toBe(4);
+    expect(size).toBeCloseTo(20.5, 1);
   });
 });
 
 describe("preferences", () => {
   it("bounds stored values and survives damaged storage", () => {
     expect(normalizePrintPreferences({ paperWidth: 58, printableWidth: 500, qrSize: 900, margin: -3 }))
-      .toMatchObject({ paperWidth: 58, printableWidth: 54, qrSize: 46, margin: 0, saleDocuments: "both" });
+      .toMatchObject({ paperWidth: 58, printableWidth: 54, qrSize: 30, margin: 0, saleDocuments: "both" });
     localStorage.setItem(PRINT_PREFERENCES_KEY, "{broken");
     expect(loadPrintPreferences()).toEqual(DEFAULT_PRINT_PREFERENCES);
   });
 
   it("never lets the QR exceed the printable area", () => {
     const value = normalizePrintPreferences({ paperWidth: 58, printableWidth: 40, margin: 4, qrSize: 46 });
-    expect(value.qrSize).toBe(32);
+    expect(value.qrSize).toBeLessThanOrEqual(value.printableWidth - 2 * value.margin);
+  });
+
+  it("replaces the large QR saved on a till before, and keeps its other settings", () => {
+    localStorage.setItem(PRINT_PREFERENCES_KEY, JSON.stringify({ ...DEFAULT_PRINT_PREFERENCES, qrSize: 42, margin: 2, pageLength: "fit" }));
+    expect(loadPrintPreferences()).toEqual({ ...DEFAULT_PRINT_PREFERENCES, qrSize: 21, margin: 2, pageLength: "fit" });
+    localStorage.setItem(PRINT_PREFERENCES_KEY, JSON.stringify({ ...DEFAULT_PRINT_PREFERENCES, qrSize: 26 }));
+    expect(loadPrintPreferences().qrSize).toBe(26);
   });
 });
 

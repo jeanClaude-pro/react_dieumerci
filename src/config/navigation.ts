@@ -67,14 +67,10 @@ export const navigationSections: NavigationSection[] = [
 ];
 
 // Role-fixed modules: custom page permissions can never open them to another role.
-const fixedRolePaths = new Set(["/admin/sale-edit-approvals", "/payment-approval", "/payment-verification", "/dashboard", "/audit", "/reports/cash-closing"]);
+const fixedRolePaths = new Set(["/admin/sale-edit-approvals", "/payment-approval", "/payment-verification", "/dashboard", "/audit", "/reports/cash-closing", "/admin"]);
 
-/**
- * Granted explicitly by an administrator. For anyone else than an
- * administrator it opens their own account and password only, and it adds to
- * the role's pages instead of replacing them (same rule on the server).
- */
-export const OWN_ACCOUNT_PATH = "/admin";
+/** An earlier version could grant this page: such a permission is now ignored. */
+export const ADMIN_PATH = "/admin";
 
 export function canAccessNavigationItem(item: NavigationItem, user: User | null): boolean {
   if (!user) return false;
@@ -84,8 +80,7 @@ export function canAccessNavigationItem(item: NavigationItem, user: User | null)
   if (!user?.role) return false;
   if (fixedRolePaths.has(item.path)) return item.roles.includes(user.role);
   const granted = user.permissions ?? [];
-  if (item.path === OWN_ACCOUNT_PATH) return user.role === "admin" || granted.includes(OWN_ACCOUNT_PATH);
-  const pages = granted.filter(page => page !== OWN_ACCOUNT_PATH);
+  const pages = granted.filter(page => page !== ADMIN_PATH);
   if (pages.length > 0) return pages.includes(item.permissionPath || item.path);
   return item.roles.includes(user.role);
 }

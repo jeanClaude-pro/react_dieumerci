@@ -25,14 +25,15 @@ export const DEFAULT_PRINT_PREFERENCES: PrintPreferences = {
   paperWidth: 80,
   printableWidth: 72,
   margin: 1,
-  qrSize: 42,
+  // 4 printer dots per module for a sale: read easily, and saves paper.
+  qrSize: 21,
   pageLength: "driver",
   saleDocuments: "both",
 };
 
 export const PRINT_LIMITS = {
-  80: { printableWidth: { min: 60, max: 76, default: 72 }, qrSize: { min: 30, max: 50 } },
-  58: { printableWidth: { min: 40, max: 54, default: 48 }, qrSize: { min: 30, max: 46 } },
+  80: { printableWidth: { min: 60, max: 76, default: 72 }, qrSize: { min: 21, max: 30 } },
+  58: { printableWidth: { min: 40, max: 54, default: 48 }, qrSize: { min: 21, max: 30 } },
   margin: { min: 0, max: 4 },
 } as const;
 
@@ -62,7 +63,10 @@ export function normalizePrintPreferences(input: unknown): PrintPreferences {
 
 export function loadPrintPreferences(): PrintPreferences {
   try {
-    return normalizePrintPreferences(JSON.parse(localStorage.getItem(PRINT_PREFERENCES_KEY) || "null"));
+    const stored = JSON.parse(localStorage.getItem(PRINT_PREFERENCES_KEY) || "null");
+    // Saved on this till when the QR was much larger (42 mm): use the short one.
+    if (stored && Number(stored.qrSize) > PRINT_LIMITS[80].qrSize.max) delete stored.qrSize;
+    return normalizePrintPreferences(stored);
   } catch {
     return { ...DEFAULT_PRINT_PREFERENCES };
   }

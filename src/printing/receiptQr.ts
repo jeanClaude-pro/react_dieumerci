@@ -3,6 +3,8 @@ import { PrintError } from "./printErrors";
 
 /** Opaque token issued by the server (jean-server/utils/receiptTokenCrypto.js). */
 const RECEIPT_TOKEN = /^EDM1:[A-Za-z0-9_-]{43}$/;
+/** Code of an expense receipt (jean-server/utils/expenseReceipts.js): 20 characters, the smallest QR. */
+const EXPENSE_CODE = /^DEP:[0-9A-HJKMNP-TV-Z]{16}$/;
 /** 203 dpi: print-head resolution of the Epson TM-T20 family. */
 const DOTS_PER_MM = 203 / 25.4;
 /** Blank border required around a QR code, in modules. */
@@ -36,6 +38,13 @@ export async function createReceiptQr(token: string | null | undefined): Promise
   if (!token) throw new PrintError("qr-missing", "The sale has no receipt token.");
   if (!RECEIPT_TOKEN.test(token)) throw new PrintError("qr-invalid", "The receipt token is malformed.");
   return renderQr(token);
+}
+
+/** QR of a validated expense, never interchangeable with a sale's. */
+export async function createExpenseQr(code: string | null | undefined): Promise<QrImage> {
+  if (!code) throw new PrintError("qr-missing", "The expense has no receipt code.");
+  if (!EXPENSE_CODE.test(code)) throw new PrintError("qr-invalid", "The expense code is malformed.");
+  return renderQr(code);
 }
 
 /**

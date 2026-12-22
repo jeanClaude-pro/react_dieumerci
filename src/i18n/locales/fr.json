@@ -133,9 +133,7 @@
       "reset": "Réinitialiser au rôle",
       "selectUser": "Sélectionner un utilisateur",
       "subtitle": "Pages accessibles et actions autorisées par utilisateur",
-      "title": "Gestion des permissions",
-      "ownAccount": "Accès à « Mon compte »",
-      "ownAccountHint": "Ouvre le module Administration en version restreinte : l'utilisateur voit son propre profil et change son mot de passe. Aucun droit d'administrateur n'est accordé."
+      "title": "Gestion des permissions"
     },
     "receipt": {
       "address": "Adresse",
@@ -180,7 +178,19 @@
       "roles": "Rôles & droits",
       "users": "Utilisateurs"
     },
-    "title": "Administration"
+    "title": "Administration",
+    "reset": {
+      "title": "Changer le mot de passe",
+      "for": "Changer le mot de passe de {{name}}",
+      "dialog": "Nouveau mot de passe de {{name}}",
+      "ruleIdentifier": "Sans le nom, l'e-mail ni le numéro du compte",
+      "adminPassword": "Votre mot de passe administrateur",
+      "why": "Pour confirmer que c'est bien vous.",
+      "notice": "Tous les appareils de {{name}} seront déconnectés. Donnez-lui ensuite le nouveau mot de passe en personne.",
+      "submit": "Changer le mot de passe",
+      "done": "Mot de passe de {{name}} changé. L'ancien ne fonctionne plus.",
+      "network": "Pas de réponse du serveur. Le mot de passe a peut-être été changé : vérifiez avant de recommencer."
+    }
   },
   "approvals": {
     "approve": "Approuver et appliquer",
@@ -344,7 +354,11 @@
       "closing_carry_forward": "Report de caisse",
       "closing_adjust_opening": "Ajustement de la caisse d'ouverture",
       "closing_withdraw": "Caisse marquée comme retirée",
-      "user_phone_change": "Changement de téléphone d'un compte"
+      "user_phone_change": "Changement de téléphone d'un compte",
+      "user_password_reset": "Mot de passe d'un compte changé",
+      "expense_receipt_print": "Reçu de dépense imprimé",
+      "expense_payout_confirm": "Argent d'une dépense remis",
+      "expense_receipt_reopen": "Autre chance pour un reçu de dépense"
     },
     "anonymous": "Non connecté",
     "categories": {
@@ -1520,6 +1534,10 @@
         "deleted": {
           "title": "Compte utilisateur supprimé",
           "body": "{{actor}} a supprimé le compte {{username}}."
+        },
+        "password_reset": {
+          "title": "Mot de passe réinitialisé",
+          "body": "{{actor}} a changé le mot de passe du compte {{username}}."
         }
       },
       "config": {
@@ -2476,7 +2494,7 @@
     "nouveauMotDePasseRequis": "Nouveau mot de passe requis",
     "nouveauMotDePasseTropCourt": "Le nouveau mot de passe doit comporter au moins 8 caractères",
     "nouveauMotDePasseTropLong": "Le nouveau mot de passe ne peut pas dépasser 128 caractères",
-    "motDePasseContientIdentifiant": "Le nouveau mot de passe ne doit pas contenir votre nom d'utilisateur ou votre e-mail",
+    "motDePasseContientIdentifiant": "Le nouveau mot de passe ne doit pas contenir le nom, l'e-mail ou le numéro du compte",
     "motDePasseTropCourant": "Ce mot de passe est trop courant ou trop facile à deviner",
     "motsDePasseDifferents": "Les deux nouveaux mots de passe ne correspondent pas",
     "motDePasseActuelIncorrect": "Le mot de passe actuel est incorrect",
@@ -2517,7 +2535,25 @@
     "jourDejaCloture": "Ce jour est déjà clôturé : confirmez et indiquez le motif",
     "jourDejaOuvert": "Ce jour a déjà une caisse d'ouverture : confirmez pour y ajouter ce montant et indiquez le motif",
     "caisseDejaRetiree": "Cette caisse est déjà marquée comme retirée",
-    "leMotDePasseDoitComporterEntre8": "Le mot de passe doit comporter entre 8 et 128 caractères"
+    "leMotDePasseDoitComporterEntre8": "Le mot de passe doit comporter entre 8 et 128 caractères",
+    "motDePasseAdministrateurIncorrect": "Votre mot de passe administrateur est incorrect",
+    "utilisezMonCompte": "Pour votre propre mot de passe, utilisez l'onglet « Mon compte »",
+    "compteModifieAilleurs": "Ce compte vient d'être modifié par une autre demande. Actualisez puis réessayez.",
+    "argentDejaRemisImpression": "L'argent de cette dépense a déjà été remis : le reçu ne peut plus être imprimé",
+    "recuDejaImprime": "Ce reçu a déjà été imprimé. Demandez une autre chance à un administrateur.",
+    "depenseNonValidee": "La dépense doit d'abord être validée",
+    "depenseSansControle": "Cette dépense a été validée avant le contrôle par QR code",
+    "recuDeVente": "Ceci est un reçu de vente, pas un reçu de dépense",
+    "pasUnRecuDeDepense": "Ce code n'est pas un reçu de dépense",
+    "depenseSupprimee": "Cette dépense a été supprimée ou n'est plus validée : ne remettez pas l'argent",
+    "recuDepenseInconnu": "Reçu de dépense inconnu : ne remettez pas l'argent",
+    "recuDejaUtilise": "Reçu déjà utilisé : l'argent a déjà été remis",
+    "recuRemplace": "Ce reçu a été annulé par un administrateur : utilisez le nouveau reçu",
+    "recuDejaOuvert": "Ce reçu peut déjà être imprimé",
+    "recuModifieAilleurs": "Ce reçu vient d'être modifié; actualisez puis réessayez",
+    "echecOperationRecu": "Échec de l'opération sur le reçu",
+    "seulAdminValideDepense": "Seul un administrateur peut valider une dépense",
+    "seulAdminRejetteDepense": "Seul un administrateur peut rejeter une dépense"
   },
   "sortie": {
     "amount": "Montant",
@@ -2755,7 +2791,6 @@
   },
   "account": {
     "title": "Mon compte",
-    "subtitle": "Consultez votre profil et changez votre mot de passe.",
     "security": "Sécurité du compte",
     "username": "Nom d'utilisateur",
     "email": "E-mail",
@@ -2789,7 +2824,8 @@
       "ruleTodo": "à respecter",
       "tip": "Une phrase de plusieurs mots est plus solide et plus facile à retenir. Les mots de passe courants sont refusés.",
       "logoutNotice": "Tous vos appareils seront déconnectés, y compris celui-ci."
-    }
+    },
+    "passwordShort": "Mot de passe"
   },
   "cashClosing": {
     "title": "Clôture de caisse",
@@ -3018,5 +3054,42 @@
     "addFor": "Ajouter un numéro de téléphone à {{name}}",
     "editFor": "Modifier le numéro de téléphone de {{name}}",
     "missing": "Non renseigné"
+  },
+  "expenseReceipt": {
+    "section": "Reçu et remise de l'argent",
+    "status": {
+      "to_print": "Reçu à imprimer",
+      "printed": "Argent à remettre",
+      "paid": "Argent remis"
+    },
+    "scan": {
+      "title": "Remettre l'argent d'une dépense",
+      "help": "Scannez le reçu de dépense en remettant l'argent. Un seul scan suffit.",
+      "ready": "Prêt à scanner",
+      "checking": "Vérification…",
+      "camera": "Scanner avec la caméra",
+      "paid": "Argent remis, c'est confirmé",
+      "paidBy": "Remis par {{name}}, le {{date}}",
+      "network": "Pas de réponse du serveur. Scannez à nouveau avant de remettre l'argent."
+    },
+    "confirmTitle": "Imprimer le reçu de dépense",
+    "confirmPrint": "Imprimer",
+    "confirmOnce": "Ce reçu ne s'imprime qu'une seule fois. Vérifiez que l'imprimante est prête et qu'il y a du papier.",
+    "finishPrint": "Terminer l'impression",
+    "reopen": "Donner une autre chance",
+    "reopenConfirm": "Autoriser",
+    "reopenBody": "L'ancien reçu ne fonctionnera plus. Un nouveau reçu pourra être imprimé une fois et scanné une fois.",
+    "reopenPaid": "L'argent a déjà été remis par {{by}}, le {{date}}. Autorisez seulement si c'était une erreur.",
+    "reopened": "Autre chance accordée : le reçu {{id}} peut être imprimé une fois",
+    "history": {
+      "printed": "Reçu imprimé par {{by}}",
+      "paid": "Argent remis, confirmé par {{by}}",
+      "reopened": "Autre chance accordée par {{by}}"
+    },
+    "print": {
+      "scan": "À SCANNER EN REMETTANT L'ARGENT",
+      "once": "Valable une seule fois",
+      "qrAlt": "QR code de la dépense"
+    }
   }
 }

@@ -1,9 +1,10 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { Check, Circle, Eye, EyeOff, KeyRound, Loader2 } from "lucide-react";
+import { KeyRound, Loader2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../hooks/useAuth";
 import { ApiError, request } from "../lib/request";
-import { checkPassword, PASSWORD_MAX, passwordStrength } from "./passwordRules";
+import { PasswordBox, PasswordGuide } from "./PasswordParts";
+import { checkPassword, PASSWORD_MAX } from "./passwordRules";
 
 type Field = "currentPassword" | "newPassword" | "confirmPassword";
 const EMPTY: Record<Field, string> = { currentPassword: "", newPassword: "", confirmPassword: "" };
@@ -19,19 +20,17 @@ const FIELD_OF: Record<string, Field> = {
   PASSWORD_CONTAINS_IDENTIFIER: "newPassword",
 };
 
-/** Changes the signed-in user's own password. Values live in this form only. */
+/** Changes the signed-in administrator's own password. Values live in this form only. */
 export default function PasswordForm() {
   const { t } = useTranslation();
   const { user, clearAuth } = useAuth();
   const id = useId();
   const [values, setValues] = useState(EMPTY);
-  const [visible, setVisible] = useState<Record<Field, boolean>>({ currentPassword: false, newPassword: false, confirmPassword: false });
   const [error, setError] = useState<{ field: Field | null; message: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const sending = useRef(false);
 
   const checks = checkPassword(values.newPassword, values.confirmPassword, values.currentPassword, user);
-  const strength = passwordStrength(values.newPassword);
   const ready = values.currentPassword !== "" && Object.values(checks).every(Boolean);
 
   const submit = async (event: React.FormEvent) => {
@@ -66,24 +65,9 @@ export default function PasswordForm() {
   const input = (field: Field, label: string, autoComplete: string, describedBy = "") => {
     const failed = error?.field === field;
     const mismatch = field === "confirmPassword" && values.confirmPassword !== "" && !checks.matches;
-    return (
-      <div className="field">
-        <label htmlFor={`${id}-${field}`} className="field-label">{label}</label>
-        <div className="relative">
-          <input id={`${id}-${field}`} name={field} className="input pr-12" type={visible[field] ? "text" : "password"} autoComplete={autoComplete}
-            autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={field === "currentPassword" ? 1024 : PASSWORD_MAX} required disabled={busy}
-            value={values[field]} onChange={(event) => { setValues((current) => ({ ...current, [field]: event.target.value })); if (failed) setError(null); }}
-            aria-invalid={failed || mismatch || undefined}
-            aria-describedby={[failed || mismatch ? `${id}-${field}-error` : "", describedBy].filter(Boolean).join(" ") || undefined} />
-          <button type="button" className="absolute right-1 top-1/2 -translate-y-1/2 btn btn-ghost btn-icon text-gray-500" aria-pressed={visible[field]}
-            aria-label={`${visible[field] ? t("login.hidePassword") : t("login.showPassword")} — ${label}`}
-            onClick={() => setVisible((current) => ({ ...current, [field]: !current[field] }))}>
-            {visible[field] ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
-          </button>
-        </div>
-        {(failed || mismatch) && <p id={`${id}-${field}-error`} className="field-error" role={failed ? "alert" : undefined}>{failed ? error?.message : t("account.password.mismatch")}</p>}
-      </div>
-    );
+    return <PasswordBox id={`${id}-${field}`} name={field} label={label} value={values[field]} autoComplete={autoComplete} describedBy={describedBy} disabled={busy}
+      maxLength={field === "currentPassword" ? 1024 : PASSWORD_MAX} error={failed ? error?.message : mismatch ? t("account.password.mismatch") : undefined} alert={failed}
+      onChange={(value) => { setValues((current) => ({ ...current, [field]: value })); if (failed) setError(null); }} />;
   };
 
   const rules: [boolean, string][] = [
@@ -99,18 +83,7 @@ export default function PasswordForm() {
       <input type="text" name="username" autoComplete="username" value={user?.email ?? ""} readOnly hidden />
       {input("currentPassword", t("account.password.current"), "current-password")}
       {input("newPassword", t("account.password.new"), "new-password", `${id}-rules ${id}-strength`)}
-      <div className="password-strength" id={`${id}-strength`} data-level={strength}>
-        <span className="password-strength-bar" aria-hidden="true"><i /><i /><i /><i /></span>
-        <span aria-live="polite">{t("account.password.strengthLabel")} <strong>{t(`account.password.strength.${strength}`)}</strong></span>
-      </div>
-      <ul className="password-rules" id={`${id}-rules`}>
-        {rules.map(([done, label]) => (
-          <li key={label} className={done ? "is-done" : ""}>
-            {done ? <Check aria-hidden="true" /> : <Circle aria-hidden="true" />}
-            <span>{label}<span className="sr-only"> — {done ? t("account.password.ruleDone") : t("account.password.ruleTodo")}</span></span>
-          </li>
-        ))}
-      </ul>
+      <PasswordGuide id={id} value={values.newPassword} rules={rules} />
       <p className="field-hint">{t("account.password.tip")}</p>
       {input("confirmPassword", t("account.password.confirm"), "new-password")}
       {error && !error.field && <div className="alert alert-danger" role="alert">{error.message}</div>}

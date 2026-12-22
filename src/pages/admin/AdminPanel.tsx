@@ -37,7 +37,8 @@ import {
 } from "lucide-react";
 import { tr } from "../../i18n/translate";
 import { AccountPanel } from "../../account/MyAccount";
-import { OWN_ACCOUNT_PATH } from "../../config/navigation";
+import ResetPasswordDialog from "../../account/ResetPasswordDialog";
+import { ADMIN_PATH } from "../../config/navigation";
 import PhoneDialog from "../../phone/PhoneDialog";
 import PhoneField from "../../phone/PhoneField";
 import { DEFAULT_COUNTRY, formatPhone, toE164 } from "../../phone/countries";
@@ -236,8 +237,8 @@ function avatarColor(username: string) {
   return AVATAR_COLORS[username.charCodeAt(0) % AVATAR_COLORS.length];
 }
 
-/** Pages that replace the role's own list; the account page is granted apart. */
-const customPages = (permissions?: string[]) => (permissions ?? []).filter((path) => path !== OWN_ACCOUNT_PATH);
+/** Pages that replace the role's own list. "/admin" belongs to administrators and is ignored. */
+const customPages = (permissions?: string[]) => (permissions ?? []).filter((path) => path !== ADMIN_PATH);
 
 type Tab = "users" | "create" | "permissions" | "receipt" | "roles" | "account";
 
@@ -262,6 +263,7 @@ export default function AdminPanel() {
   const [createPhoneError, setCreatePhoneError] = useState("");
   const [creating, setCreating] = useState(false);
   const [phoneUser, setPhoneUser] = useState<AppUser | null>(null);
+  const [passwordUser, setPasswordUser] = useState<AppUser | null>(null);
   const [showPassword, setShowPassword] = useState(false);
 
   // Inline role editing
@@ -276,8 +278,6 @@ export default function AdminPanel() {
   const [selectedUserPerms, setSelectedUserPerms] = useState<string[]>([]);
   const [useCustomPerms, setUseCustomPerms] = useState(false);
   const [selectedUserActions, setSelectedUserActions] = useState<string[]>([]);
-  // Access to "Mon compte": own profile and password, no administrator power.
-  const [ownAccountAccess, setOwnAccountAccess] = useState(false);
   const [savingPerms, setSavingPerms] = useState(false);
 
   // Receipt settings
@@ -512,7 +512,6 @@ export default function AdminPanel() {
       const pages = customPages(user.permissions);
       setUseCustomPerms(pages.length > 0);
       setSelectedUserPerms(pages.length > 0 ? pages : [...ROLE_DEFAULT_PAGES[user.role]]);
-      setOwnAccountAccess((user.permissions ?? []).includes(OWN_ACCOUNT_PATH));
       setSelectedUserActions(user.actionPermissions || []);
     }
   };
@@ -521,10 +520,7 @@ export default function AdminPanel() {
     if (!selectedUserId) return;
     setSavingPerms(true);
     try {
-      const permsToSave = [
-        ...(useCustomPerms ? customPages(selectedUserPerms) : []),
-        ...(ownAccountAccess ? [OWN_ACCOUNT_PATH] : []),
-      ];
+      const permsToSave = useCustomPerms ? customPages(selectedUserPerms) : [];
       const [permRes, actionRes] = await Promise.all([
         fetch(`${API_BASE}/users/${selectedUserId}/permissions`, {
           method: "PUT",
@@ -567,7 +563,6 @@ export default function AdminPanel() {
         prev.map((u) => (u._id === user._id ? { ...u, permissions: [] } : u))
       );
       setUseCustomPerms(false);
-      setOwnAccountAccess(false);
       setSelectedUserPerms([...ROLE_DEFAULT_PAGES[user.role]]);
       toast.success(t("admin.ok.permissionsReset"));
     } catch (err: any) {
@@ -669,6 +664,7 @@ export default function AdminPanel() {
           ))}
         </div>
 
+        {passwordUser && <ResetPasswordDialog user={passwordUser} onClose={() => setPasswordUser(null)} />}
         {phoneUser && <PhoneDialog user={phoneUser} onClose={() => setPhoneUser(null)} onSaved={(phone) => {
           setUsers((current) => current.map((item) => (item._id === phoneUser._id ? { ...item, phone } : item)));
           setPhoneUser(null);
@@ -864,9 +860,6 @@ export default function AdminPanel() {
                                 ? t("admin.pageCount", { count: customPages(user.permissions).length })
                                 : t("admin.byRole")}
                             </span>
-                            {user.role !== "admin" && user.permissions?.includes(OWN_ACCOUNT_PATH) && (
-                              <span className="text-xs px-2.5 py-1 rounded-full border bg-emerald-50 text-emerald-700 border-emerald-200 w-fit">{t("account.title")}</span>
-                            )}
                             {user.actionPermissions && user.actionPermissions.length > 0 && (
                               <span className="text-xs px-2.5 py-1 rounded-full border bg-amber-50 text-amber-700 border-amber-200 w-fit">
                                 {t("admin.actionCount", { count: user.actionPermissions.length })}
@@ -883,6 +876,13 @@ export default function AdminPanel() {
                         {/* Actions */}
                         <td className="px-5 py-3.5">
                           <div className="flex items-center justify-center gap-1">
+                            <button type="button" aria-label={t("admin.reset.for", { name: user.username })}
+                              onClick={() => (user._id === currentUser?.id ? setTab("account") : setPasswordUser(user))}
+                              className="reset-button p-1.5 text-emerald-700 hover:bg-emerald-50 rounded-lg transition-colors"
+                              title={t("admin.reset.title")}
+                            >
+                              <KeyRound className="w-4 h-4" aria-hidden="true" /><span>{t("account.passwordShort")}</span>
+                            </button>
                             <button type="button" aria-label={t("admin.managePermissions")}
                               onClick={() => {
                                 handleSelectUserForPerms(user._id);
@@ -1184,13 +1184,6 @@ export default function AdminPanel() {
                       })}
                     </div>
                   </div>
-
-                  {selectedUser.role !== "admin" && (
-                    <label className={`check-card mb-6 ${ownAccountAccess ? "is-checked" : ""}`}>
-                      <input type="checkbox" checked={ownAccountAccess} onChange={(event) => setOwnAccountAccess(event.target.checked)} />
-                      <span><strong>{t("admin.perm.ownAccount")}</strong><small>{t("admin.perm.ownAccountHint")}</small></span>
-                    </label>
-                  )}
 
                   {/* ── Section 2: Action permissions ── */}
                   <div className="mb-6">
