@@ -1,6 +1,6 @@
 import React from "react";
 import { toast } from "react-toastify";
-import { Eye, EyeOff, Loader2, LockKeyhole } from "lucide-react";
+import { Eye, EyeOff, Loader2, LockKeyhole, Mail, Phone } from "lucide-react";
 
 import { useAuth } from "../../hooks/useAuth";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
@@ -9,12 +9,24 @@ import { useTranslation } from "react-i18next";
 import LanguageToggle from "../../components/ui/LanguageToggle";
 import ThemeToggle from "../../components/ui/ThemeToggle";
 import { serverMessage } from "../../i18n/serverMessages";
+import PhoneField from "../../phone/PhoneField";
+import { DEFAULT_COUNTRY, toE164 } from "../../phone/countries";
 
 const SESSION_EXPIRED_TOAST_ID = "session-expired";
 
+type Method = "email" | "phone";
+// Only the way of signing in and the country are remembered, never the number.
+const METHOD_KEY = "login.method";
+const COUNTRY_KEY = "login.country";
+const recall = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
+const remember = (key: string, value: string) => { try { localStorage.setItem(key, value); } catch { /* private browsing */ } };
+
 const LoginPage = () => {
   const { t } = useTranslation();
+  const [method, setMethod] = React.useState<Method>(() => (recall(METHOD_KEY) === "phone" ? "phone" : "email"));
   const [email, setEmail] = React.useState("");
+  const [phone, setPhone] = React.useState(() => ({ iso: recall(COUNTRY_KEY) || DEFAULT_COUNTRY, national: "" }));
+  const [phoneError, setPhoneError] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [showPassword, setShowPassword] = React.useState(false);
   const [error, setError] = React.useState("");
@@ -24,6 +36,7 @@ const LoginPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
+  const passwordChanged = searchParams.get("reason") === "password-changed";
 
   React.useEffect(() => {
     if (searchParams.get("reason") === "session-expired") {
@@ -52,15 +65,22 @@ const LoginPage = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    const number = method === "phone" ? toE164(phone) : null;
+    if (method === "phone" && !number) {
+      setPhoneError(t("phone.invalid"));
+      return;
+    }
     setLoading(true);
 
     try {
-      const { user, token } = await loginApi({ email, password });
+      const { user, token } = await loginApi(number ? { phone: number, password } : { email, password });
+      remember(METHOD_KEY, method);
+      if (number) remember(COUNTRY_KEY, phone.iso);
       setAuth({ token, user });
       toast.success(t("login.success"));
       navigate(getReturnTo(), { replace: true });
     } catch (err: unknown) {
-      const msg = serverMessage(err instanceof Error ? err.message : "", t("login.invalid"));
+      const msg = serverMessage(err instanceof Error ? err.message : "", t(method === "phone" ? "login.invalidPhone" : "login.invalid"));
       setError(msg);
       toast.error(msg);
     } finally {
@@ -100,8 +120,21 @@ const LoginPage = () => {
             </p>
           </div>
 
-          <form onSubmit={handleSubmit} className="grid gap-4" noValidate={false}>
-            <div className="field">
+          {passwordChanged && !error && <div className="alert alert-success mb-4" role="status">{t("account.password.changed")}</div>}
+
+          <form onSubmit={handleSubmit} className="grid gap-4" noValidate={method === "phone" && !phone.national}>
+            <div className="segmented login-method" role="radiogroup" aria-label={t("login.method")}>
+              {([["phone", Phone], ["email", Mail]] as const).map(([value, Icon]) => (
+                <button key={value} type="button" role="radio" aria-checked={method === value} onClick={() => { setMethod(value); setError(""); setPhoneError(""); }}>
+                  <Icon aria-hidden="true" />{t(`login.with.${value}`)}
+                </button>
+              ))}
+            </div>
+
+            {method === "phone" ? (
+              <PhoneField id="phone" label={t("phone.label")} value={phone} required error={phoneError}
+                onChange={(next) => { setPhone(next); setPhoneError(""); }} />
+            ) : <div className="field">
               <label htmlFor="email" className="field-label">
                 {t("login.email")}
               </label>
@@ -118,7 +151,7 @@ const LoginPage = () => {
                 aria-invalid={error ? true : undefined}
                 aria-describedby={error ? "login-error" : undefined}
               />
-            </div>
+            </div>}
 
             <div className="field">
               <label htmlFor="password" className="field-label">

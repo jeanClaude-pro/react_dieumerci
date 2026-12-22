@@ -56,7 +56,7 @@
       "emailPlaceholder": "ex : jean@example.com",
       "hidePassword": "Masquer le mot de passe",
       "password": "Mot de passe",
-      "passwordPlaceholder": "10 à 128 caractères",
+      "passwordPlaceholder": "8 à 128 caractères",
       "rolePreview": "Pages accessibles avec le rôle « {{role}} » :",
       "showPassword": "Afficher le mot de passe",
       "submit": "Créer l'utilisateur",
@@ -76,7 +76,7 @@
       "delete": "Échec de la suppression",
       "loadSettings": "Impossible de charger les réglages",
       "loadUsers": "Impossible de charger les utilisateurs",
-      "passwordLength": "Le mot de passe doit comporter entre 10 et 128 caractères",
+      "passwordLength": "Le mot de passe doit comporter entre 8 et 128 caractères",
       "passwordMismatch": "Les mots de passe ne correspondent pas",
       "permissions": "Échec de la sauvegarde des permissions",
       "role": "Échec de la mise à jour du rôle",
@@ -133,7 +133,9 @@
       "reset": "Réinitialiser au rôle",
       "selectUser": "Sélectionner un utilisateur",
       "subtitle": "Pages accessibles et actions autorisées par utilisateur",
-      "title": "Gestion des permissions"
+      "title": "Gestion des permissions",
+      "ownAccount": "Accès à « Mon compte »",
+      "ownAccountHint": "Ouvre le module Administration en version restreinte : l'utilisateur voit son propre profil et change son mot de passe. Aucun droit d'administrateur n'est accordé."
     },
     "receipt": {
       "address": "Adresse",
@@ -223,7 +225,8 @@
       "rate_deactivate": "Désactiver un taux d'échange",
       "user_username": "Changer de nom d'utilisateur",
       "user_profile": "Modifier son profil",
-      "sale_expense_update": "Modifier une dépense (historique des ventes)"
+      "sale_expense_update": "Modifier une dépense (historique des ventes)",
+      "closing_correction": "Corriger une clôture de caisse"
     },
     "fields": {
       "type": "Type",
@@ -237,7 +240,10 @@
       "notes": "Notes",
       "isActive": "État",
       "username": "Nom d'utilisateur",
-      "email": "E-mail"
+      "email": "E-mail",
+      "physicalCashUSD": "Caisse physique USD",
+      "physicalCashFC": "Caisse physique FC",
+      "observations": "Observations"
     },
     "types": {
       "sale": "Vente",
@@ -324,7 +330,21 @@
       "notification_read": "Notification lue",
       "notification_read_all": "Notifications : tout lu",
       "notification_unread": "Notification non lue",
-      "approval_decision": "Décision sur une demande de modification"
+      "approval_decision": "Décision sur une demande de modification",
+      "auth_change_password": "Changement de mot de passe",
+      "closing_list": "Consultation des clôtures de caisse",
+      "closing_view": "Consultation d'une clôture de caisse",
+      "closing_draft": "Brouillon de clôture enregistré",
+      "closing_submit": "Clôture de caisse soumise",
+      "closing_resubmit": "Caisse déclarée à nouveau",
+      "closing_correction": "Correction d'une clôture",
+      "closing_validate": "Clôture de caisse validée",
+      "closing_reject": "Clôture de caisse rejetée",
+      "closing_reconcile": "Rapprochement de caisse révisé",
+      "closing_carry_forward": "Report de caisse",
+      "closing_adjust_opening": "Ajustement de la caisse d'ouverture",
+      "closing_withdraw": "Caisse marquée comme retirée",
+      "user_phone_change": "Changement de téléphone d'un compte"
     },
     "anonymous": "Non connecté",
     "categories": {
@@ -459,6 +479,18 @@
       "STOCK_REMOVED": {
         "help": "Des pièces ont été retirées du stock par une correction.",
         "label": "Stock retiré manuellement"
+      },
+      "PASSWORD_CHANGE_FAILED": {
+        "label": "Mot de passe actuel erroné",
+        "help": "Quelqu'un a essayé de changer le mot de passe de ce compte sans connaître l'actuel."
+      },
+      "PASSWORD_CHANGE_BLOCKED": {
+        "label": "Changement de mot de passe bloqué",
+        "help": "Trop d'essais erronés : le changement de mot de passe est suspendu pendant 15 minutes au plus."
+      },
+      "CASH_DISCREPANCY": {
+        "label": "Écart de caisse",
+        "help": "La caisse comptée est différente de la caisse théorique."
       }
     },
     "flagsPanel": {
@@ -559,7 +591,8 @@
     "unknown": "Inconnu",
     "updatedAt": "Actualisé à {{time}}",
     "verifying": "Vérification…",
-    "yes": "Oui"
+    "yes": "Oui",
+    "networkError": "Pas de réponse du serveur : rien n'est confirmé. Vérifiez la connexion puis réessayez."
   },
   "customers": {
     "addFailed": "Le client n'a pas pu être ajouté.",
@@ -871,7 +904,9 @@
     "updated": "Entrée mise à jour avec succès.",
     "updating": "Mise à jour…",
     "viewChanges": "Voir les détails des modifications",
-    "viewDetails": "Voir les détails"
+    "viewDetails": "Voir les détails",
+    "openingNote": "argent déjà présent la veille : non compté dans le montant total.",
+    "carryForwardDetail": "Caisse physique du {{date}}, reportée le {{posted}}. Ce n'est pas une nouvelle recette ; elle se corrige depuis la clôture de caisse."
   },
   "entryValues": {
     "categories": {
@@ -900,7 +935,8 @@
       "miscIncome": "Revenus divers",
       "mobileTransfer": "Transfert mobile",
       "otherSource": "Autre source"
-    }
+    },
+    "carryForward": "Report de caisse"
   },
   "expenses": {
     "status": {
@@ -1035,7 +1071,13 @@
     "subtitle": "Entrez vos identifiants pour accéder à votre espace.",
     "success": "Connexion réussie !",
     "tagline": "Gestion commerciale · ventes, caisse, stock et contrôle des reçus.",
-    "title": "Connexion"
+    "title": "Connexion",
+    "method": "Moyen de connexion",
+    "with": {
+      "phone": "Téléphone",
+      "email": "E-mail"
+    },
+    "invalidPhone": "Numéro de téléphone ou mot de passe incorrect"
   },
   "nav": {
     "allModules": "Tous les modules",
@@ -1112,6 +1154,10 @@
       "taux": {
         "label": "Taux d'échange",
         "short": "Taux"
+      },
+      "cash-closing": {
+        "label": "Clôture de caisse",
+        "short": "Clôture"
       }
     },
     "logout": "Se déconnecter",
@@ -1123,7 +1169,8 @@
       "control": "Contrôle paiement",
       "history": "Historique",
       "steering": "Pilotage",
-      "stock": "Stock & clients"
+      "stock": "Stock & clients",
+      "reports": "Rapports"
     },
     "skipToContent": "Aller au contenu",
     "tagline": "Gestion commerciale"
@@ -1299,7 +1346,9 @@
       "obsolete": "obsolète",
       "payment": "à la caisse",
       "exit": "à la sortie",
-      "unknown": "—"
+      "unknown": "—",
+      "cash_shortage": "Manquant de {{amount}}",
+      "cash_surplus": "Excédent de {{amount}}"
     },
     "push": {
       "title": "Notifications sur cet appareil",
@@ -1387,6 +1436,22 @@
         "entry_restored": {
           "title": "Entrée de caisse restaurée",
           "body": "{{actor}} a restauré l'entrée {{entryId}}."
+        },
+        "closing_submitted": {
+          "title": "Clôture de caisse soumise",
+          "body": "{{businessDate}} · {{outcome}} · déclarée par {{actor}}."
+        },
+        "closing_review_required": {
+          "title": "Clôture de caisse à revoir",
+          "body": "Les opérations du {{businessDate}} ont changé depuis la clôture."
+        },
+        "carried_forward": {
+          "title": "Caisse reportée",
+          "body": "{{actor}} a reporté la caisse du {{businessDate}} au {{destinationDate}}."
+        },
+        "withdrawn": {
+          "title": "Caisse marquée comme retirée",
+          "body": "{{actor}} a marqué la caisse du {{businessDate}} comme retirée."
         }
       },
       "debt": {
@@ -1520,7 +1585,13 @@
       "revenue": "Revenu total",
       "revenueNote": "Revenu des ventes",
       "sales": "Ventes totales",
-      "salesNote": "Transactions complétées"
+      "salesNote": "Transactions complétées",
+      "openingCash": "Caisse d'ouverture",
+      "openingCashNote": "Espèces au premier jour",
+      "cashMovement": "Mouvement d'espèces",
+      "cashMovementNote": "Ventes + entrées − dépenses, espèces",
+      "closingCash": "Caisse de clôture",
+      "closingCashNote": "Espèces en fin de période"
     },
     "fullReport": "Rapport complet d'entreprise",
     "generatedBy": "Rapport généré le {{date}} par {{name}}",
@@ -1819,7 +1890,7 @@
       "expenses": "Dépenses validées",
       "expensesHelp": "Toutes les sorties de caisse validées, remboursements compris",
       "net": "Trésorerie nette",
-      "netHelp": "L'argent qui reste en caisse",
+      "netHelp": "Résultat de la période, tous modes de paiement",
       "revenue": "Ventes",
       "revenueHelp": "L'argent reçu des clients",
       "sentence": "{{moneyIn}} sont entrés en caisse et {{expenses}} sont sortis : il reste {{net}}.",
@@ -1914,7 +1985,7 @@
       "expenses": "Dépenses validées",
       "expensesHint": "Toutes les sorties de caisse validées, remboursements compris.",
       "netCash": "Trésorerie nette",
-      "netCashHint": "(Ventes + entrées) − dépenses validées : l'argent qui reste en caisse.",
+      "netCashHint": "(Ventes + entrées) − dépenses validées : résultat de la période, tous modes de paiement, sans la caisse d'ouverture.",
       "noComparison": "Pas de comparaison",
       "revenue": "Revenu des ventes",
       "revenueHint": "Total encaissé sur les ventes valides (hors ventes annulées).",
@@ -1956,7 +2027,16 @@
     },
     "staleError": "Actualisation impossible ({{error}}). Les chiffres affichés sont les précédents.",
     "subtitle": "Ce que vous vendez, ce que vous gagnez réellement et où va l'argent, pour la période choisie.",
-    "title": "Rapports & analytique"
+    "title": "Rapports & analytique",
+    "position": {
+      "title": "Caisse physique de la période",
+      "help": "Billets seulement. L'ouverture du premier jour est comptée une seule fois ; les reports quotidiens ne sont jamais additionnés.",
+      "openingUnknown": "Aucun report pour ce jour",
+      "movement": "Mouvement net de la période",
+      "differences": "Écarts constatés aux comptages",
+      "closing": "Caisse de clôture",
+      "withdrawn": "Caisse retirée"
+    }
   },
   "roles": {
     "admin": "Administrateur",
@@ -2288,7 +2368,6 @@
     "laVenteAChangeActualisezPuisReessayez": "La vente a changé ; actualisez puis réessayez",
     "leJournalDAuditEstEnLectureSeule": "Le journal d'audit est en lecture seule.",
     "leModuleReservationAEteSupprime": "Le module Réservation a été supprimé",
-    "leMotDePasseDoitComporterEntre10": "Le mot de passe doit comporter entre 10 et 128 caractères",
     "leNomDUtilisateurNePeutPasEtre": "Le nom d'utilisateur ne peut pas être vide",
     "leStockDoitEtreModifieAvecSaValeur": "Le stock doit être modifié avec sa valeur attendue. Actualisez puis réessayez.",
     "lesOperationsDeStockExigentMongodbEnReplica": "Les opérations de stock exigent MongoDB en replica set pour garantir l'intégrité du stock.",
@@ -2393,7 +2472,52 @@
     "identifiantDeDemandeInvalide": "Identifiant de demande invalide.",
     "typeDeDemandeInvalide": "Type de demande invalide.",
     "expenseIsAlreadyValidated": "Cette sortie est déjà validée.",
-    "nothingToChange": "Aucune modification à enregistrer."
+    "nothingToChange": "Aucune modification à enregistrer.",
+    "nouveauMotDePasseRequis": "Nouveau mot de passe requis",
+    "nouveauMotDePasseTropCourt": "Le nouveau mot de passe doit comporter au moins 8 caractères",
+    "nouveauMotDePasseTropLong": "Le nouveau mot de passe ne peut pas dépasser 128 caractères",
+    "motDePasseContientIdentifiant": "Le nouveau mot de passe ne doit pas contenir votre nom d'utilisateur ou votre e-mail",
+    "motDePasseTropCourant": "Ce mot de passe est trop courant ou trop facile à deviner",
+    "motsDePasseDifferents": "Les deux nouveaux mots de passe ne correspondent pas",
+    "motDePasseActuelIncorrect": "Le mot de passe actuel est incorrect",
+    "motDePasseInchange": "Le nouveau mot de passe doit être différent de l'actuel",
+    "motDePasseModifieAilleurs": "Le mot de passe vient d'être modifié par une autre demande. Reconnectez-vous.",
+    "reportNonModifiable": "Le report de caisse est généré par la clôture de caisse et ne peut pas être modifié ici.",
+    "montantFcInvalide": "Le montant en FC doit être un nombre entier positif ou nul",
+    "montantUsdInvalide": "Le montant en USD doit être un nombre positif ou nul avec deux décimales au plus",
+    "montantAnormal": "Le montant déclaré est anormalement élevé",
+    "observationsTropLongues": "Les observations ne peuvent pas dépasser 1000 caractères",
+    "motifObligatoire": "Un motif de 3 à 500 caractères est obligatoire",
+    "aucunTauxActif": "Aucun taux d'échange actif : enregistrez le taux avant la clôture",
+    "identifiantClotureInvalide": "Identifiant de clôture invalide",
+    "clotureIntrouvable": "Clôture de caisse introuvable",
+    "clotureModifieeAilleurs": "La clôture vient d'être modifiée; actualisez puis réessayez",
+    "correctionEnAttente": "Une demande de correction est en attente; traitez-la d'abord",
+    "caisseDejaCloturee": "La caisse de ce jour a déjà été clôturée",
+    "seulDeclarantRedeclare": "Seul le superviseur qui a déclaré la caisse peut la déclarer à nouveau",
+    "seuleRejeteeRedeclaree": "Seule une clôture rejetée peut être déclarée à nouveau",
+    "dejaReporteeAjuster": "La caisse a déjà été reportée : utilisez l'ajustement de la caisse d'ouverture",
+    "clotureNonCorrigible": "Cette clôture ne peut plus être corrigée dans son état actuel",
+    "revisionRequise": "Les ventes, entrées ou dépenses de ce jour ont changé depuis la clôture : révisez d'abord le rapprochement",
+    "seuleSoumiseValidee": "Seule une clôture soumise peut être validée",
+    "seuleSoumiseRejetee": "Seule une clôture soumise peut être rejetée",
+    "rienAReviser": "Les montants théoriques n'ont pas changé depuis la clôture",
+    "validerAvantReport": "La clôture doit être validée avant d'être reportée",
+    "journeeNonTerminee": "La journée n'est pas terminée : le report sera possible demain",
+    "ouvertureExistante": "Le jour de destination a déjà une caisse d'ouverture",
+    "destinationCloturee": "Le jour de destination est déjà clôturé : confirmez le report et indiquez le motif",
+    "pasEncoreReportee": "La caisse n'a pas encore été reportée",
+    "ouvertureIdentique": "Les montants sont identiques à la caisse d'ouverture actuelle",
+    "echecCloture": "Échec de l'opération de clôture de caisse",
+    "seulDeclarantCorrige": "Seul le superviseur qui a déclaré la caisse peut demander une correction",
+    "numeroOuMotDePasseIncorrect": "Numéro de téléphone ou mot de passe incorrect",
+    "numeroDeTelephoneInvalide": "Numéro de téléphone invalide",
+    "numeroDejaUtilise": "Ce numéro de téléphone est déjà utilisé",
+    "jourDeDestinationInvalide": "Choisissez un jour après la clôture, dans les 31 jours à venir",
+    "jourDejaCloture": "Ce jour est déjà clôturé : confirmez et indiquez le motif",
+    "jourDejaOuvert": "Ce jour a déjà une caisse d'ouverture : confirmez pour y ajouter ce montant et indiquez le motif",
+    "caisseDejaRetiree": "Cette caisse est déjà marquée comme retirée",
+    "leMotDePasseDoitComporterEntre8": "Le mot de passe doit comporter entre 8 et 128 caractères"
   },
   "sortie": {
     "amount": "Montant",
@@ -2628,5 +2752,271 @@
     "hourRange": "{{day}}, {{from}}–{{to}}",
     "tableCaptionAll": "Ventes, entrées et dépenses par période",
     "peakAt": "Pic : {{value}} · {{when}}"
+  },
+  "account": {
+    "title": "Mon compte",
+    "subtitle": "Consultez votre profil et changez votre mot de passe.",
+    "security": "Sécurité du compte",
+    "username": "Nom d'utilisateur",
+    "email": "E-mail",
+    "role": "Rôle",
+    "passwordChanged": "Dernier changement de mot de passe",
+    "neverChanged": "Jamais modifié",
+    "readOnly": "Le rôle et les accès sont gérés par un administrateur.",
+    "password": {
+      "title": "Modifier mon mot de passe",
+      "current": "Mot de passe actuel",
+      "new": "Nouveau mot de passe",
+      "confirm": "Confirmer le nouveau mot de passe",
+      "submit": "Enregistrer le nouveau mot de passe",
+      "changed": "Votre mot de passe a été modifié avec succès. Veuillez vous reconnecter avec votre nouveau mot de passe.",
+      "failed": "Le mot de passe n'a pas pu être modifié. Réessayez.",
+      "network": "Pas de réponse du serveur. Votre mot de passe a peut-être été modifié : essayez de vous reconnecter avec le nouveau avant de recommencer.",
+      "mismatch": "Les deux mots de passe ne correspondent pas.",
+      "strengthLabel": "Solidité :",
+      "strength": {
+        "0": "—",
+        "1": "faible",
+        "2": "correcte",
+        "3": "bonne",
+        "4": "excellente"
+      },
+      "ruleLength": "Au moins 8 caractères",
+      "ruleIdentifier": "Sans votre nom, e-mail ni numéro",
+      "ruleDifferent": "Différent du mot de passe actuel",
+      "ruleMatch": "Les deux saisies sont identiques",
+      "ruleDone": "respecté",
+      "ruleTodo": "à respecter",
+      "tip": "Une phrase de plusieurs mots est plus solide et plus facile à retenir. Les mots de passe courants sont refusés.",
+      "logoutNotice": "Tous vos appareils seront déconnectés, y compris celui-ci."
+    }
+  },
+  "cashClosing": {
+    "title": "Clôture de caisse",
+    "subtitleSupervisor": "Écrivez l'argent que vous avez en caisse, puis envoyez.",
+    "subtitleAdmin": "Vérifiez la caisse comptée, validez-la, puis décidez ce qu'elle devient.",
+    "businessDate": "Journée",
+    "supervisor": "Superviseur caisse",
+    "rate": "Taux appliqué",
+    "noRate": "Aucun taux d'échange actif. Demandez à un responsable de l'enregistrer avant la clôture.",
+    "observations": "Observations",
+    "totalCounted": "Total en caisse",
+    "form": {
+      "title": {
+        "declare": "Combien avez‑vous en caisse ?",
+        "resubmit": "Compter à nouveau",
+        "correct": "Demander une correction"
+      },
+      "help": {
+        "declare": "Comptez les billets et écrivez les deux montants.",
+        "resubmit": "Recomptez les billets. L'ancien comptage reste dans l'historique.",
+        "correct": "La correction ne s'applique qu'après l'accord d'un administrateur."
+      },
+      "usd": "Dollars (USD)",
+      "fc": "Francs (FC)",
+      "usdInvalid": "Montant invalide : chiffres seulement, deux décimales au plus.",
+      "fcInvalid": "Montant invalide : nombre entier, sans décimale.",
+      "zeroHint": "Rien dans une devise ? Écrivez 0.",
+      "totalDetail": "dont FC convertis : {{fcInUSD}} · soit {{totalFC}} au total",
+      "totalEmpty": "Inscrivez les deux montants"
+    },
+    "review": "Envoyer",
+    "submit": "Confirmer et envoyer",
+    "submittedOk": "Caisse envoyée",
+    "confirm": {
+      "title": "Vérifiez avant d'envoyer",
+      "body": "Caisse physique comptée pour {{date}} :",
+      "zero": "Vous déclarez une caisse vide.",
+      "hint": "Une fois soumise, la déclaration ne peut plus être modifiée librement : une correction demande l'accord d'un administrateur.",
+      "correctionHint": "Rien ne change avant la décision de l'administrateur."
+    },
+    "submittedBy": "Déclarée par {{name}} · {{date}}",
+    "awaiting": "Vous n'avez plus rien à faire : un administrateur va vérifier.",
+    "correctionPending": "Une correction est en attente de la décision d'un administrateur.",
+    "validatedInfo": "Clôture validée par un administrateur.",
+    "rejectionReason": "Motif du rejet :",
+    "countAgain": "Compter à nouveau",
+    "redoPast": "Une clôture précédente a été rejetée et doit être déclarée à nouveau.",
+    "askCorrection": "Une erreur ? Demander une correction",
+    "sendCorrection": "Envoyer la demande",
+    "correctionReason": "Motif de la correction",
+    "correctionSent": "Demande de correction envoyée à l'administrateur",
+    "status": {
+      "draft": "Brouillon",
+      "submitted": "En attente de validation",
+      "validated": "Validée",
+      "rejected": "Rejetée",
+      "carried": "Reportée",
+      "withdrawn": "Retirée"
+    },
+    "outcome": {
+      "balanced": "Caisse équilibrée",
+      "shortage": "Manquant de caisse",
+      "surplus": "Excédent de caisse"
+    },
+    "carry": {
+      "none": "Pas encore possible",
+      "eligible": "À décider",
+      "carried_forward": "Reportée",
+      "withdrawn": "Retirée"
+    },
+    "reviewRequired": "À revoir",
+    "reviewExplain": "Des ventes, entrées ou dépenses de ce jour ont changé depuis la clôture. Les chiffres d'origine sont conservés ; révisez le rapprochement avant de continuer.",
+    "netCash": "Trésorerie nette",
+    "expected": "Caisse physique théorique",
+    "declared": "Caisse physique déclarée",
+    "discrepancy": "Écart de caisse",
+    "opening": "Caisse d'ouverture",
+    "validationStatus": "Validation",
+    "carryStatus": "Destination de la caisse",
+    "hint": {
+      "opening": "Argent reporté dans la caisse de ce jour.",
+      "openingUnknown": "Aucune caisse reportée sur ce jour.",
+      "netCash": "Ventes + entrées − dépenses, tous modes de paiement.",
+      "expected": "Billets attendus : ouverture + espèces reçues − espèces dépensées.",
+      "carry": "Se décide après la validation."
+    },
+    "latest": "Dernière clôture — {{date}}",
+    "examine": "Examiner",
+    "examineDay": "Examiner la clôture du {{date}}",
+    "historyTitle": "Historique des clôtures",
+    "clearFilters": "Effacer les filtres",
+    "empty": "Aucune clôture de caisse",
+    "emptyFiltered": "Aucune clôture ne correspond aux filtres",
+    "emptyHint": "La première déclaration du superviseur caisse apparaîtra ici.",
+    "sort": {
+      "label": "Tri",
+      "date_desc": "Plus récentes",
+      "date_asc": "Plus anciennes",
+      "discrepancy_asc": "Plus gros manquants",
+      "discrepancy_desc": "Plus gros excédents"
+    },
+    "detail": {
+      "title": "Rapprochement de caisse",
+      "drawer": "Contenu de la caisse",
+      "cashSales": "Ventes en espèces encaissées",
+      "cashEntries": "Entrées en espèces",
+      "cashExpenses": "Dépenses en espèces validées",
+      "apart": "Non compté dans la caisse physique",
+      "history": "Historique et révisions"
+    },
+    "apart": {
+      "awaitingPayment": "Ventes en espèces sans paiement confirmé",
+      "awaitingExpenses": "Dépenses en espèces en attente de validation",
+      "nonCashSales": "Ventes hors espèces",
+      "nonCashEntries": "Entrées hors espèces",
+      "nonCashExpenses": "Dépenses hors espèces"
+    },
+    "splitEstimate": "Une vente enregistre la devise du prix, pas celle des billets reçus : la répartition USD / FC est une estimation. L'écart total reste exact.",
+    "currencyGap": "Le total est équilibré, mais les montants par devise diffèrent : vérifiez les échanges de devises.",
+    "openingUnknown": "Aucune caisse n'a été reportée sur ce jour : l'argent déjà présent apparaît comme un excédent.",
+    "rateValuation": "Effet du taux de change",
+    "revision": "Révision {{number}}",
+    "system": "Système",
+    "approvedBy": "approuvé par {{name}}",
+    "reversed": "Remplacée",
+    "reason": "Motif",
+    "validate": "Valider",
+    "validateTitle": "Valider la clôture",
+    "validateBody": "Vous confirmez la caisse physique déclarée. L'écart reste enregistré tel quel.",
+    "reject": "Rejeter",
+    "rejectTitle": "Rejeter la clôture",
+    "rejectBody": "Le superviseur verra votre motif et devra compter la caisse à nouveau.",
+    "reconcile": "Réviser le rapprochement",
+    "reconcileTitle": "Réviser le rapprochement",
+    "reconcileBody": "La caisse théorique est recalculée avec les opérations actuelles, au taux de la clôture. La caisse déclarée ne change pas et les anciens chiffres restent dans l'historique.",
+    "atSubmission": "À la clôture",
+    "now": "Maintenant",
+    "correct": "Corriger le comptage",
+    "correctTitle": "Corriger la caisse déclarée",
+    "correctBody": "La première déclaration reste dans l'historique et la clôture devra être validée à nouveau.",
+    "adjust": "Ajuster l'ouverture",
+    "adjustTitle": "Ajuster la caisse d'ouverture reportée",
+    "adjustBody": "Les entrées d'origine sont conservées et marquées « Remplacée ». La clôture et son écart ne changent pas.",
+    "adminCorrectionPending": "Le superviseur demande une correction : décidez-la d'abord dans",
+    "carriedInfo": "Reportée en ouverture du {{date}} par {{name}}, le {{at}}",
+    "carriedEmpty": "Caisse vide : aucune entrée n'a été créée.",
+    "done": {
+      "validate": "Clôture validée",
+      "reject": "Clôture rejetée",
+      "reconcile": "Rapprochement révisé",
+      "carry-forward": "Caisse reportée",
+      "adjust-opening": "Caisse d'ouverture ajustée",
+      "correction": "Comptage corrigé",
+      "withdraw": "Caisse marquée comme retirée"
+    },
+    "events": {
+      "draft_created": "Brouillon créé",
+      "submitted": "Soumise",
+      "resubmitted": "Déclarée à nouveau",
+      "validated": "Validée",
+      "rejected": "Rejetée",
+      "corrected": "Comptage corrigé",
+      "review_required": "Opérations modifiées après la clôture",
+      "review_cleared": "Les opérations correspondent à nouveau",
+      "reconciled": "Rapprochement révisé",
+      "carried_forward": "Reportée en caisse d'ouverture",
+      "opening_adjusted": "Caisse d'ouverture ajustée",
+      "withdrawn": "Marquée comme retirée"
+    },
+    "fields": {
+      "physicalCashUSD": "Caisse USD",
+      "physicalCashFC": "Caisse FC",
+      "expectedPhysicalCashUSD": "Caisse théorique",
+      "expectedNativeUSD": "Théorique USD",
+      "expectedNativeFC": "Théorique FC",
+      "theoreticalNetCashUSD": "Trésorerie nette",
+      "discrepancyUSD": "Écart"
+    },
+    "col": {
+      "supervisor": "Superviseur",
+      "expected": "Théorique",
+      "declared": "Déclarée",
+      "discrepancy": "Écart",
+      "carry": "Destination"
+    },
+    "addNote": "Ajouter une note",
+    "sentTitle": "C'est envoyé, merci !",
+    "withdrawnInfo": "Retirée de la caisse, noté par {{name}}, le {{at}}",
+    "settle": {
+      "open": "Décider de cette caisse",
+      "putBack": "Remettre en caisse",
+      "title": "Que devient cette caisse ?",
+      "next": "Entrée du lendemain",
+      "day": "Entrée d'un autre jour",
+      "dayHelp": "Choisissez la date sur le calendrier",
+      "taken": "Marquer comme retirée",
+      "takenHelp": "L'argent a quitté la caisse",
+      "openingDay": "Jour où cet argent sera en caisse",
+      "dayInvalid": "Choisissez un jour après la clôture, dans les 31 jours à venir.",
+      "carryNote": "Cet argent ouvrira la caisse du {{date}}. Ce n'est pas une nouvelle recette : il ne sera pas compté deux fois.",
+      "takenNote": "Aucune entrée et aucune dépense ne sont créées : la caisse suivante commence à zéro.",
+      "note": "Note (à qui, pourquoi)",
+      "confirm": {
+        "carry": "Confirmer l'entrée",
+        "taken": "Confirmer le retrait"
+      }
+    }
+  },
+  "phone": {
+    "label": "Numéro de téléphone",
+    "chooseCountry": "Choisir le pays",
+    "search": "Rechercher un pays ou un indicatif",
+    "searchPlaceholder": "Pays ou indicatif",
+    "frequent": "Fréquents",
+    "all": "Tous les pays",
+    "none": "Aucun pays trouvé",
+    "countryButton": "Pays : {{country}}, +{{dial}}. Changer",
+    "placeholder": "Numéro",
+    "invalid": "Numéro incomplet ou incorrect pour ce pays.",
+    "adminHint": "Ce numéro permet de se connecter, en plus de l'e-mail.",
+    "dialogTitle": "Numéro de téléphone de {{name}}",
+    "saved": "Numéro de {{name}} enregistré",
+    "removed": "Numéro de {{name}} retiré",
+    "remove": "Retirer le numéro",
+    "add": "Ajouter un numéro",
+    "addFor": "Ajouter un numéro de téléphone à {{name}}",
+    "editFor": "Modifier le numéro de téléphone de {{name}}",
+    "missing": "Non renseigné"
   }
 }

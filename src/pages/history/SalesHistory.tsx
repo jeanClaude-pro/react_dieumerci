@@ -1393,8 +1393,8 @@ export default function SalesHistory() {
           {appliedFilters && (
             <p className="mt-3 text-sm text-gray-600">
               <span className="font-medium">{t("sortieHistory.appliedFilters")}</span>{" "}
-              {t("sortieHistory.filterStatus", { value: appliedFilters.status && appliedFilters.status !== "all" && appliedFilters.status !== "none" ? t(`salesHistory.status.${appliedFilters.status}`, { defaultValue: appliedFilters.status }) : t("common.all") })}
-              {" · "}{t("salesHistory.filterType", { value: appliedFilters.type && appliedFilters.type !== "all" && appliedFilters.type !== "none" ? t(`salesHistory.filters.${appliedFilters.type}`, { defaultValue: appliedFilters.type }) : t("common.all") })}
+              {t("sortieHistory.filterStatus", { value: appliedFilters.status && !/^(all|none|default .*)$/.test(appliedFilters.status) ? t(`salesHistory.status.${appliedFilters.status}`, { defaultValue: appliedFilters.status }) : t("common.all") })}
+              {" · "}{t("salesHistory.filterType", { value: appliedFilters.type && !/^(all|none|default .*)$/.test(appliedFilters.type) ? t(`salesHistory.filters.${appliedFilters.type}`, { defaultValue: appliedFilters.type }) : t("common.all") })}
               {appliedFilters.customerPhone !== "none" && <>{" · "}{t("salesHistory.filterPhone", { value: appliedFilters.customerPhone })}</>}
             </p>
           )}

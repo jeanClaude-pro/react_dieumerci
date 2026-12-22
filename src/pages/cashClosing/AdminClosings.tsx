@@ -1,0 +1,141 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Banknote, CircleArrowDown, CornerDownRight, Eye, RefreshCw, Scale, ShieldCheck, Vault, WalletCards } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { useSearchParams } from "react-router-dom";
+import PageHeader from "../../components/ui/PageHeader";
+import Pager from "../../components/inventory/Pager";
+import ResponsiveTable from "../../components/ui/ResponsiveTable";
+import { EmptyState, ErrorState, Skeleton } from "../../components/ui/States";
+import { closingApi, type ClosingRow, type FullClosing } from "../../cashClosing/api";
+import { formatFC, formatUSD } from "../../i18n/format";
+import type { Pagination } from "../../types/inventory";
+import { KpiCard } from "../analytics/ReportParts";
+import ClosingDetail from "./ClosingDetail";
+import { longDay, shortDay, signedFC, signedUSD } from "../../cashClosing/format";
+import { OutcomeBadge, ReviewBadge, StatusBadge } from "./parts";
+
+const NO_FILTER = { from: "", to: "", supervisor: "", status: "", outcome: "", carryForward: "", sort: "date_desc" };
+
+function LatestSummary({ closing, onOpen }: { closing: FullClosing; onOpen: () => void }) {
+  const { t } = useTranslation();
+  const tone = closing.outcome === "shortage" ? "loss" : closing.outcome === "balanced" ? "gain" : "neutral";
+  return (
+    <section aria-labelledby="closing-latest" className={`closing-latest is-${closing.outcome}`}>
+      <div className="section-row">
+        <h2 id="closing-latest" className="section-title">{t("cashClosing.latest", { date: longDay(closing.businessDate) })}</h2>
+        <button type="button" className="btn btn-primary btn-sm" onClick={onOpen}><Eye aria-hidden="true" />{t("cashClosing.examine")}</button>
+      </div>
+      <div className="kpi-grid">
+        <KpiCard icon={<CircleArrowDown />} label={t("cashClosing.opening")} value={formatUSD(closing.breakdown.opening.usd)} hint={t(closing.breakdown.openingKnown ? "cashClosing.hint.opening" : "cashClosing.hint.openingUnknown")} />
+        <KpiCard icon={<WalletCards />} label={t("cashClosing.netCash")} value={formatUSD(closing.theoreticalNetCashUSD)} hint={t("cashClosing.hint.netCash")} />
+        <KpiCard icon={<Scale />} label={t("cashClosing.expected")} value={formatUSD(closing.expectedPhysicalCashUSD)} hint={t("cashClosing.hint.expected")} />
+        <KpiCard tone="accent" icon={<Banknote />} label={t("cashClosing.declared")} value={formatUSD(closing.normalizedPhysicalCashUSD)} hint={`${formatUSD(closing.physicalCashUSD)} + ${formatFC(closing.physicalCashFC)}`} />
+        <KpiCard tone={tone} icon={<Vault />} label={t("cashClosing.discrepancy")} value={signedUSD(closing.discrepancyUSD)} extra={<OutcomeBadge outcome={closing.outcome} />} hint={signedFC(closing.discrepancyFC)} />
+        <KpiCard icon={<ShieldCheck />} label={t("cashClosing.validationStatus")} value={<StatusBadge closing={{ status: closing.status }} />} extra={closing.reviewRequired ? <ReviewBadge /> : undefined} hint={closing.declaredByName} />
+        <KpiCard icon={<CornerDownRight />} label={t("cashClosing.carryStatus")} value={<span className="closing-kpi-text">{t(`cashClosing.carry.${closing.carryForwardStatus}`)}</span>}
+          hint={closing.carryForwardBusinessDate ? longDay(closing.carryForwardBusinessDate) : t("cashClosing.hint.carry")} />
+      </div>
+    </section>
+  );
+}
+
+export default function AdminClosings() {
+  const { t } = useTranslation();
+  const [params, setParams] = useSearchParams();
+  const requested = params.get("closing");
+  const openId = requested && /^[a-f0-9]{24}$/i.test(requested) ? requested : null;
+  const [filters, setFilters] = useState(NO_FILTER);
+  const [page, setPage] = useState(1);
+  const [rows, setRows] = useState<ClosingRow[] | null>(null);
+  const [pagination, setPagination] = useState<Pagination | null>(null);
+  const [latest, setLatest] = useState<FullClosing | null>(null);
+  const [supervisors, setSupervisors] = useState<{ _id: string; name: string }[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [refresh, setRefresh] = useState(0);
+  const sequence = useRef(0);
+
+  const show = (id: string | null) => setParams((current) => { const next = new URLSearchParams(current); if (id) next.set("closing", id); else next.delete("closing"); return next; }, { replace: true });
+
+  useEffect(() => {
+    const current = ++sequence.current;
+    const query = new URLSearchParams({ page: String(page), limit: "15" });
+    for (const [key, value] of Object.entries(filters)) if (value) query.set(key, value);
+    setLoading(true);
+    setError("");
+    closingApi.list(query)
+      .then((result) => { if (current === sequence.current) { setRows(result.data); setPagination(result.pagination); } })
+      .catch((reason: Error) => { if (current === sequence.current) setError(reason.message); })
+      .finally(() => { if (current === sequence.current) setLoading(false); });
+  }, [filters, page, refresh]);
+
+  // The headline cards always show the latest closing, whatever the filters.
+  useEffect(() => {
+    let active = true;
+    closingApi.list(new URLSearchParams({ limit: "1" }))
+      .then((result) => (result.data[0] ? closingApi.detail(result.data[0]._id) : null))
+      .then((result) => { if (active) setLatest(result?.closing ?? null); })
+      .catch(() => undefined);
+    closingApi.supervisors().then((list) => { if (active) setSupervisors(list); }).catch(() => undefined);
+    return () => { active = false; };
+  }, [refresh]);
+
+  const reload = useCallback(() => setRefresh((value) => value + 1), []);
+  const filter = (key: keyof typeof NO_FILTER, value: string) => { setPage(1); setFilters((current) => ({ ...current, [key]: value })); };
+  const filtered = Object.entries(filters).some(([key, value]) => key !== "sort" && value !== "");
+  const select = (key: keyof typeof NO_FILTER, label: string, options: [string, string][], all = true) => (
+    <label className="field">
+      <span className="field-label">{label}</span>
+      <select className="input" value={filters[key]} onChange={(event) => filter(key, event.target.value)}>
+        {all && <option value="">{t("common.all")}</option>}
+        {options.map(([value, text]) => <option key={value} value={value}>{text}</option>)}
+      </select>
+    </label>
+  );
+  const date = (key: "from" | "to") => <label className="field"><span className="field-label">{t(`period.${key}`)}</span><input className="input" type="date" value={filters[key]} onChange={(event) => filter(key, event.target.value)} /></label>;
+
+  return (
+    <div className="page closing-page">
+      <PageHeader eyebrow={t("nav.sections.reports")} icon={<Banknote aria-hidden="true" />} title={t("cashClosing.title")} description={t("cashClosing.subtitleAdmin")}
+        actions={<button type="button" className="btn btn-secondary" onClick={reload} disabled={loading}><RefreshCw className={loading ? "animate-spin" : ""} aria-hidden="true" />{t("common.refresh")}</button>} />
+
+      {latest && <LatestSummary closing={latest} onOpen={() => show(latest._id)} />}
+
+      <section className="card" aria-labelledby="closing-list">
+        <header className="card-header"><h2 id="closing-list" className="section-title">{t("cashClosing.historyTitle")}</h2></header>
+        <div className="closing-filters">
+          {date("from")}{date("to")}
+          {select("supervisor", t("cashClosing.supervisor"), supervisors.map((person) => [person._id, person.name]))}
+          {select("status", t("common.status"), (["submitted", "validated", "rejected"] as const).map((value) => [value, t(`cashClosing.status.${value}`)]))}
+          {select("outcome", t("cashClosing.discrepancy"), (["balanced", "shortage", "surplus"] as const).map((value) => [value, t(`cashClosing.outcome.${value}`)]))}
+          {select("carryForward", t("cashClosing.carryStatus"), (["none", "eligible", "carried_forward", "withdrawn"] as const).map((value) => [value, t(`cashClosing.carry.${value}`)]))}
+          {select("sort", t("cashClosing.sort.label"), (["date_desc", "date_asc", "discrepancy_asc", "discrepancy_desc"] as const).map((value) => [value, t(`cashClosing.sort.${value}`)]), false)}
+          {filtered && <button type="button" className="btn btn-ghost" onClick={() => { setPage(1); setFilters(NO_FILTER); }}>{t("cashClosing.clearFilters")}</button>}
+        </div>
+        {error ? <ErrorState action={<button type="button" className="btn btn-primary" onClick={reload}>{t("common.retry")}</button>}>{error}</ErrorState>
+          : !rows ? <div className="card-body grid gap-3" role="status" aria-label={t("common.loading")}>{[0, 1, 2, 3].map((key) => <Skeleton key={key} className="h-10 w-full" />)}</div>
+          : rows.length === 0 ? <EmptyState title={t(filtered ? "cashClosing.emptyFiltered" : "cashClosing.empty")} icon={<Banknote aria-hidden="true" />}>{filtered ? undefined : t("cashClosing.emptyHint")}</EmptyState>
+          : <div aria-busy={loading} className={loading ? "is-refreshing" : ""}><ResponsiveTable stack="lg" className="report-table">
+            <thead><tr>
+              <th>{t("cashClosing.businessDate")}</th><th>{t("cashClosing.col.supervisor")}</th><th className="is-num">{t("cashClosing.col.expected")}</th><th className="is-num">{t("cashClosing.col.declared")}</th>
+              <th className="is-num">{t("cashClosing.col.discrepancy")}</th><th>{t("cashClosing.validationStatus")}</th><th>{t("cashClosing.col.carry")}</th><th className="is-actions">{t("common.actions")}</th>
+            </tr></thead>
+            <tbody>{rows.map((row) => (
+              <tr key={row._id}>
+                <td className="whitespace-nowrap"><strong>{shortDay(row.businessDate)}</strong></td>
+                <td>{row.declaredByName}</td>
+                <td className="num is-num">{formatUSD(row.expectedPhysicalCashUSD)}</td>
+                <td className="num is-num">{formatUSD(row.normalizedPhysicalCashUSD)}</td>
+                <td className="num is-num"><div className="closing-gap"><strong>{signedUSD(row.discrepancyUSD)}</strong><OutcomeBadge outcome={row.outcome} /></div></td>
+                <td><div className="closing-badges"><StatusBadge closing={{ status: row.status }} />{row.reviewRequired && <ReviewBadge />}</div></td>
+                <td>{t(`cashClosing.carry.${row.carryForwardStatus}`)}</td>
+                <td className="is-actions"><button type="button" className="btn btn-secondary btn-sm" onClick={() => show(row._id)} aria-label={t("cashClosing.examineDay", { date: shortDay(row.businessDate) })}><Eye aria-hidden="true" />{t("cashClosing.examine")}</button></td>
+              </tr>))}</tbody>
+          </ResponsiveTable></div>}
+        {pagination && <Pager pagination={pagination} onPage={setPage} disabled={loading} />}
+      </section>
+
+      {openId && <ClosingDetail key={openId} id={openId} onClose={() => show(null)} onChanged={reload} />}
+    </div>
+  );
+}

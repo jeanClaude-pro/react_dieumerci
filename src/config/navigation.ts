@@ -1,6 +1,6 @@
 import type { ComponentType } from "react";
 import {
-  ArrowLeftRight, BadgeCheck, ChartColumn, CircleArrowDown, CircleArrowUp, ClipboardCheck, FolderDown, FolderUp,
+  ArrowLeftRight, BadgeCheck, Banknote, ChartColumn, CircleArrowDown, CircleArrowUp, ClipboardCheck, FolderDown, FolderUp,
   Landmark, LayoutDashboard, Package, ReceiptText, ScanLine, Shield, ShieldAlert, ShoppingCart, Users,
 } from "lucide-react";
 import type { User } from "../types/auth";
@@ -52,9 +52,13 @@ export const navigationSections: NavigationSection[] = [
     { id: "payment-approval", label: "Validation paiement", shortLabel: "Valider", icon: ScanLine, path: "/payment-approval", roles: ["admin", "cashier_supervisor"], mobilePriority: 5 },
     { id: "payment-verification", label: "Contrôle sortie", shortLabel: "Contrôle", icon: BadgeCheck, path: "/payment-verification", roles: ["admin", "inventory_manager"], mobilePriority: 5 },
   ] },
+  { key: "reports", title: "Rapports", items: [
+    { id: "reports", label: "Rapports & analytique", shortLabel: "Rapports", icon: ChartColumn, path: "/reports", roles: ["admin"] },
+    // The only report open to the cashier supervisor, who writes the counted cash there.
+    { id: "cash-closing", label: "Clôture de caisse", shortLabel: "Clôture", icon: Banknote, path: "/reports/cash-closing", roles: ["admin", "cashier_supervisor"], mobilePriority: 5.5 },
+  ] },
   { key: "steering", title: "Pilotage", items: [
     { id: "dashboard", label: "Tableau de bord", shortLabel: "Tableau", icon: LayoutDashboard, path: "/dashboard", roles: ["admin"] },
-    { id: "reports", label: "Rapports & analytique", shortLabel: "Rapports", icon: ChartColumn, path: "/reports", roles: ["admin"] },
     { id: "remboursements", label: "Remboursements", shortLabel: "Dettes", icon: Landmark, path: "/remboursements", roles: ["admin"] },
     { id: "sale-edit-approvals", label: "Approbation des modifications", shortLabel: "Approbations", icon: ClipboardCheck, path: "/admin/sale-edit-approvals", roles: ["admin"] },
     { id: "audit", label: "Journal d'audit", shortLabel: "Audit", icon: ShieldAlert, path: "/audit", roles: ["admin"] },
@@ -63,7 +67,14 @@ export const navigationSections: NavigationSection[] = [
 ];
 
 // Role-fixed modules: custom page permissions can never open them to another role.
-const fixedRolePaths = new Set(["/admin", "/admin/sale-edit-approvals", "/payment-approval", "/payment-verification", "/dashboard", "/audit"]);
+const fixedRolePaths = new Set(["/admin/sale-edit-approvals", "/payment-approval", "/payment-verification", "/dashboard", "/audit", "/reports/cash-closing"]);
+
+/**
+ * Granted explicitly by an administrator. For anyone else than an
+ * administrator it opens their own account and password only, and it adds to
+ * the role's pages instead of replacing them (same rule on the server).
+ */
+export const OWN_ACCOUNT_PATH = "/admin";
 
 export function canAccessNavigationItem(item: NavigationItem, user: User | null): boolean {
   if (!user) return false;
@@ -72,7 +83,10 @@ export function canAccessNavigationItem(item: NavigationItem, user: User | null)
   if (!item.roles) return true;
   if (!user?.role) return false;
   if (fixedRolePaths.has(item.path)) return item.roles.includes(user.role);
-  if (user.permissions && user.permissions.length > 0) return user.permissions.includes(item.permissionPath || item.path);
+  const granted = user.permissions ?? [];
+  if (item.path === OWN_ACCOUNT_PATH) return user.role === "admin" || granted.includes(OWN_ACCOUNT_PATH);
+  const pages = granted.filter(page => page !== OWN_ACCOUNT_PATH);
+  if (pages.length > 0) return pages.includes(item.permissionPath || item.path);
   return item.roles.includes(user.role);
 }
 

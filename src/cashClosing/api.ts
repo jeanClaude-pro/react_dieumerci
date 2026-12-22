@@ -1,0 +1,136 @@
+import { request } from "../lib/request";
+import type { Pagination } from "../types/inventory";
+import type { CarryForwardStatus, ClosingStatus, Outcome } from "./logic";
+
+/** What the server lets a cashier supervisor see (never the expected cash). */
+export interface OwnClosing {
+  id: string;
+  businessDate: string;
+  status: ClosingStatus;
+  declaredByName: string;
+  physicalCashUSD: number;
+  physicalCashFC: number;
+  normalizedPhysicalCashUSD: number | null;
+  normalizedPhysicalCashFC: number | null;
+  exchangeRate: number | null;
+  observations: string;
+  submittedAt: string | null;
+  validatedAt: string | null;
+  rejectionReason: string;
+  correctionPending: boolean;
+}
+
+export interface TodayState {
+  businessDate: string;
+  rate: { rate: number; effectiveFrom: string | null } | null;
+  closing: OwnClosing | null;
+  canCorrect: boolean;
+  canResubmit: boolean;
+  draft: OwnClosing | null;
+  rejected: OwnClosing[];
+}
+
+export interface ClosingRow {
+  _id: string;
+  businessDate: string;
+  status: ClosingStatus;
+  declaredByName: string;
+  physicalCashUSD: number;
+  physicalCashFC: number;
+  normalizedPhysicalCashUSD: number;
+  normalizedPhysicalCashFC: number;
+  expectedPhysicalCashUSD: number;
+  expectedPhysicalCashFC: number;
+  discrepancyUSD: number;
+  discrepancyFC: number;
+  nativeDiscrepancyUSD: number;
+  nativeDiscrepancyFC: number;
+  currencySplitReliable: boolean;
+  outcome: Outcome;
+  reviewRequired: boolean;
+  revision: number;
+  submittedAt: string;
+  validatedAt: string | null;
+  carryForwardStatus: CarryForwardStatus;
+  carryForwardBusinessDate: string | null;
+  exchangeRateSnapshot: { rate: number; effectiveFrom?: string | null };
+}
+
+export interface CashLine { count: number; usd: number; nativeUSD: number; nativeFC: number }
+
+export interface FullClosing extends ClosingRow {
+  observations: string;
+  theoreticalNetCashUSD: number;
+  theoreticalNetCashFC: number;
+  expectedNativeUSD: number;
+  expectedNativeFC: number;
+  rateValuationUSD: number;
+  validatedByName: string;
+  rejectedByName: string;
+  rejectionReason: string;
+  carriedForwardUSD: number | null;
+  carriedForwardFC: number | null;
+  carriedForwardByName: string;
+  carriedForwardAt: string | null;
+  withdrawnByName?: string;
+  withdrawnAt?: string | null;
+  withdrawalNote?: string;
+  breakdown: {
+    netCash: { sales: number; entries: number; expenses: number; netUSD: number };
+    openingKnown: boolean;
+    opening: CashLine;
+    cashSales: CashLine;
+    cashEntries: CashLine;
+    cashExpenses: CashLine;
+    awaitingPayment: CashLine;
+    awaitingExpenses: CashLine;
+    nonCashSales: CashLine;
+    nonCashEntries: CashLine;
+    nonCashExpenses: CashLine;
+  };
+}
+
+export interface ClosingEvent {
+  _id: string;
+  type: string;
+  at: string;
+  revision: number;
+  actorName: string;
+  approvedByName: string;
+  reason: string;
+  before: Record<string, unknown> | null;
+  after: Record<string, unknown> | null;
+}
+
+export interface OpeningEntry {
+  _id: string;
+  entryId: string;
+  status: "active" | "reversed" | "deleted";
+  enteredAmount: number;
+  enteredCurrency: "USD" | "FC";
+}
+
+export interface ClosingDetail {
+  today: string;
+  closing: FullClosing;
+  live: { theoreticalNetCashUSD: number; expectedNativeUSD: number; expectedNativeFC: number };
+  correctionPending: boolean;
+  /** Next day, and the last day that can be chosen. */
+  carryForward: { destinationDate: string; lastDate: string; entries: OpeningEntry[] };
+  events: ClosingEvent[];
+}
+
+export interface Declaration { physicalCashUSD: number; physicalCashFC: number; observations: string }
+
+const base = "/cash-closings";
+export const closingApi = {
+  today: () => request<TodayState>("GET", `${base}/today`).then((r) => r.data),
+  submit: (body: Declaration, key: string) => request<{ closing: OwnClosing }>("POST", base, body, { "X-Idempotency-Key": key }),
+  resubmit: (id: string, body: Declaration) => request<{ closing: OwnClosing }>("POST", `${base}/${id}/resubmit`, body),
+  correct: (id: string, body: Declaration & { reason: string }) => request<{ pendingApproval?: boolean }>("POST", `${base}/${id}/correction`, body),
+  list: (params: URLSearchParams) => request<{ today: string; data: ClosingRow[]; pagination: Pagination }>("GET", `${base}?${params}`).then((r) => r.data),
+  supervisors: () => request<{ data: { _id: string; name: string }[] }>("GET", `${base}/supervisors`).then((r) => r.data.data),
+  detail: (id: string) => request<ClosingDetail>("GET", `${base}/${id}`).then((r) => r.data),
+  act: (id: string, action: "validate" | "reject" | "reconcile" | "carry-forward" | "withdraw" | "adjust-opening" | "correction", body: object = {}) =>
+    request<{ closing: FullClosing; alreadyDone?: boolean }>("POST", `${base}/${id}/${action}`, body).then((r) => r.data),
+};

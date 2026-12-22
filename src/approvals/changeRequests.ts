@@ -41,7 +41,7 @@ export function isPendingApproval(response: Pick<Response, "status">) {
 
 const FIELD_ORDER = [
   "type", "reason", "recipientName", "recipientPhone", "amount", "paymentMethod", "status",
-  "rate", "notes", "isActive", "username", "email",
+  "rate", "notes", "isActive", "username", "email", "physicalCashUSD", "physicalCashFC", "observations",
 ] as const;
 
 export interface FieldChange {
@@ -81,6 +81,10 @@ export function formatFieldValue(t: TFunction, field: string, value: unknown, si
       const rate = Number(value);
       return Number.isFinite(rate) ? t("approvals.rateValue", { rate: formatNumber(rate, 0) }) : String(value);
     }
+    case "physicalCashUSD":
+      return formatUSD(Number(value));
+    case "physicalCashFC":
+      return `${formatNumber(Number(value), 0)} FC`;
     case "paymentMethod":
       return t(`payment.${String(value)}`, { defaultValue: String(value) });
     case "status":

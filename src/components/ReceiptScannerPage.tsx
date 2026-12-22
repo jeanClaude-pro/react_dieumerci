@@ -481,7 +481,7 @@ export default function ReceiptScannerPage({ mode }: { mode: ScannerMode }) {
   return (
     <div className="page page-narrow" onClick={focusScanner}>
       <div className="space-y-5">
-        <header className="page-header" style={{ marginBottom: 0 }}>
+        <header className="page-header">
           <div>
           <h1 className="page-title">
             {mode === "approve" ? t("scanner.approveTitle") : t("scanner.verifyTitle")}

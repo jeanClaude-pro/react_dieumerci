@@ -37,6 +37,8 @@ export interface ReportSections {
 export interface ReportConfig {
   sections: ReportSections;
   analytics: ReportAnalytics;
+  /** Physical cash of the period; omitted when it could not be loaded. */
+  cashPosition?: { openingCash: number; netMovement: number; closingCash: number } | null;
   adminUsername: string;
   adminSignatureText: string;
   hasSignature: boolean;
@@ -313,6 +315,7 @@ function drawCertificationBox(
 export function generateCompanyReport(config: ReportConfig): void {
   const {
     analytics,
+    cashPosition,
     sections,
     adminUsername,
     adminSignatureText,
@@ -439,7 +442,7 @@ export function generateCompanyReport(config: ReportConfig): void {
 
   if (sections.financial) {
     secNum++;
-    ensure(86);
+    ensure(116);
     Y = sectionTitle(doc, `${secNum}. ${tt("pdf.sections.financial")}`, Y);
     Y = metricGrid(
       doc,
@@ -450,6 +453,11 @@ export function generateCompanyReport(config: ReportConfig): void {
         { label: tt("pdf.fin.expenses"), value: formatCurrency(analytics.totalValidatedExpenses), note: tt("pdf.fin.expensesNote") },
         { label: tt("pdf.fin.netCash"), value: formatCurrency(analytics.netRevenue), note: tt("pdf.fin.netCashNote") },
         { label: tt("pdf.fin.customers"), value: String(analytics.totalCustomers), note: tt("pdf.fin.customersNote") },
+        ...(cashPosition ? [
+          { label: tt("pdf.fin.openingCash"), value: formatCurrency(cashPosition.openingCash), note: tt("pdf.fin.openingCashNote") },
+          { label: tt("pdf.fin.cashMovement"), value: formatCurrency(cashPosition.netMovement), note: tt("pdf.fin.cashMovementNote") },
+          { label: tt("pdf.fin.closingCash"), value: formatCurrency(cashPosition.closingCash), note: tt("pdf.fin.closingCashNote") },
+        ] : []),
       ],
       Y,
       3,

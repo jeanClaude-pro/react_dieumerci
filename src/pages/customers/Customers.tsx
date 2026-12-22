@@ -318,7 +318,7 @@ export default function Customers() {
           <span className="metric-value num">{formatNumber(totalPurchases, 0)}</span>
           <span className="text-xs text-gray-500">{t("customers.kpi.average", { value: formatCurrency(totalPurchases > 0 ? revenue / totalPurchases : 0) })}</span>
         </div>
-        <div className="flex items-end">
+        <div className="flex items-end max-lg:col-span-2">
           <div className="input-group w-full">
             <Search aria-hidden="true" />
             <input aria-label={t("customers.searchLabel")} type="search" placeholder={t("customers.searchPlaceholder")}

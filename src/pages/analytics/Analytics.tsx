@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  ChartColumn, CircleArrowDown, Coins, FileDown, Landmark, Package, Receipt, ShoppingCart,
+  Banknote, ChartColumn, CircleArrowDown, Coins, FileDown, Landmark, Package, Receipt, ShoppingCart,
   RefreshCw, Shield, ShoppingBag, TrendingUp, Users, WalletCards,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -55,6 +55,20 @@ interface AnalyticsData {
     netCash: number;
     averageTicket: number;
   };
+}
+
+/** data of GET /api/analytics/cash-position: the drawer, beside the net cash. */
+interface CashPosition {
+  openingKnown: boolean;
+  openingCash: number;
+  cashSales: number;
+  cashEntries: number;
+  cashExpenses: number;
+  netMovement: number;
+  /** Cash marked as taken out of the shop. */
+  withdrawn: number;
+  countedDifferences: number;
+  closingCash: number;
 }
 
 const authHeaders = () => {
@@ -162,6 +176,19 @@ export default function Analytics() {
       .finally(() => { if (id === requestId.current) setLoading(false); });
   }, [accessVerified, range, refreshKey, t]);
 
+  // Separate request: the report stays available if this one fails.
+  const [cashPosition, setCashPosition] = useState<CashPosition | null>(null);
+  useEffect(() => {
+    if (!accessVerified || !range) return;
+    let current = true;
+    setCashPosition(null);
+    fetch(`${serverUrl}/analytics/cash-position?${new URLSearchParams({ from: range.from, to: range.to })}`, { headers: authHeaders() })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((payload) => { if (current) setCashPosition(payload?.data ?? null); })
+      .catch(() => {});
+    return () => { current = false; };
+  }, [accessVerified, range, refreshKey]);
+
   const handleAccess = async (event: React.FormEvent) => {
     event.preventDefault();
     setAccessError("");
@@ -183,6 +210,7 @@ export default function Analytics() {
     generateCompanyReport({
       sections: options.sections,
       analytics,
+      cashPosition,
       adminUsername: adminName,
       adminSignatureText: options.signatureText,
       hasSignature: options.hasSignature,
@@ -248,7 +276,7 @@ export default function Analytics() {
   return (
     <div className="page reports-page" ref={pageRef}>
       <PageHeader
-        eyebrow={t("nav.sections.steering")}
+        eyebrow={t("nav.sections.reports")}
         icon={<ChartColumn aria-hidden="true" />}
         title={t("reports.title")}
         description={t("reports.subtitle")}
@@ -312,6 +340,27 @@ export default function Analytics() {
           <div className="reports-grid">
             <CashBridge cash={{ revenue: analytics.totalRevenue, entries: analytics.totalEntries, expenses: analytics.totalValidatedExpenses, netCash: analytics.netRevenue }} />
             <div className="reports-side">
+              <section className="card report-panel" aria-labelledby="position-title">
+                <header className="card-header">
+                  <div>
+                    <h2 id="position-title" className="section-title"><Banknote aria-hidden="true" className="inline-icon" />{t("reports.position.title")}</h2>
+                    <p className="section-help">{t("reports.position.help")}</p>
+                  </div>
+                  <a href="/reports/cash-closing" className="btn btn-secondary btn-sm">{t("nav.items.cash-closing.label")}</a>
+                </header>
+                {cashPosition && (
+                  <dl className="debt-list">
+                    <div><dt>{t("cashClosing.opening")}</dt><dd className="num">{formatUSD(cashPosition.openingCash)}{!cashPosition.openingKnown && <small>{t("reports.position.openingUnknown")}</small>}</dd></div>
+                    <div><dt>{t("cashClosing.detail.cashSales")}</dt><dd className="num">{formatUSD(cashPosition.cashSales)}</dd></div>
+                    <div><dt>{t("cashClosing.detail.cashEntries")}</dt><dd className="num">{formatUSD(cashPosition.cashEntries)}</dd></div>
+                    <div><dt>{t("cashClosing.detail.cashExpenses")}</dt><dd className="num">{formatUSD(-cashPosition.cashExpenses || 0)}</dd></div>
+                    <div><dt>{t("reports.position.movement")}</dt><dd className="num">{formatUSD(cashPosition.netMovement)}</dd></div>
+                    {cashPosition.withdrawn > 0 && <div><dt>{t("reports.position.withdrawn")}</dt><dd className="num">− {formatUSD(cashPosition.withdrawn)}</dd></div>}
+                    {cashPosition.countedDifferences !== 0 && <div><dt>{t("reports.position.differences")}</dt><dd className="num">{formatUSD(cashPosition.countedDifferences)}</dd></div>}
+                    <div className="is-total"><dt>{t("reports.position.closing")}</dt><dd className="num">{formatUSD(cashPosition.closingCash)}</dd></div>
+                  </dl>
+                )}
+              </section>
               <RankedList title={t("reports.payments.title")} help={t("reports.payments.help")} rows={paymentRows} empty={t("reports.payments.empty")} icon={<Coins aria-hidden="true" />} />
               {analytics.reimbursement && (
                 <section className="card report-panel" aria-labelledby="debt-title">

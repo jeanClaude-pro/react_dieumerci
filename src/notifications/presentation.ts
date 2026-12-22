@@ -4,7 +4,7 @@ import type { ComponentType } from "react";
 import type { NotificationCategory } from "./logic";
 import type { NotificationItem } from "./types";
 import { roleLabel } from "../i18n/nav";
-import { formatNumber } from "../i18n/format";
+import { formatBusinessDay, formatNumber, formatUSD } from "../i18n/format";
 import { actionLabel } from "../approvals/changeRequests";
 
 export const CATEGORY_ICONS: Record<NotificationCategory, ComponentType<{ className?: string; "aria-hidden"?: boolean | "true" }>> = {
@@ -21,7 +21,7 @@ export const CATEGORY_ICONS: Record<NotificationCategory, ComponentType<{ classN
 const PARAM_NAMES = [
   "saleNumber", "requestedBy", "reviewedBy", "actor", "expenseId", "kind", "entryId", "creditorName",
   "productName", "stage", "reason", "count", "username", "role", "fromRole", "toRole", "previousRate", "newRate",
-  "action", "reference",
+  "action", "reference", "businessDate", "destinationDate", "outcome",
 ];
 
 export function notificationTexts(t: TFunction, item: Pick<NotificationItem, "type" | "params">) {
@@ -39,6 +39,12 @@ export function notificationTexts(t: TFunction, item: Pick<NotificationItem, "ty
   if (params.action) values.action = actionLabel(t, String(params.action));
   for (const name of ["previousRate", "newRate", "count"]) {
     if (typeof params[name] === "number") values[name] = formatNumber(params[name] as number);
+  }
+  for (const name of ["businessDate", "destinationDate"]) if (params[name]) values[name] = formatBusinessDay(String(params[name]));
+  if (params.outcome) {
+    values.outcome = params.outcome === "balanced"
+      ? t("cashClosing.outcome.balanced")
+      : t(`notifications.params.cash_${String(params.outcome)}`, { amount: formatUSD(Number(params.amountUSD)) });
   }
   return {
     title: t(`notifications.events.${item.type}.title`, { defaultValue: t("notifications.title") }),

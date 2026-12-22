@@ -28,6 +28,13 @@ test("phone tab bar shows at most four permitted destinations", () => {
   assert.deepEqual(getMobilePrimaryItems(user("admin")).map((item) => item.id), ["pos", "sales", "products", "payment-approval"]);
 });
 
+test("the cashier supervisor finds the cash closing in the reports, and in the phone tab bar", () => {
+  const cashier = user("cashier_supervisor");
+  assert.deepEqual(getAccessibleSections(cashier).find((section) => section.key === "reports")?.items.map((item) => item.id), ["cash-closing"]);
+  assert.ok(getMobilePrimaryItems(cashier).some((item) => item.id === "cash-closing"));
+  for (const role of ["manager", "inventory_manager", "staff"] as Role[]) assert.ok(!ids(user(role)).includes("cash-closing"));
+});
+
 test("restricted modules stay hidden from roles that cannot open them", () => {
   const cashier = ids(user("cashier_supervisor"));
   assert.ok(!cashier.includes("reports"));

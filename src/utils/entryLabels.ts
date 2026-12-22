@@ -26,10 +26,17 @@ export const ENTRY_CATEGORIES: Record<string, string> = {
   "Autre Catégorie": "otherCategory",
 };
 
+/** Written by the cash closing only: never offered in the entry form. */
+const CARRY_FORWARD_LABEL = "Report de caisse";
+
+export const isCarryForward = (entry: { classification?: string }) => entry.classification === "CASH_CARRY_FORWARD";
+
 export const entrySourceLabel = (t: TFunction, value: string) =>
+  value === CARRY_FORWARD_LABEL ? t("entryValues.carryForward") :
   ENTRY_SOURCES[value] ? t(`entryValues.sources.${ENTRY_SOURCES[value]}`) : value;
 
 export const entryCategoryLabel = (t: TFunction, value: string) =>
+  value === CARRY_FORWARD_LABEL ? t("entryValues.carryForward") :
   ENTRY_CATEGORIES[value] ? t(`entryValues.categories.${ENTRY_CATEGORIES[value]}`) : value;
 
 /** UI payment choices of the cash forms (stored as cash / card / transfer / other). */

@@ -87,7 +87,7 @@ export default function NotificationPermissionCard({ compact = false }: { compac
 
   const Icon = availability === "ios-install-required" ? Smartphone : state === "enabled" ? BellRing : BellOff;
 
-  return <section className="card notif-permission" aria-labelledby="notif-permission-title">
+  return <section className="card card-body notif-permission" aria-labelledby="notif-permission-title">
     <div className="notif-permission-head">
       <span className={`notif-permission-icon ${state === "enabled" ? "is-on" : ""}`} aria-hidden="true"><Icon /></span>
       <div>

@@ -164,7 +164,7 @@ export default function NotificationsPage() {
     <NotificationPermissionCard />
     <NotificationPreferencesCard />
 
-    <section className="card notif-filters" aria-label={t("notifications.filters.label")}>
+    <section className="card card-body notif-filters" aria-label={t("notifications.filters.label")}>
       <div className="notif-status-tabs" role="tablist" aria-label={t("notifications.filters.status")}>
         {(["all", "unread", "read"] as const).map((value) => <button key={value} type="button" role="tab"
           aria-selected={filters.status === value} className={filters.status === value ? "is-active" : ""}

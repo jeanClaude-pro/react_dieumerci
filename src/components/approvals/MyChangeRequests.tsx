@@ -12,7 +12,7 @@ const VISIBLE = 4;
  * For a non-administrator: the modifications they asked for on this page and
  * what the administrator decided. Hidden for administrators and when empty.
  */
-export default function MyChangeRequests({ resourceType }: { resourceType: "expense" | "exchangeRate" | "sale" | "user" }) {
+export default function MyChangeRequests({ resourceType }: { resourceType: "expense" | "exchangeRate" | "sale" | "user" | "cashClosing" }) {
   const { t } = useTranslation();
   const { token, user } = useAuth();
   const [requests, setRequests] = useState<ChangeRequest[]>([]);

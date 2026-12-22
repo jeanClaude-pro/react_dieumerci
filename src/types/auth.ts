@@ -9,6 +9,8 @@ export interface User {
   id: string;
   username: string;
   email: string;
+  /** International form (+243…), when an administrator has added it. */
+  phone?: string | null;
   role: Role;
   isActive?: boolean;
   permissions?: string[];
@@ -23,10 +25,8 @@ export interface AuthState {
   loading: boolean;
 }
 
-export interface LoginPayload {
-  email: string;
-  password: string;
-}
+/** One of the two, never both. */
+export type LoginPayload = { password: string } & ({ email: string } | { phone: string });
 
 export interface RegisterPayload {
   username: string;

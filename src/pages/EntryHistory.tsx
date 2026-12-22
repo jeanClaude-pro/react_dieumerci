@@ -28,10 +28,10 @@ import {
 import jsPDF from "jspdf";
 import { useTranslation } from "react-i18next";
 import PageHeader from "../components/ui/PageHeader";
-import { formatNumber, formatUSD } from "../i18n/format";
+import { formatBusinessDay, formatNumber, formatUSD } from "../i18n/format";
 import { activeLocale } from "../i18n/translate";
 import { serverMessage } from "../i18n/serverMessages";
-import { entryCategoryLabel, entrySourceLabel, uiPaymentLabel } from "../utils/entryLabels";
+import { entryCategoryLabel, entrySourceLabel, isCarryForward, uiPaymentLabel } from "../utils/entryLabels";
 import { pdfSafe } from "../utils/pdfText";
 import type { CountAmount, FieldChange, FieldChanges } from "../types/records";
 import { getVerifiedUserRaw } from "../lib/sessionManager";
@@ -56,6 +56,9 @@ interface Entry {
   amountUSD?: number;
   amountFC?: number;
   exchangeRate?: number;
+  /** "CASH_CARRY_FORWARD": yesterday's cash opening the day, not new money. */
+  classification?: string;
+  carryForward?: { sourceBusinessDate: string; destinationBusinessDate: string; postedAt: string };
   source: string;
   category: string;
   paymentMethod: string;
@@ -110,6 +113,13 @@ interface EntrySummary {
   paymentMethods: Record<string, EntrySummaryGroup>;
   categories: Record<string, EntrySummaryGroup>;
   sources: Record<string, EntrySummaryGroup>;
+  openingCash?: EntrySummaryGroup;
+}
+
+/** /entryhistory?date=2026-12-22 (link from a cash closing) opens that day. */
+function linkedPeriod() {
+  const date = new URLSearchParams(window.location.search).get("date") ?? "";
+  return /^\d{4}-\d{2}-\d{2}$/.test(date) ? { ...initialPeriodSelection("today"), preset: "custom" as const, custom: { from: date, to: date } } : initialPeriodSelection("today");
 }
 
 
@@ -150,7 +160,7 @@ export default function EntryHistory() {
 
   // Timeframe state
   // Same period calendar as the Fiche de stock.
-  const [periodSelection, setPeriodSelection] = useState(() => initialPeriodSelection("today"));
+  const [periodSelection, setPeriodSelection] = useState(linkedPeriod);
   const periodRange = usePeriodRange(periodSelection);
   // Other roles only get the current day; the server enforces it (historyScope.js).
   const { user: sessionUser } = useAuth();
@@ -642,8 +652,8 @@ export default function EntryHistory() {
   };
 
   const statusBadge = (entry: Entry) => (
-    <span className={`badge ${entry.status === "active" ? "badge-success" : "badge-danger"}`}>
-      {entry.status === "active" ? t("common.active") : t("entryHistory.deleted")}
+    <span className={`badge ${entry.status === "active" ? "badge-success" : entry.status === "reversed" ? "" : "badge-danger"}`}>
+      {entry.status === "active" ? t("common.active") : entry.status === "reversed" ? t("cashClosing.reversed") : t("entryHistory.deleted")}
     </span>
   );
   const fieldLabel = (field: string) => t(`entryHistory.fields.${field}`, { defaultValue: field.replace(/([A-Z])/g, " $1").toLowerCase() });
@@ -679,6 +689,11 @@ export default function EntryHistory() {
             <span className="metric-value num">{Object.keys(summary.paymentMethods || {}).length}</span>
           </div>
         </div>
+        {summary.openingCash && summary.openingCash.count > 0 && (
+          <p className="alert alert-info"><span>
+            <strong>{t("cashClosing.opening")} : <span className="num">{formatCurrency(summary.openingCash.amount)}</span></strong> — {t("entryHistory.openingNote")}
+          </span></p>
+        )}
         {summary.paymentMethods && Object.keys(summary.paymentMethods).length > 0 && (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
             {Object.entries(summary.paymentMethods as Record<string, CountAmount>).map(([method, data]) => (
@@ -788,8 +803,10 @@ export default function EntryHistory() {
                 <tr key={entry._id}>
                   <td className="is-text mono whitespace-nowrap"><strong>{entry.entryId}</strong></td>
                   <td className="is-text">
-                    <div className="text-gray-900">{entry.receivedFrom.name}</div>
-                    <div className="text-xs text-gray-500 whitespace-nowrap">{entry.receivedFrom.phone}</div>
+                    {isCarryForward(entry) ? <span className="badge badge-info">{t("entryValues.carryForward")}</span> : <>
+                      <div className="text-gray-900">{entry.receivedFrom.name}</div>
+                      <div className="text-xs text-gray-500 whitespace-nowrap">{entry.receivedFrom.phone}</div>
+                    </>}
                   </td>
                   <td className="is-text">{entrySourceLabel(t, entry.source)}</td>
                   <td className="is-text">{entryCategoryLabel(t, entry.category)}</td>
@@ -809,7 +826,7 @@ export default function EntryHistory() {
                           <Eye aria-hidden="true" /><span className="ui-action-label">{t("common.details")}</span>
                         </button>
                       )}
-                      {!showEditedEntries && (
+                      {!showEditedEntries && !isCarryForward(entry) && (
                         <>
                           <button type="button" aria-label={t("entryHistory.editEntry")} title={t("entryHistory.editEntry")} onClick={() => openEditModal(entry)} disabled={entry.status === "deleted"} className="btn btn-ghost btn-sm">
                             <Edit aria-hidden="true" /><span className="ui-action-label">{t("common.edit")}</span>
@@ -868,14 +885,18 @@ export default function EntryHistory() {
                 )}
               </dl>
 
-              <section className="form-section">
+              {isCarryForward(selectedEntry) && selectedEntry.carryForward && (
+                <p className="alert alert-info"><span>{t("entryHistory.carryForwardDetail", { date: formatBusinessDay(selectedEntry.carryForward.sourceBusinessDate), posted: formatDate(selectedEntry.carryForward.postedAt) })}</span></p>
+              )}
+
+              {!isCarryForward(selectedEntry) && <section className="form-section">
                 <h4 className="section-title flex items-center gap-2"><User className="w-4 h-4" aria-hidden="true" />{t("entry.sectionSender")}</h4>
                 <dl className="grid grid-cols-2 gap-3 text-sm">
                   <div><dt className="text-gray-500">{t("entryHistory.name")}</dt><dd className="font-medium">{selectedEntry.receivedFrom.name}</dd></div>
                   <div><dt className="text-gray-500">{t("entryHistory.phone")}</dt><dd className="font-medium">{selectedEntry.receivedFrom.phone}</dd></div>
                   {selectedEntry.receivedFrom.email && <div className="col-span-2"><dt className="text-gray-500">{t("entryHistory.email")}</dt><dd className="font-medium">{selectedEntry.receivedFrom.email}</dd></div>}
                 </dl>
-              </section>
+              </section>}
 
               <section className="form-section">
                 <h4 className="section-title flex items-center gap-2"><DollarSign className="w-4 h-4" aria-hidden="true" />{t("entry.sectionMoney")}</h4>
@@ -892,9 +913,11 @@ export default function EntryHistory() {
             <PrintStatus state={printState} />
             <footer className="dialog-foot flex-wrap">
               <button type="button" onClick={() => setShowModal(false)} className="btn btn-secondary">{t("common.close")}</button>
+              {!isCarryForward(selectedEntry) && <>
               <button type="button" onClick={() => openEditModal(selectedEntry)} disabled={selectedEntry.status === "deleted"} className="btn btn-secondary"><Edit aria-hidden="true" />{t("entryHistory.editEntry")}</button>
               <button type="button" onClick={() => generateEntryPDF(selectedEntry)} className="btn btn-secondary"><Download aria-hidden="true" />{t("entryHistory.downloadPdf")}</button>
               <button type="button" disabled={printBusy} onClick={() => void printEntryReceipt(selectedEntry)} className="btn btn-primary"><Printer aria-hidden="true" />{t("entryHistory.printReceipt")}</button>
+              </>}
             </footer>
           </div>
         </Dialog>

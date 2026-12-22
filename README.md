@@ -155,3 +155,10 @@ only from the app installed on the home screen (iOS/iPadOS 16.4+). The unread co
 app icon where the Badging API exists (Chrome/Edge desktop, installed iOS/iPadOS web apps); many Android launchers
 show a dot or nothing — the in-app counter is always authoritative. Logout removes the device subscription, the
 badge and the notifications already shown.
+
+## Mon compte and Clôture de caisse
+
+- `/admin`: the administrator's panel, or "Mon compte" (own profile and password) for a user who was granted the page in Administration › Permissions.
+- `/reports/cash-closing`: the cashier supervisor declares the counted cash; administrators reconcile and validate it, then make it the entry of the next day or of a chosen day, or mark it as taken. The supervisor's screen never receives the expected amounts.
+- Sign-in by e-mail or phone number: `src/phone/` holds the calling codes, the searchable country list and the number field.
+- `src/lib/request.ts` sends these operations to the network only, with no cache and no offline queue. A submission keeps its idempotency key until the declaration changes, so sending again after a lost answer is safe.

@@ -56,7 +56,7 @@
       "emailPlaceholder": "e.g. jean@example.com",
       "hidePassword": "Hide the password",
       "password": "Password",
-      "passwordPlaceholder": "10 to 128 characters",
+      "passwordPlaceholder": "8 to 128 characters",
       "rolePreview": "Pages available with the “{{role}}” role:",
       "showPassword": "Show the password",
       "submit": "Create the user",
@@ -76,7 +76,7 @@
       "delete": "Delete failed",
       "loadSettings": "Could not load the settings",
       "loadUsers": "Could not load the users",
-      "passwordLength": "The password must be 10 to 128 characters long",
+      "passwordLength": "The password must be 8 to 128 characters long",
       "passwordMismatch": "The passwords do not match",
       "permissions": "Saving permissions failed",
       "role": "Role update failed",
@@ -133,7 +133,9 @@
       "reset": "Reset to the role",
       "selectUser": "Select a user",
       "subtitle": "Pages and actions allowed per user",
-      "title": "Permission management"
+      "title": "Permission management",
+      "ownAccount": "Access to “My account”",
+      "ownAccountHint": "Opens a restricted Administration module: users see their own profile and change their password. No administrator rights are granted."
     },
     "receipt": {
       "address": "Address",
@@ -223,7 +225,8 @@
       "rate_deactivate": "Deactivate an exchange rate",
       "user_username": "Change username",
       "user_profile": "Edit own profile",
-      "sale_expense_update": "Edit an expense (sales history)"
+      "sale_expense_update": "Edit an expense (sales history)",
+      "closing_correction": "Correct a cash closing"
     },
     "fields": {
       "type": "Type",
@@ -237,7 +240,10 @@
       "notes": "Notes",
       "isActive": "State",
       "username": "Username",
-      "email": "Email"
+      "email": "Email",
+      "physicalCashUSD": "Physical cash USD",
+      "physicalCashFC": "Physical cash FC",
+      "observations": "Observations"
     },
     "types": {
       "sale": "Sale",
@@ -324,7 +330,21 @@
       "notification_read": "Notification read",
       "notification_read_all": "Notifications: all read",
       "notification_unread": "Notification unread",
-      "approval_decision": "Decision on a change request"
+      "approval_decision": "Decision on a change request",
+      "auth_change_password": "Password change",
+      "closing_list": "Cash closings viewed",
+      "closing_view": "Cash closing viewed",
+      "closing_draft": "Closing draft saved",
+      "closing_submit": "Cash closing submitted",
+      "closing_resubmit": "Cash declared again",
+      "closing_correction": "Closing correction",
+      "closing_validate": "Cash closing validated",
+      "closing_reject": "Cash closing rejected",
+      "closing_reconcile": "Cash reconciliation revised",
+      "closing_carry_forward": "Cash carried forward",
+      "closing_adjust_opening": "Opening cash adjusted",
+      "closing_withdraw": "Cash marked as taken",
+      "user_phone_change": "Account phone number changed"
     },
     "anonymous": "Not signed in",
     "categories": {
@@ -459,6 +479,18 @@
       "STOCK_REMOVED": {
         "help": "Pieces were removed from stock by a correction.",
         "label": "Stock removed manually"
+      },
+      "PASSWORD_CHANGE_FAILED": {
+        "label": "Wrong current password",
+        "help": "Someone tried to change this account's password without knowing the current one."
+      },
+      "PASSWORD_CHANGE_BLOCKED": {
+        "label": "Password change blocked",
+        "help": "Too many wrong attempts: password changes are suspended for up to 15 minutes."
+      },
+      "CASH_DISCREPANCY": {
+        "label": "Cash discrepancy",
+        "help": "The counted cash differs from the expected cash."
       }
     },
     "flagsPanel": {
@@ -559,7 +591,8 @@
     "unknown": "Unknown",
     "updatedAt": "Updated at {{time}}",
     "verifying": "Verifying…",
-    "yes": "Yes"
+    "yes": "Yes",
+    "networkError": "No answer from the server: nothing is confirmed. Check the connection and try again."
   },
   "customers": {
     "addFailed": "The customer could not be added.",
@@ -871,7 +904,9 @@
     "updated": "Entry updated.",
     "updating": "Updating…",
     "viewChanges": "See the change details",
-    "viewDetails": "See the details"
+    "viewDetails": "See the details",
+    "openingNote": "money already there the day before: not counted in the total amount.",
+    "carryForwardDetail": "Physical cash of {{date}}, carried forward on {{posted}}. It is not new income; it is corrected from the cash closing."
   },
   "entryValues": {
     "categories": {
@@ -900,7 +935,8 @@
       "miscIncome": "Miscellaneous income",
       "mobileTransfer": "Mobile transfer",
       "otherSource": "Other source"
-    }
+    },
+    "carryForward": "Opening cash balance"
   },
   "expenses": {
     "status": {
@@ -1035,7 +1071,13 @@
     "subtitle": "Enter your credentials to open your workspace.",
     "success": "Signed in successfully!",
     "tagline": "Business management · sales, till, stock and receipt control.",
-    "title": "Sign in"
+    "title": "Sign in",
+    "method": "Way to sign in",
+    "with": {
+      "phone": "Phone",
+      "email": "E-mail"
+    },
+    "invalidPhone": "Wrong phone number or password"
   },
   "nav": {
     "allModules": "All modules",
@@ -1112,6 +1154,10 @@
       "taux": {
         "label": "Exchange rate",
         "short": "Rate"
+      },
+      "cash-closing": {
+        "label": "Cash closing",
+        "short": "Closing"
       }
     },
     "logout": "Sign out",
@@ -1123,7 +1169,8 @@
       "control": "Payment control",
       "history": "History",
       "steering": "Management",
-      "stock": "Stock & customers"
+      "stock": "Stock & customers",
+      "reports": "Reports"
     },
     "skipToContent": "Skip to content",
     "tagline": "Business management"
@@ -1299,7 +1346,9 @@
       "obsolete": "obsolete",
       "payment": "at the cash desk",
       "exit": "at the exit",
-      "unknown": "—"
+      "unknown": "—",
+      "cash_shortage": "Shortage of {{amount}}",
+      "cash_surplus": "Surplus of {{amount}}"
     },
     "push": {
       "title": "Notifications on this device",
@@ -1387,6 +1436,22 @@
         "entry_restored": {
           "title": "Cash-in restored",
           "body": "{{actor}} restored cash-in {{entryId}}."
+        },
+        "closing_submitted": {
+          "title": "Cash closing submitted",
+          "body": "{{businessDate}} · {{outcome}} · declared by {{actor}}."
+        },
+        "closing_review_required": {
+          "title": "Cash closing needs review",
+          "body": "Transactions of {{businessDate}} changed after the closing."
+        },
+        "carried_forward": {
+          "title": "Cash carried forward",
+          "body": "{{actor}} carried the cash of {{businessDate}} forward to {{destinationDate}}."
+        },
+        "withdrawn": {
+          "title": "Cash marked as taken",
+          "body": "{{actor}} marked the cash of {{businessDate}} as taken."
         }
       },
       "debt": {
@@ -1520,7 +1585,13 @@
       "revenue": "Total revenue",
       "revenueNote": "Sales revenue",
       "sales": "Total sales",
-      "salesNote": "Completed transactions"
+      "salesNote": "Completed transactions",
+      "openingCash": "Opening cash",
+      "openingCashNote": "Cash on the first day",
+      "cashMovement": "Cash movement",
+      "cashMovementNote": "Sales + entries − expenses, cash",
+      "closingCash": "Closing cash",
+      "closingCashNote": "Cash at the end of the period"
     },
     "fullReport": "Full business report",
     "generatedBy": "Report generated on {{date}} by {{name}}",
@@ -1819,7 +1890,7 @@
       "expenses": "Validated expenses",
       "expensesHelp": "All validated cash outflows, repayments included",
       "net": "Net cash",
-      "netHelp": "The money left in the till",
+      "netHelp": "Result of the period, all payment methods",
       "revenue": "Sales",
       "revenueHelp": "Money received from customers",
       "sentence": "{{moneyIn}} came into the till and {{expenses}} went out: {{net}} is left.",
@@ -1914,7 +1985,7 @@
       "expenses": "Validated expenses",
       "expensesHint": "All validated cash outflows, repayments included.",
       "netCash": "Net cash",
-      "netCashHint": "(Sales + money in) − validated expenses: the money left in the till.",
+      "netCashHint": "(Sales + entries) − validated expenses: result of the period, all payment methods, without the opening cash.",
       "noComparison": "No comparison",
       "revenue": "Sales revenue",
       "revenueHint": "Total of valid sales (cancelled sales excluded).",
@@ -1956,7 +2027,16 @@
     },
     "staleError": "Refresh failed ({{error}}). The figures shown are the previous ones.",
     "subtitle": "What you sell, what you really earn and where the money goes, for the chosen period.",
-    "title": "Reports & analytics"
+    "title": "Reports & analytics",
+    "position": {
+      "title": "Physical cash of the period",
+      "help": "Banknotes only. The first day's opening is counted once; daily carry-forwards are never added up.",
+      "openingUnknown": "No carry-forward for this day",
+      "movement": "Net movement of the period",
+      "differences": "Differences found when counting",
+      "closing": "Closing cash balance",
+      "withdrawn": "Cash taken"
+    }
   },
   "roles": {
     "admin": "Administrator",
@@ -2288,7 +2368,6 @@
     "laVenteAChangeActualisezPuisReessayez": "The sale has changed; refresh and try again",
     "leJournalDAuditEstEnLectureSeule": "The audit log is read-only.",
     "leModuleReservationAEteSupprime": "The reservation module has been removed",
-    "leMotDePasseDoitComporterEntre10": "The password must be 10 to 128 characters long",
     "leNomDUtilisateurNePeutPasEtre": "The username cannot be empty",
     "leStockDoitEtreModifieAvecSaValeur": "Stock must be changed with its expected value. Refresh and try again.",
     "lesOperationsDeStockExigentMongodbEnReplica": "Stock operations require MongoDB as a replica set to guarantee stock integrity.",
@@ -2393,7 +2472,52 @@
     "identifiantDeDemandeInvalide": "Invalid request ID.",
     "typeDeDemandeInvalide": "Invalid request type.",
     "expenseIsAlreadyValidated": "This cash-out is already validated.",
-    "nothingToChange": "Nothing to change."
+    "nothingToChange": "Nothing to change.",
+    "nouveauMotDePasseRequis": "New password required",
+    "nouveauMotDePasseTropCourt": "The new password must be at least 8 characters long",
+    "nouveauMotDePasseTropLong": "The new password cannot exceed 128 characters",
+    "motDePasseContientIdentifiant": "The new password must not contain your username or e-mail",
+    "motDePasseTropCourant": "This password is too common or too easy to guess",
+    "motsDePasseDifferents": "The two new passwords do not match",
+    "motDePasseActuelIncorrect": "The current password is incorrect",
+    "motDePasseInchange": "The new password must be different from the current one",
+    "motDePasseModifieAilleurs": "The password has just been changed by another request. Sign in again.",
+    "reportNonModifiable": "The opening cash balance is generated by the cash closing and cannot be changed here.",
+    "montantFcInvalide": "The FC amount must be a whole number, zero or more",
+    "montantUsdInvalide": "The USD amount must be zero or more, with two decimals at most",
+    "montantAnormal": "The declared amount is unusually high",
+    "observationsTropLongues": "Observations cannot exceed 1000 characters",
+    "motifObligatoire": "A reason of 3 to 500 characters is required",
+    "aucunTauxActif": "No active exchange rate: record the rate before closing",
+    "identifiantClotureInvalide": "Invalid closing identifier",
+    "clotureIntrouvable": "Cash closing not found",
+    "clotureModifieeAilleurs": "The closing has just been changed; refresh and try again",
+    "correctionEnAttente": "A correction request is pending; decide it first",
+    "caisseDejaCloturee": "This day's cash has already been closed",
+    "seulDeclarantRedeclare": "Only the supervisor who declared the cash can declare it again",
+    "seuleRejeteeRedeclaree": "Only a rejected closing can be declared again",
+    "dejaReporteeAjuster": "The cash has already been carried forward: use the opening cash adjustment",
+    "clotureNonCorrigible": "This closing can no longer be corrected in its current state",
+    "revisionRequise": "Sales, entries or expenses of this day changed after the closing: revise the reconciliation first",
+    "seuleSoumiseValidee": "Only a submitted closing can be validated",
+    "seuleSoumiseRejetee": "Only a submitted closing can be rejected",
+    "rienAReviser": "The expected amounts have not changed since the closing",
+    "validerAvantReport": "The closing must be validated before it is carried forward",
+    "journeeNonTerminee": "The day has not ended: the carry-forward will be available tomorrow",
+    "ouvertureExistante": "The destination day already has an opening cash balance",
+    "destinationCloturee": "The destination day is already closed: confirm the carry-forward and give the reason",
+    "pasEncoreReportee": "The cash has not been carried forward yet",
+    "ouvertureIdentique": "The amounts are the same as the current opening cash",
+    "echecCloture": "The cash closing operation failed",
+    "seulDeclarantCorrige": "Only the supervisor who declared the cash can request a correction",
+    "numeroOuMotDePasseIncorrect": "Wrong phone number or password",
+    "numeroDeTelephoneInvalide": "Invalid phone number",
+    "numeroDejaUtilise": "This phone number is already used by another account",
+    "jourDeDestinationInvalide": "Choose a day after the closing, within the next 31 days",
+    "jourDejaCloture": "This day is already closed: confirm and give the reason",
+    "jourDejaOuvert": "This day already has an opening cash: confirm to add this amount and give the reason",
+    "caisseDejaRetiree": "This cash is already marked as taken",
+    "leMotDePasseDoitComporterEntre8": "The password must be 8 to 128 characters long"
   },
   "sortie": {
     "amount": "Amount",
@@ -2628,5 +2752,271 @@
     "hourRange": "{{day}}, {{from}}–{{to}}",
     "tableCaptionAll": "Sales, money in and expenses by period",
     "peakAt": "Peak: {{value}} · {{when}}"
+  },
+  "account": {
+    "title": "My account",
+    "subtitle": "View your profile and change your password.",
+    "security": "Account security",
+    "username": "Username",
+    "email": "E-mail",
+    "role": "Role",
+    "passwordChanged": "Last password change",
+    "neverChanged": "Never changed",
+    "readOnly": "Role and access are managed by an administrator.",
+    "password": {
+      "title": "Change my password",
+      "current": "Current password",
+      "new": "New password",
+      "confirm": "Confirm new password",
+      "submit": "Save new password",
+      "changed": "Your password has been changed successfully. Please sign in again using your new password.",
+      "failed": "The password could not be changed. Try again.",
+      "network": "No answer from the server. Your password may have been changed: try signing in with the new one before starting again.",
+      "mismatch": "The two passwords do not match.",
+      "strengthLabel": "Strength:",
+      "strength": {
+        "0": "—",
+        "1": "weak",
+        "2": "fair",
+        "3": "good",
+        "4": "excellent"
+      },
+      "ruleLength": "At least 8 characters",
+      "ruleIdentifier": "Without your name, e-mail or number",
+      "ruleDifferent": "Different from the current password",
+      "ruleMatch": "Both entries are identical",
+      "ruleDone": "met",
+      "ruleTodo": "not met yet",
+      "tip": "A phrase of several words is stronger and easier to remember. Common passwords are refused.",
+      "logoutNotice": "All your devices will be signed out, including this one."
+    }
+  },
+  "cashClosing": {
+    "title": "Cash Closing",
+    "subtitleSupervisor": "Write the money you have in the drawer, then send.",
+    "subtitleAdmin": "Check the counted cash, validate it, then decide what becomes of it.",
+    "businessDate": "Business day",
+    "supervisor": "Cashier supervisor",
+    "rate": "Exchange rate",
+    "noRate": "No active exchange rate. Ask a manager to record it before closing.",
+    "observations": "Observations",
+    "totalCounted": "Total in the drawer",
+    "form": {
+      "title": {
+        "declare": "How much is in the drawer?",
+        "resubmit": "Count again",
+        "correct": "Request a correction"
+      },
+      "help": {
+        "declare": "Count the notes and write both amounts.",
+        "resubmit": "Count the banknotes again. The former count stays in the history.",
+        "correct": "The correction applies only once an administrator agrees."
+      },
+      "usd": "Dollars (USD)",
+      "fc": "Francs (FC)",
+      "usdInvalid": "Invalid amount: digits only, two decimals at most.",
+      "fcInvalid": "Invalid amount: whole number, no decimals.",
+      "zeroHint": "Nothing in one currency? Write 0.",
+      "totalDetail": "including converted FC: {{fcInUSD}} · {{totalFC}} in total",
+      "totalEmpty": "Enter both amounts"
+    },
+    "review": "Send",
+    "submit": "Confirm and send",
+    "submittedOk": "Cash sent",
+    "confirm": {
+      "title": "Check before sending",
+      "body": "Physical cash counted for {{date}}:",
+      "zero": "You are declaring an empty drawer.",
+      "hint": "Once submitted, the declaration can no longer be changed freely: a correction needs an administrator's agreement.",
+      "correctionHint": "Nothing changes before the administrator decides."
+    },
+    "submittedBy": "Declared by {{name}} · {{date}}",
+    "awaiting": "Nothing more to do: an administrator will check it.",
+    "correctionPending": "A correction is awaiting an administrator's decision.",
+    "validatedInfo": "Closing validated by an administrator.",
+    "rejectionReason": "Reason for rejection:",
+    "countAgain": "Count again",
+    "redoPast": "A previous closing was rejected and must be declared again.",
+    "askCorrection": "A mistake? Ask for a correction",
+    "sendCorrection": "Send the request",
+    "correctionReason": "Reason for the correction",
+    "correctionSent": "Correction request sent to the administrator",
+    "status": {
+      "draft": "Draft",
+      "submitted": "Awaiting validation",
+      "validated": "Validated",
+      "rejected": "Rejected",
+      "carried": "Carried forward",
+      "withdrawn": "Taken"
+    },
+    "outcome": {
+      "balanced": "Balanced cash",
+      "shortage": "Cash shortage",
+      "surplus": "Cash surplus"
+    },
+    "carry": {
+      "none": "Not available yet",
+      "eligible": "To decide",
+      "carried_forward": "Carried forward",
+      "withdrawn": "Taken"
+    },
+    "reviewRequired": "Needs review",
+    "reviewExplain": "Sales, entries or expenses of this day changed after the closing. The original figures are kept; revise the reconciliation before going on.",
+    "netCash": "Net cash",
+    "expected": "Expected physical cash",
+    "declared": "Declared physical cash",
+    "discrepancy": "Cash discrepancy",
+    "opening": "Opening cash balance",
+    "validationStatus": "Validation",
+    "carryStatus": "Where the cash goes",
+    "hint": {
+      "opening": "Money carried into this day's drawer.",
+      "openingUnknown": "No cash carried into this day.",
+      "netCash": "Sales + entries − expenses, all payment methods.",
+      "expected": "Banknotes expected: opening + cash received − cash spent.",
+      "carry": "Decided after validation."
+    },
+    "latest": "Latest closing — {{date}}",
+    "examine": "Examine",
+    "examineDay": "Examine the closing of {{date}}",
+    "historyTitle": "Closing history",
+    "clearFilters": "Clear filters",
+    "empty": "No cash closing yet",
+    "emptyFiltered": "No closing matches the filters",
+    "emptyHint": "The cashier supervisor's first declaration will appear here.",
+    "sort": {
+      "label": "Sort",
+      "date_desc": "Most recent",
+      "date_asc": "Oldest",
+      "discrepancy_asc": "Largest shortages",
+      "discrepancy_desc": "Largest surpluses"
+    },
+    "detail": {
+      "title": "Cash reconciliation",
+      "drawer": "Drawer contents",
+      "cashSales": "Cash sales received",
+      "cashEntries": "Cash entries",
+      "cashExpenses": "Validated cash expenses",
+      "apart": "Not counted in the physical cash",
+      "history": "History and revisions"
+    },
+    "apart": {
+      "awaitingPayment": "Cash sales without confirmed payment",
+      "awaitingExpenses": "Cash expenses awaiting validation",
+      "nonCashSales": "Non-cash sales",
+      "nonCashEntries": "Non-cash entries",
+      "nonCashExpenses": "Non-cash expenses"
+    },
+    "splitEstimate": "A sale records the currency of the price, not of the banknotes received: the USD / FC split is an estimate. The total discrepancy remains exact.",
+    "currencyGap": "The total is balanced, but the amounts by currency differ: check currency exchanges.",
+    "openingUnknown": "No cash was carried into this day: money already present shows as a surplus.",
+    "rateValuation": "Exchange-rate effect",
+    "revision": "Revision {{number}}",
+    "system": "System",
+    "approvedBy": "approved by {{name}}",
+    "reversed": "Replaced",
+    "reason": "Reason",
+    "validate": "Validate",
+    "validateTitle": "Validate the closing",
+    "validateBody": "You confirm the declared physical cash. The discrepancy stays recorded as it is.",
+    "reject": "Reject",
+    "rejectTitle": "Reject the closing",
+    "rejectBody": "The supervisor will see your reason and must count the cash again.",
+    "reconcile": "Revise the reconciliation",
+    "reconcileTitle": "Revise the reconciliation",
+    "reconcileBody": "The expected cash is recalculated from the current transactions, at the closing's exchange rate. The declared cash does not change and the former figures stay in the history.",
+    "atSubmission": "At closing",
+    "now": "Now",
+    "correct": "Correct the count",
+    "correctTitle": "Correct the declared cash",
+    "correctBody": "The first declaration stays in the history and the closing must be validated again.",
+    "adjust": "Adjust the opening",
+    "adjustTitle": "Adjust the opening cash carried forward",
+    "adjustBody": "The original entries are kept and marked “Replaced”. The closing and its discrepancy do not change.",
+    "adminCorrectionPending": "The supervisor requests a correction: decide it first in",
+    "carriedInfo": "Carried forward to the opening of {{date}} by {{name}}, on {{at}}",
+    "carriedEmpty": "Empty drawer: no entry was created.",
+    "done": {
+      "validate": "Closing validated",
+      "reject": "Closing rejected",
+      "reconcile": "Reconciliation revised",
+      "carry-forward": "Cash carried forward",
+      "adjust-opening": "Opening cash adjusted",
+      "correction": "Count corrected",
+      "withdraw": "Cash marked as taken"
+    },
+    "events": {
+      "draft_created": "Draft created",
+      "submitted": "Submitted",
+      "resubmitted": "Declared again",
+      "validated": "Validated",
+      "rejected": "Rejected",
+      "corrected": "Count corrected",
+      "review_required": "Transactions changed after the closing",
+      "review_cleared": "Transactions match again",
+      "reconciled": "Reconciliation revised",
+      "carried_forward": "Carried into an opening cash",
+      "opening_adjusted": "Opening cash adjusted",
+      "withdrawn": "Marked as taken"
+    },
+    "fields": {
+      "physicalCashUSD": "Cash USD",
+      "physicalCashFC": "Cash FC",
+      "expectedPhysicalCashUSD": "Expected cash",
+      "expectedNativeUSD": "Expected USD",
+      "expectedNativeFC": "Expected FC",
+      "theoreticalNetCashUSD": "Net cash",
+      "discrepancyUSD": "Discrepancy"
+    },
+    "col": {
+      "supervisor": "Supervisor",
+      "expected": "Expected",
+      "declared": "Declared",
+      "discrepancy": "Discrepancy",
+      "carry": "Destination"
+    },
+    "addNote": "Add a note",
+    "sentTitle": "Sent, thank you!",
+    "withdrawnInfo": "Taken out of the drawer, recorded by {{name}} on {{at}}",
+    "settle": {
+      "open": "Decide about this cash",
+      "putBack": "Put back in the drawer",
+      "title": "What becomes of this cash?",
+      "next": "Entry for the next day",
+      "day": "Entry for another day",
+      "dayHelp": "Choose the date on the calendar",
+      "taken": "Mark as taken",
+      "takenHelp": "The money has left the drawer",
+      "openingDay": "Day this money will be in the drawer",
+      "dayInvalid": "Choose a day after the closing, within the next 31 days.",
+      "carryNote": "This money will open the drawer on {{date}}. It is not new income: it is never counted twice.",
+      "takenNote": "No entry and no expense is created: the next drawer starts at zero.",
+      "note": "Note (to whom, why)",
+      "confirm": {
+        "carry": "Confirm the entry",
+        "taken": "Confirm"
+      }
+    }
+  },
+  "phone": {
+    "label": "Phone number",
+    "chooseCountry": "Choose the country",
+    "search": "Search a country or calling code",
+    "searchPlaceholder": "Country or code",
+    "frequent": "Frequent",
+    "all": "All countries",
+    "none": "No country found",
+    "countryButton": "Country: {{country}}, +{{dial}}. Change",
+    "placeholder": "Number",
+    "invalid": "This number is incomplete or wrong for this country.",
+    "adminHint": "This number can be used to sign in, as well as the e-mail.",
+    "dialogTitle": "Phone number of {{name}}",
+    "saved": "Phone number of {{name}} saved",
+    "removed": "Phone number of {{name}} removed",
+    "remove": "Remove number",
+    "add": "Add a number",
+    "addFor": "Add a phone number for {{name}}",
+    "editFor": "Change the phone number of {{name}}",
+    "missing": "Not set"
   }
 }

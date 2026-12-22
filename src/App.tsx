@@ -18,6 +18,7 @@ import { RequireAuth } from "./components/RequireAuth";
 import { AuthProvider } from "./context/AuthProvider";
 import { RequireRole } from "./components/RequireRole";
 import { useAuth } from "./hooks/useAuth";
+import { OWN_ACCOUNT_PATH } from "./config/navigation";
 import { LoadingState } from "./components/ui/States";
 import { useTranslation } from "react-i18next";
 import ConnectivityBanner from "./components/ConnectivityBanner";
@@ -34,6 +35,8 @@ const Rate = lazy(() => import("./pages/Rate"));
 const Entry = lazy(() => import("./pages/Entry"));
 const EntryHistory = lazy(() => import("./pages/EntryHistory"));
 const AdminPanel = lazy(() => import("./pages/admin/AdminPanel"));
+const MyAccount = lazy(() => import("./account/MyAccount"));
+const CashClosing = lazy(() => import("./pages/cashClosing/CashClosing"));
 const SaleEditApprovals = lazy(() => import("./pages/admin/SaleEditApprovals"));
 const ReceiptScannerPage = lazy(() => import("./components/ReceiptScannerPage"));
 const Remboursements = lazy(() => import("./pages/Remboursements"));
@@ -65,6 +68,20 @@ function AppLayout({ children }: { children: React.ReactNode }) {
       {!isLogin && <MobileNavigation />}
     </div>
   );
+}
+
+/** Same address, two modules: the administrator's panel, or one's own account. */
+function AdministrationRoute() {
+  const { user } = useAuth();
+  if (user?.role !== "admin" && user?.permissions?.includes(OWN_ACCOUNT_PATH)) return <MyAccount />;
+  return <RequireRole roles={["admin"]}><AdminPanel /></RequireRole>;
+}
+
+/** The cashier supervisor's only report is the cash closing. */
+function ReportsRoute() {
+  const { user } = useAuth();
+  if (user?.role === "cashier_supervisor") return <Navigate to="/reports/cash-closing" replace />;
+  return <RequireRole roles={["admin"]}><Analytics /></RequireRole>;
 }
 
 function LoginRoute() {
@@ -161,11 +178,13 @@ export default function App() {
                   path="/reports"
                   element={
                     <RequireAuth>
-                      <RequireRole roles={["admin"]}>
-                        <Analytics />
-                      </RequireRole>
+                      <ReportsRoute />
                     </RequireAuth>
                   }
+                />
+                <Route
+                  path="/reports/cash-closing"
+                  element={<RequireAuth><RequireRole roles={["admin", "cashier_supervisor"]}><CashClosing /></RequireRole></RequireAuth>}
                 />
                 <Route
                   path="/customers"
@@ -213,9 +232,7 @@ export default function App() {
                   path="/admin"
                   element={
                     <RequireAuth>
-                      <RequireRole roles={["admin"]}>
-                        <AdminPanel />
-                      </RequireRole>
+                      <AdministrationRoute />
                     </RequireAuth>
                   }
                 />

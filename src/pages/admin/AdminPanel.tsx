@@ -32,8 +32,15 @@ import {
   BookOpen,
   Save,
   Pencil,
+  KeyRound,
+  Phone,
 } from "lucide-react";
 import { tr } from "../../i18n/translate";
+import { AccountPanel } from "../../account/MyAccount";
+import { OWN_ACCOUNT_PATH } from "../../config/navigation";
+import PhoneDialog from "../../phone/PhoneDialog";
+import PhoneField from "../../phone/PhoneField";
+import { DEFAULT_COUNTRY, formatPhone, toE164 } from "../../phone/countries";
 
 const API_BASE = serverUrl;
 
@@ -48,6 +55,7 @@ interface AppUser {
   _id: string;
   username: string;
   email: string;
+  phone?: string | null;
   role: AppRole;
   isActive: boolean;
   permissions: string[];
@@ -228,7 +236,10 @@ function avatarColor(username: string) {
   return AVATAR_COLORS[username.charCodeAt(0) % AVATAR_COLORS.length];
 }
 
-type Tab = "users" | "create" | "permissions" | "receipt" | "roles";
+/** Pages that replace the role's own list; the account page is granted apart. */
+const customPages = (permissions?: string[]) => (permissions ?? []).filter((path) => path !== OWN_ACCOUNT_PATH);
+
+type Tab = "users" | "create" | "permissions" | "receipt" | "roles" | "account";
 
 export default function AdminPanel() {
   const { t } = useTranslation();
@@ -247,7 +258,10 @@ export default function AdminPanel() {
     confirmPassword: "",
     role: "staff" as AppRole,
   });
+  const [createPhone, setCreatePhone] = useState({ iso: DEFAULT_COUNTRY, national: "" });
+  const [createPhoneError, setCreatePhoneError] = useState("");
   const [creating, setCreating] = useState(false);
+  const [phoneUser, setPhoneUser] = useState<AppUser | null>(null);
   const [showPassword, setShowPassword] = useState(false);
 
   // Inline role editing
@@ -262,6 +276,8 @@ export default function AdminPanel() {
   const [selectedUserPerms, setSelectedUserPerms] = useState<string[]>([]);
   const [useCustomPerms, setUseCustomPerms] = useState(false);
   const [selectedUserActions, setSelectedUserActions] = useState<string[]>([]);
+  // Access to "Mon compte": own profile and password, no administrator power.
+  const [ownAccountAccess, setOwnAccountAccess] = useState(false);
   const [savingPerms, setSavingPerms] = useState(false);
 
   // Receipt settings
@@ -448,8 +464,13 @@ export default function AdminPanel() {
       toast.error(t("admin.err.passwordMismatch"));
       return;
     }
-    if (createForm.password.length < 10 || createForm.password.length > 128) {
+    if (createForm.password.length < 8 || createForm.password.length > 128) {
       toast.error(t("admin.err.passwordLength"));
+      return;
+    }
+    const phone = createPhone.national.trim() ? toE164(createPhone) : undefined;
+    if (phone === null) {
+      setCreatePhoneError(t("phone.invalid"));
       return;
     }
     setCreating(true);
@@ -460,6 +481,7 @@ export default function AdminPanel() {
         body: JSON.stringify({
           username: createForm.username.trim(),
           email: createForm.email.trim().toLowerCase(),
+          ...(phone ? { phone } : {}),
           password: createForm.password,
           role: createForm.role,
         }),
@@ -472,6 +494,7 @@ export default function AdminPanel() {
       setUsers((previousUsers) => [createdUser, ...previousUsers]);
       toast.success(t("admin.ok.created", { name: createdUser.username }));
       setCreateForm({ username: "", email: "", password: "", confirmPassword: "", role: "staff" });
+      setCreatePhone((current) => ({ ...current, national: "" }));
       setTab("users");
     } catch (err: any) {
       toast.error(err.message);
@@ -486,11 +509,10 @@ export default function AdminPanel() {
     setSelectedUserId(userId);
     const user = users.find((u) => u._id === userId);
     if (user) {
-      const hasCustom = user.permissions && user.permissions.length > 0;
-      setUseCustomPerms(hasCustom);
-      setSelectedUserPerms(
-        hasCustom ? user.permissions : [...ROLE_DEFAULT_PAGES[user.role]]
-      );
+      const pages = customPages(user.permissions);
+      setUseCustomPerms(pages.length > 0);
+      setSelectedUserPerms(pages.length > 0 ? pages : [...ROLE_DEFAULT_PAGES[user.role]]);
+      setOwnAccountAccess((user.permissions ?? []).includes(OWN_ACCOUNT_PATH));
       setSelectedUserActions(user.actionPermissions || []);
     }
   };
@@ -499,7 +521,10 @@ export default function AdminPanel() {
     if (!selectedUserId) return;
     setSavingPerms(true);
     try {
-      const permsToSave = useCustomPerms ? selectedUserPerms : [];
+      const permsToSave = [
+        ...(useCustomPerms ? customPages(selectedUserPerms) : []),
+        ...(ownAccountAccess ? [OWN_ACCOUNT_PATH] : []),
+      ];
       const [permRes, actionRes] = await Promise.all([
         fetch(`${API_BASE}/users/${selectedUserId}/permissions`, {
           method: "PUT",
@@ -542,6 +567,7 @@ export default function AdminPanel() {
         prev.map((u) => (u._id === user._id ? { ...u, permissions: [] } : u))
       );
       setUseCustomPerms(false);
+      setOwnAccountAccess(false);
       setSelectedUserPerms([...ROLE_DEFAULT_PAGES[user.role]]);
       toast.success(t("admin.ok.permissionsReset"));
     } catch (err: any) {
@@ -585,7 +611,8 @@ export default function AdminPanel() {
   const filteredUsers = users.filter(
     (u) =>
       u.username.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      u.email.toLowerCase().includes(searchTerm.toLowerCase())
+      u.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (/^[\d\s+]{3,}$/.test(searchTerm) && (u.phone ?? "").includes(searchTerm.replace(/\D/g, "").replace(/^0+/, "")))
   );
   const activeCount = users.filter((u) => u.isActive).length;
   const selectedUser = users.find((u) => u._id === selectedUserId);
@@ -596,6 +623,7 @@ export default function AdminPanel() {
     { key: "permissions" as Tab, label: t("admin.tabs.permissions"), icon: Lock },
     { key: "receipt" as Tab, label: t("admin.tabs.receipt"), icon: Store },
     { key: "roles" as Tab, label: t("admin.tabs.roles"), icon: BookOpen },
+    { key: "account" as Tab, label: t("account.title"), icon: KeyRound },
   ] as const;
 
   return (
@@ -640,6 +668,13 @@ export default function AdminPanel() {
             </button>
           ))}
         </div>
+
+        {phoneUser && <PhoneDialog user={phoneUser} onClose={() => setPhoneUser(null)} onSaved={(phone) => {
+          setUsers((current) => current.map((item) => (item._id === phoneUser._id ? { ...item, phone } : item)));
+          setPhoneUser(null);
+        }} />}
+
+        {tab === "account" && <div role="tabpanel" aria-label={t("account.title")}><AccountPanel /></div>}
 
         {/* ══════════════ USERS TAB ══════════════ */}
         {tab === "users" && (
@@ -749,6 +784,10 @@ export default function AdminPanel() {
                                 </div>
                               )}
                               <p className="text-xs text-gray-500 truncate">{user.email}</p>
+                              <button type="button" className={`user-phone ${user.phone ? "" : "is-missing"}`} onClick={() => setPhoneUser(user)}
+                                aria-label={t(user.phone ? "phone.editFor" : "phone.addFor", { name: user.username })}>
+                                <Phone aria-hidden="true" />{user.phone ? <span className="num">{formatPhone(user.phone)}</span> : t("phone.add")}
+                              </button>
                             </div>
                           </div>
                         </td>
@@ -816,15 +855,18 @@ export default function AdminPanel() {
                           <div className="flex flex-col gap-1">
                             <span
                               className={`text-xs px-2.5 py-1 rounded-full border w-fit ${
-                                user.permissions && user.permissions.length > 0
+                                customPages(user.permissions).length > 0
                                   ? "bg-blue-50 text-blue-700 border-blue-200"
                                   : "bg-gray-50 text-gray-500 border-gray-200"
                               }`}
                             >
-                              {user.permissions && user.permissions.length > 0
-                                ? t("admin.pageCount", { count: user.permissions.length })
+                              {customPages(user.permissions).length > 0
+                                ? t("admin.pageCount", { count: customPages(user.permissions).length })
                                 : t("admin.byRole")}
                             </span>
+                            {user.role !== "admin" && user.permissions?.includes(OWN_ACCOUNT_PATH) && (
+                              <span className="text-xs px-2.5 py-1 rounded-full border bg-emerald-50 text-emerald-700 border-emerald-200 w-fit">{t("account.title")}</span>
+                            )}
                             {user.actionPermissions && user.actionPermissions.length > 0 && (
                               <span className="text-xs px-2.5 py-1 rounded-full border bg-amber-50 text-amber-700 border-amber-200 w-fit">
                                 {t("admin.actionCount", { count: user.actionPermissions.length })}
@@ -914,6 +956,9 @@ export default function AdminPanel() {
                   />
                 </div>
 
+                <PhoneField id="create-phone" label={`${t("phone.label")} ${t("common.optional")}`} value={createPhone} error={createPhoneError} hint={t("phone.adminHint")}
+                  onChange={(next) => { setCreatePhone(next); setCreatePhoneError(""); }} />
+
                 <div>
                   <label htmlFor="adminpanel-field-35210" className="block text-sm font-medium text-gray-700 mb-1.5">
                     {t("admin.col.role")} <span className="text-red-500">*</span>
@@ -945,7 +990,7 @@ export default function AdminPanel() {
                       placeholder={t("admin.create.passwordPlaceholder")}
                       className="w-full px-4 py-3 pr-11 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
                       required
-                      minLength={10}
+                      minLength={8}
                       maxLength={128}
                     />
                     <button aria-label={showPassword ? t("admin.create.hidePassword") : t("admin.create.showPassword")} type="button" onClick={() => setShowPassword((s) => !s)}
@@ -966,7 +1011,7 @@ export default function AdminPanel() {
                     placeholder={t("admin.create.confirmPlaceholder")}
                     className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
                     required
-                    minLength={10}
+                    minLength={8}
                     maxLength={128}
                   />
                 </div>
@@ -1139,6 +1184,13 @@ export default function AdminPanel() {
                       })}
                     </div>
                   </div>
+
+                  {selectedUser.role !== "admin" && (
+                    <label className={`check-card mb-6 ${ownAccountAccess ? "is-checked" : ""}`}>
+                      <input type="checkbox" checked={ownAccountAccess} onChange={(event) => setOwnAccountAccess(event.target.checked)} />
+                      <span><strong>{t("admin.perm.ownAccount")}</strong><small>{t("admin.perm.ownAccountHint")}</small></span>
+                    </label>
+                  )}
 
                   {/* ── Section 2: Action permissions ── */}
                   <div className="mb-6">
