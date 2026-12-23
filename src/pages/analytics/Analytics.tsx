@@ -16,6 +16,7 @@ import { formatNumber, formatPercent, formatTimeOfDay, formatUSD } from "../../i
 import { generateCompanyReport, type ReportSections } from "./reportGenerator";
 import ReportBuilderDialog from "./ReportBuilderDialog";
 import { CashBridge, KpiCard, ProductPerformance, RankedList, type ProductRow } from "./ReportParts";
+import { useLiveRefresh } from "../../lib/live";
 import { getVerifiedUserRaw } from "../../lib/sessionManager";
 
 /** data of GET /api/analytics/summary (all amounts in USD). */
@@ -178,10 +179,15 @@ export default function Analytics() {
 
   // Separate request: the report stays available if this one fails.
   const [cashPosition, setCashPosition] = useState<CashPosition | null>(null);
+  const positionFor = useRef("");
+  useLiveRefresh(["sales", "entries", "expenses"], () => setRefreshKey((value) => value + 1));
   useEffect(() => {
     if (!accessVerified || !range) return;
     let current = true;
-    setCashPosition(null);
+    // Another period never shows the previous one's cash; a refresh keeps it.
+    const period = `${range.from}|${range.to}`;
+    if (positionFor.current !== period) setCashPosition(null);
+    positionFor.current = period;
     fetch(`${serverUrl}/analytics/cash-position?${new URLSearchParams({ from: range.from, to: range.to })}`, { headers: authHeaders() })
       .then((response) => (response.ok ? response.json() : null))
       .then((payload) => { if (current) setCashPosition(payload?.data ?? null); })

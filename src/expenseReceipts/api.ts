@@ -30,6 +30,7 @@ export const expenseReceiptApi = {
   /** Allowed once. The same key finishes a print whose answer was lost. */
   print: <T,>(id: string, key: string) =>
     request<{ expense: T; receiptToken: string }>("POST", `/expenses/${id}/receipt`, {}, { "X-Idempotency-Key": key }).then((answer) => answer.data),
-  scan: (token: string) => request<ScanAnswer>("POST", "/expenses/payout/scan", { token }).then((answer) => answer.data),
+  /** The same key until an answer comes: a retry is never a second use. */
+  scan: (token: string, key: string) => request<ScanAnswer>("POST", "/expenses/payout/scan", { token }, { "X-Idempotency-Key": key }).then((answer) => answer.data),
   reopen: <T,>(id: string, reason: string) => request<{ expense: T }>("POST", `/expenses/${id}/receipt/reopen`, { reason }).then((answer) => answer.data),
 };

@@ -10,6 +10,7 @@ import { activeLocale } from "../i18n/translate";
 import { serverMessage } from "../i18n/serverMessages";
 import { entryCategoryLabel, entrySourceLabel, uiPaymentLabel } from "../utils/entryLabels";
 import { serverUrl } from "../utils/constants";
+import { createAttemptKey } from "../lib/attemptKey";
 import { createAmountSnapshot } from "../utils/salePricing";
 import { apiRequest } from "../lib/api";
 import PrintStatus from "../components/printing/PrintStatus";
@@ -92,6 +93,7 @@ export default function Entry() {
   const [loadingRate, setLoadingRate] = useState(true);
   const { state: printState, busy: printBusy, run: runPrintJob } = usePrintJob();
   const submittingRef = useRef(false);
+  const [attempt] = useState(createAttemptKey);
 
   const { user: currentUser } = useAuth();
 
@@ -267,6 +269,7 @@ export default function Entry() {
 
       const res = await apiRequest("entries", {
         method: "POST",
+        headers: { "X-Idempotency-Key": attempt.for(body) },
         body: JSON.stringify(body),
       });
 
@@ -277,6 +280,7 @@ export default function Entry() {
         throw new Error(serverMessage(data?.error || data?.message || data?.text, t("entry.failedStatus", { status: res.status })));
       }
 
+      attempt.done();
       // Get the entry ID from the API response
       const entryId = data.entryId || data._id;
       

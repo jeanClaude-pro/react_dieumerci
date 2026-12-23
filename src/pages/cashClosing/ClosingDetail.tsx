@@ -43,6 +43,22 @@ function Reconciliation({ closing }: { closing: FullClosing }) {
   );
 }
 
+/** Expenses whose money left on another day than their validation: they explain a difference. */
+function Handover({ closing }: { closing: FullClosing }) {
+  const { t } = useTranslation();
+  const both = (value: CashLine) => [value.nativeUSD && formatUSD(value.nativeUSD), value.nativeFC && formatFC(value.nativeFC)].filter(Boolean).join(" + ");
+  return <>
+    {(["toHandOver", "earlierHandedOver"] as const).map((key) => {
+      const value = closing.breakdown[key];
+      return value && value.count > 0 && (
+        <div key={key} className="alert alert-info" role="note"><HandCoins aria-hidden="true" /><span>
+          <strong className="num">{t(`cashClosing.handover.${key}`, { count: value.count, amount: both(value) })}</strong> {t(`cashClosing.handover.${key}Help`)}
+        </span></div>
+      );
+    })}
+  </>;
+}
+
 function History({ events }: { events: ClosingEvent[] }) {
   const { t } = useTranslation();
   const FIELDS = ["physicalCashUSD", "physicalCashFC", "expectedPhysicalCashUSD", "expectedNativeUSD", "expectedNativeFC", "theoreticalNetCashUSD", "discrepancyUSD"];
@@ -182,6 +198,7 @@ export default function ClosingDetail({ id, onClose, onChanged }: { id: string; 
             {hidesCurrencyGap(closing) && <p className="alert alert-warning">{t("cashClosing.currencyGap")}</p>}
 
             <Reconciliation closing={closing} />
+            <Handover closing={closing} />
             {!closing.currencySplitReliable && <p className="field-hint">{t("cashClosing.splitEstimate")}</p>}
 
             <dl className="closing-facts">

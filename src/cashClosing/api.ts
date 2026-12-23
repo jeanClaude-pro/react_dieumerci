@@ -28,6 +28,8 @@ export interface TodayState {
   canResubmit: boolean;
   draft: OwnClosing | null;
   rejected: OwnClosing[];
+  /** Expense receipts printed and not scanned yet. */
+  receiptsToScan?: number;
 }
 
 export interface ClosingRow {
@@ -87,6 +89,10 @@ export interface FullClosing extends ClosingRow {
     nonCashSales: CashLine;
     nonCashEntries: CashLine;
     nonCashExpenses: CashLine;
+    /** Expenses of the day whose money was still in the drawer. Absent on earlier closings. */
+    toHandOver?: CashLine;
+    /** Expenses of an earlier day whose money was given this day. */
+    earlierHandedOver?: CashLine;
   };
 }
 

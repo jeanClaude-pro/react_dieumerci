@@ -11,7 +11,8 @@ const admin = { id: "a1", username: "Admin", email: "admin@example.com", role: "
 
 beforeEach(() => {
   localStorage.setItem("token", "dashboard-test-token");
-  vi.stubGlobal("fetch", fetchMock);
+  // The change counter (src/lib/live.ts) is not a dashboard request.
+  vi.stubGlobal("fetch", (url: string, init?: RequestInit) => (String(url).endsWith("/live") ? Promise.resolve(Response.json({ sales: 0, entries: 0, expenses: 0 })) : fetchMock(url, init)));
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
   fetchMock.mockReset();
 });

@@ -9,6 +9,7 @@ import { AlertTriangle, CheckCircle2, IdCard, Loader2, Lock, Minus, Package, Pac
 import { serverUrl } from "../utils/constants";
 import {
   canAddCartQuantity,
+  canSetPrices,
   createPriceSnapshot,
   getSaleFcTotal,
   type PriceSnapshot,
@@ -133,11 +134,8 @@ export default function NewSale() {
   // Get the current user from your auth context
   const { user: currentUser } = useAuth();
 
-  // Can this user override product prices?
-  const canEditPrice =
-    currentUser?.role === "admin" ||
-    currentUser?.role === "manager" ||
-    (currentUser?.actionPermissions ?? []).includes("edit_receipts");
+  // Every role but staff types prices; the server applies the same rule.
+  const canEditPrice = canSetPrices(currentUser);
 
   const [form, setForm] = useState({
     productId: "",

@@ -33,12 +33,17 @@ import {
   Save,
   Pencil,
   KeyRound,
+  IdCard,
   Phone,
 } from "lucide-react";
 import { tr } from "../../i18n/translate";
 import { AccountPanel } from "../../account/MyAccount";
 import ResetPasswordDialog from "../../account/ResetPasswordDialog";
 import { ADMIN_PATH } from "../../config/navigation";
+import DetailsDialog from "../../userDetails/DetailsDialog";
+import DetailsFields from "../../userDetails/DetailsFields";
+import { emptyDetails, readDetails, type DetailsErrors, type UserDetails } from "../../userDetails/details";
+import { formatBirthDate } from "../../userDetails/format";
 import PhoneDialog from "../../phone/PhoneDialog";
 import PhoneField from "../../phone/PhoneField";
 import { DEFAULT_COUNTRY, formatPhone, toE164 } from "../../phone/countries";
@@ -57,6 +62,7 @@ interface AppUser {
   username: string;
   email: string;
   phone?: string | null;
+  details?: UserDetails | null;
   role: AppRole;
   isActive: boolean;
   permissions: string[];
@@ -262,6 +268,10 @@ export default function AdminPanel() {
   const [createPhone, setCreatePhone] = useState({ iso: DEFAULT_COUNTRY, national: "" });
   const [createPhoneError, setCreatePhoneError] = useState("");
   const [creating, setCreating] = useState(false);
+  const [createDetails, setCreateDetails] = useState(() => emptyDetails());
+  const [createDetailsErrors, setCreateDetailsErrors] = useState<DetailsErrors>({});
+  const [createDetailsOpen, setCreateDetailsOpen] = useState(false);
+  const [detailsUser, setDetailsUser] = useState<AppUser | null>(null);
   const [phoneUser, setPhoneUser] = useState<AppUser | null>(null);
   const [passwordUser, setPasswordUser] = useState<AppUser | null>(null);
   const [showPassword, setShowPassword] = useState(false);
@@ -473,6 +483,13 @@ export default function AdminPanel() {
       setCreatePhoneError(t("phone.invalid"));
       return;
     }
+    const personal = readDetails(createDetails);
+    setCreateDetailsErrors(personal.errors ?? {});
+    if (!personal.details) {
+      setCreateDetailsOpen(true);
+      toast.error(t("userDetails.check"));
+      return;
+    }
     setCreating(true);
     try {
       const res = await fetch(`${API_BASE}/users`, {
@@ -482,6 +499,7 @@ export default function AdminPanel() {
           username: createForm.username.trim(),
           email: createForm.email.trim().toLowerCase(),
           ...(phone ? { phone } : {}),
+          ...(Object.keys(personal.details).length ? { details: personal.details } : {}),
           password: createForm.password,
           role: createForm.role,
         }),
@@ -495,6 +513,8 @@ export default function AdminPanel() {
       toast.success(t("admin.ok.created", { name: createdUser.username }));
       setCreateForm({ username: "", email: "", password: "", confirmPassword: "", role: "staff" });
       setCreatePhone((current) => ({ ...current, national: "" }));
+      setCreateDetails(emptyDetails());
+      setCreateDetailsOpen(false);
       setTab("users");
     } catch (err: any) {
       toast.error(err.message);
@@ -665,6 +685,10 @@ export default function AdminPanel() {
         </div>
 
         {passwordUser && <ResetPasswordDialog user={passwordUser} onClose={() => setPasswordUser(null)} />}
+        {detailsUser && <DetailsDialog user={detailsUser} onClose={() => setDetailsUser(null)} onSaved={(details) => {
+          setUsers((current) => current.map((item) => (item._id === detailsUser._id ? { ...item, details } : item)));
+          setDetailsUser(null);
+        }} />}
         {phoneUser && <PhoneDialog user={phoneUser} onClose={() => setPhoneUser(null)} onSaved={(phone) => {
           setUsers((current) => current.map((item) => (item._id === phoneUser._id ? { ...item, phone } : item)));
           setPhoneUser(null);
@@ -783,6 +807,10 @@ export default function AdminPanel() {
                               <button type="button" className={`user-phone ${user.phone ? "" : "is-missing"}`} onClick={() => setPhoneUser(user)}
                                 aria-label={t(user.phone ? "phone.editFor" : "phone.addFor", { name: user.username })}>
                                 <Phone aria-hidden="true" />{user.phone ? <span className="num">{formatPhone(user.phone)}</span> : t("phone.add")}
+                              </button>
+                              <button type="button" className={`user-phone ${user.details?.birthDate ? "" : "is-missing"}`} onClick={() => setDetailsUser(user)}
+                                aria-label={t(user.details ? "userDetails.editFor" : "userDetails.addFor", { name: user.username })}>
+                                <IdCard aria-hidden="true" />{user.details?.birthDate ? t("userDetails.born", { date: formatBirthDate(user.details.birthDate) }) : t(user.details ? "userDetails.addBirthDate" : "userDetails.add")}
                               </button>
                             </div>
                           </div>
@@ -958,6 +986,11 @@ export default function AdminPanel() {
 
                 <PhoneField id="create-phone" label={`${t("phone.label")} ${t("common.optional")}`} value={createPhone} error={createPhoneError} hint={t("phone.adminHint")}
                   onChange={(next) => { setCreatePhone(next); setCreatePhoneError(""); }} />
+
+                <details className="user-details-more" open={createDetailsOpen} onToggle={(event) => setCreateDetailsOpen(event.currentTarget.open)}>
+                  <summary>{t("userDetails.title")} {t("common.optional")}</summary>
+                  <DetailsFields id="create-details" value={createDetails} errors={createDetailsErrors} disabled={creating} onChange={(next) => { setCreateDetails(next); setCreateDetailsErrors({}); }} />
+                </details>
 
                 <div>
                   <label htmlFor="adminpanel-field-35210" className="block text-sm font-medium text-gray-700 mb-1.5">

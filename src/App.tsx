@@ -36,7 +36,7 @@ const EntryHistory = lazy(() => import("./pages/EntryHistory"));
 const AdminPanel = lazy(() => import("./pages/admin/AdminPanel"));
 const CashClosing = lazy(() => import("./pages/cashClosing/CashClosing"));
 const SaleEditApprovals = lazy(() => import("./pages/admin/SaleEditApprovals"));
-const ReceiptScannerPage = lazy(() => import("./components/ReceiptScannerPage"));
+const ScanControl = lazy(() => import("./scanControl/ScanControl"));
 const Remboursements = lazy(() => import("./pages/Remboursements"));
 const Dashboard = lazy(() => import("./pages/dashboard/Dashboard"));
 const AuditLog = lazy(() => import("./pages/audit/AuditLog"));
@@ -192,7 +192,7 @@ export default function App() {
                   element={
                     <RequireAuth>
                       <RequireRole roles={["cashier_supervisor", "admin"]}>
-                        <ReceiptScannerPage mode="approve" />
+                        <ScanControl key="approve" mode="approve" />
                       </RequireRole>
                     </RequireAuth>
                   }
@@ -202,7 +202,7 @@ export default function App() {
                   element={
                     <RequireAuth>
                       <RequireRole roles={["inventory_manager", "admin"]}>
-                        <ReceiptScannerPage mode="verify" />
+                        <ScanControl key="verify" mode="verify" />
                       </RequireRole>
                     </RequireAuth>
                   }

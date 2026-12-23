@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import PageHeader from "../components/ui/PageHeader";
 import ExchangeRateChip from "../components/ui/ExchangeRateChip";
 import { useAuth } from "../hooks/useAuth";
@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { formatFC, formatNumber, formatUSD } from "../i18n/format";
 import { serverMessage } from "../i18n/serverMessages";
 import { serverUrl } from "../utils/constants";
+import { createAttemptKey } from "../lib/attemptKey";
 import { createAmountSnapshot } from "../utils/salePricing";
 
 interface SortieForm {
@@ -41,6 +42,8 @@ export default function Sortie() {
   const { t } = useTranslation();
   const [creditors, setCreditors] = useState<Array<{_id:string; name:string; type:string; phone?:string}>>([]);
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
+  const [attempt] = useState(createAttemptKey);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [exchangeRate, setExchangeRate] = useState<ExchangeRate | null>(null);
@@ -148,8 +151,9 @@ export default function Sortie() {
 
   async function handleSortie(e: React.FormEvent) {
     e.preventDefault();
-    if (!isFormValid) return;
+    if (!isFormValid || submittingRef.current) return;
 
+    submittingRef.current = true;
     setSubmitting(true);
     setMessage(null);
     setError(null);
@@ -178,6 +182,7 @@ export default function Sortie() {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          "X-Idempotency-Key": attempt.for(body),
           ...authHeader(),
         },
         body: JSON.stringify(body),
@@ -188,6 +193,7 @@ export default function Sortie() {
         throw new Error(serverMessage(data?.error || data?.text, t("sortie.failedStatus", { status: res.status })));
       }
 
+      attempt.done();
       // Reset form on success
       setForm({
         expenseType: "normal",
@@ -206,6 +212,7 @@ export default function Sortie() {
     } catch (e: unknown) {
       setError(e instanceof Error && e.message ? e.message : t("sortie.failed"));
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   }

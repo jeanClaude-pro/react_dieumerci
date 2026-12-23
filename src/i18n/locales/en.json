@@ -358,7 +358,8 @@
       "user_password_reset": "Account password changed",
       "expense_receipt_print": "Expense receipt printed",
       "expense_payout_confirm": "Expense money given",
-      "expense_receipt_reopen": "Another chance for an expense receipt"
+      "expense_receipt_reopen": "Another chance for an expense receipt",
+      "user_details_change": "Personal details of an account"
     },
     "anonymous": "Not signed in",
     "categories": {
@@ -2241,8 +2242,37 @@
     "usbInput": "USB QR reader input",
     "verifiedAt": "Exit check",
     "verifiedBy": "Exit checked by",
-    "verifySubtitle": "Read-only check — no payment is approved here.",
-    "verifyTitle": "Payment check"
+    "verifySubtitle": "Scan the receipt before letting the goods out. A paid receipt goes out only once.",
+    "verifyTitle": "Exit control",
+    "alreadyOut": "DO NOT LET IT OUT AGAIN",
+    "alreadyPaid": "Do not collect the money twice.",
+    "customer": "Customer",
+    "goods": "Items to check",
+    "expenseReceipt": "EXPENSE RECEIPT",
+    "expenseReceiptHelp": "Scan this receipt in “Expense history”.",
+    "board": {
+      "payment": {
+        "waiting": "To pay",
+        "done": "Paid today",
+        "waitingEmpty": "No sale is waiting for payment.",
+        "doneEmpty": "No payment approved today."
+      },
+      "exit": {
+        "waiting": "Paid, to check",
+        "done": "Out today",
+        "waitingEmpty": "No paid receipt is waiting for the exit check.",
+        "doneEmpty": "No exit checked today."
+      },
+      "pieces_one": "{{count}} piece",
+      "pieces_other": "{{count}} pieces",
+      "soldAt": "Sold at {{time}}",
+      "paid": "Paid: {{by}}",
+      "out": "Out: {{by}}",
+      "isOut": "Out",
+      "notOut": "Not out yet",
+      "more_one": "and {{count}} more",
+      "more_other": "and {{count}} more"
+    }
   },
   "server": {
     "accesLimiteAuxDonneesDuJour": "Access is limited to today's data.",
@@ -2553,7 +2583,13 @@
     "recuModifieAilleurs": "This receipt was just changed; refresh and try again",
     "echecOperationRecu": "The receipt operation failed",
     "seulAdminValideDepense": "Only an administrator can validate an expense",
-    "seulAdminRejetteDepense": "Only an administrator can reject an expense"
+    "seulAdminRejetteDepense": "Only an administrator can reject an expense",
+    "priceLocked": "Your role cannot change prices: the sale must use the catalogue price.",
+    "detailsInvalid": "Invalid personal details",
+    "detailsTooLong": "One of the texts is too long",
+    "birthDateInvalid": "Invalid date of birth",
+    "hiredOnInvalid": "Invalid start date",
+    "emergencyPhoneInvalid": "Invalid emergency contact number"
   },
   "sortie": {
     "amount": "Amount",
@@ -3032,7 +3068,19 @@
         "carry": "Confirm the entry",
         "taken": "Confirm"
       }
-    }
+    },
+    "handover": {
+      "toHandOver_one": "{{count}} validated expense not yet paid out: {{amount}}.",
+      "toHandOver_other": "{{count}} validated expenses not yet paid out: {{amount}}.",
+      "toHandOverHelp": "This money was still in the drawer: it shows as a surplus.",
+      "earlierHandedOver_one": "{{count}} expense of an earlier day paid out this day: {{amount}}.",
+      "earlierHandedOver_other": "{{count}} expenses of earlier days paid out this day: {{amount}}.",
+      "earlierHandedOverHelp": "This money left the drawer: it shows as a shortage."
+    },
+    "receiptsToScan_one": "{{count}} printed expense receipt is not scanned yet.",
+    "receiptsToScan_other": "{{count}} printed expense receipts are not scanned yet.",
+    "receiptsToScanHelp": "If the money was already given, scan before counting.",
+    "receiptsToScanLink": "Scan the receipts"
   },
   "phone": {
     "label": "Phone number",
@@ -3091,5 +3139,28 @@
       "once": "Valid only once",
       "qrAlt": "Expense QR code"
     }
+  },
+  "userDetails": {
+    "title": "Personal details",
+    "dialogTitle": "Personal details of {{name}}",
+    "privacy": "Seen by administrators only. Everything is optional.",
+    "fullName": "Full name",
+    "birthDate": "Date of birth",
+    "birthDateInvalid": "Incorrect date of birth.",
+    "age_one": "{{count}} year old",
+    "age_other": "{{count}} years old",
+    "hiredOn": "Start date",
+    "hiredOnInvalid": "This date must come after the date of birth.",
+    "address": "Address",
+    "emergencyName": "Emergency contact",
+    "emergencyPhone": "Emergency contact's phone",
+    "notes": "Notes",
+    "saved": "Details of {{name}} saved",
+    "check": "Check the personal details",
+    "add": "Add personal details",
+    "addBirthDate": "Add the date of birth",
+    "born": "Born: {{date}}",
+    "addFor": "Add the personal details of {{name}}",
+    "editFor": "Change the personal details of {{name}}"
   }
 }

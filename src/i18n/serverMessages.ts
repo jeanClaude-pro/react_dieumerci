@@ -6,6 +6,12 @@ import i18n from "./index";
  * Generated from jean-server routes (see /server.* keys).
  */
 const EXACT: Record<string, string> = {
+  "Votre rôle ne permet pas de modifier les prix : la vente doit se faire au prix du catalogue.": "priceLocked",
+  "Informations personnelles invalides": "detailsInvalid",
+  "Un des textes est trop long": "detailsTooLong",
+  "Date de naissance invalide": "birthDateInvalid",
+  "Date d'engagement invalide": "hiredOnInvalid",
+  "Numéro de la personne à prévenir invalide": "emergencyPhoneInvalid",
   "PAIEMENT APPROUVÉ": "scanApproved",
   "PAIEMENT APPROUVÉ — SORTIE AUTORISÉE": "scanApprovedExit",
   "PAIEMENT NON ENCORE APPROUVÉ — SORTIE NON AUTORISÉE": "scanPendingExit",

@@ -50,7 +50,12 @@ export function createScanDeduper(windowMs = 2500) {
   return {
     shouldSkip(token: string): boolean {
       const now = Date.now();
-      if (last && last.token === token && now - last.at < windowMs) return true;
+      if (last && last.token === token && now - last.at < windowMs) {
+        // Still the same paper in front of the camera (or the trigger held):
+        // the window follows it, so it can never turn a success into "already used".
+        last.at = now;
+        return true;
+      }
       last = { token, at: now };
       return false;
     },

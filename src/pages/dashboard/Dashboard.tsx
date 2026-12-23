@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useLiveRefresh } from "../../lib/live";
 import {
   AlertTriangle, ArrowDownToLine, ArrowUpFromLine, Boxes, CalendarRange, ChevronRight,
   History, Info, LayoutDashboard, PackageCheck, PackageX, RefreshCw, TrendingDown, WifiOff,
@@ -119,6 +120,7 @@ export default function Dashboard() {
   }, [periodKey, refreshKey]);
 
   const refresh = useCallback(() => setRefreshKey((value) => value + 1), []);
+  useLiveRefresh(["sales", "entries", "expenses"], refresh);
 
   const flows = data?.stock.flows ?? null;
   const coverage = data?.coverage;

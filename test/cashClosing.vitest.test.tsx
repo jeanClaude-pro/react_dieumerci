@@ -282,3 +282,34 @@ test("the notification says the outcome and amount inside the application", () =
   expect(text("shortage", 150).body).toContain("Manquant de $150.00");
   expect(text("balanced", 0).body).toContain("Caisse équilibrée");
 });
+
+test("the closing explains money given on another day; earlier closings show nothing", async () => {
+  const base = full();
+  let current = detail(full({ breakdown: { ...base.breakdown, toHandOver: { count: 2, usd: 40, nativeUSD: 30, nativeFC: 28000 }, earlierHandedOver: { count: 1, usd: 15, nativeUSD: 15, nativeFC: 0 } } }));
+  handler = adminApi(() => current);
+  open("admin", `/reports/cash-closing?closing=${ID}`);
+  const buttons = await screen.findAllByRole("button", { name: /Examiner/ });
+  fireEvent.click(buttons[0]);
+  const dialog = await screen.findByRole("dialog");
+  expect(await within(dialog).findByText(/2 dépenses validées non remises : \$30\.00 \+ 28.000 FC/)).toBeInTheDocument();
+  expect(within(dialog).getByText(/1 dépense d'un jour précédent remise ce jour : \$15\.00/)).toBeInTheDocument();
+  cleanup();
+  current = detail(base);
+  open("admin");
+  fireEvent.click((await screen.findAllByRole("button", { name: /Examiner/ }))[0]);
+  await within(await screen.findByRole("dialog")).findByText("Contenu de la caisse", { selector: "th" });
+  expect(document.body).not.toHaveTextContent(/non remise/);
+});
+
+test("the supervisor is reminded of receipts not scanned before counting", async () => {
+  let state: object = today({ receiptsToScan: 3 });
+  handler = (_method, path) => (path === "/cash-closings/today" ? state : { data: [] });
+  open("cashier_supervisor");
+  expect(await screen.findByText("3 reçus de dépense imprimés ne sont pas encore scannés.")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Scanner les reçus" })).toHaveAttribute("href", "/sortiehistory");
+  cleanup();
+  state = today({ receiptsToScan: 0 });
+  open("cashier_supervisor");
+  await screen.findByLabelText(/Dollars/);
+  expect(document.body).not.toHaveTextContent(/pas encore scanné/);
+});

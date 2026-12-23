@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { BrowserQRCodeReader, type IScannerControls } from "@zxing/browser";
-import { Camera, CameraOff, ScanLine } from "lucide-react";
+import { Camera, CameraOff, CircleCheckBig, OctagonX, ScanLine, TriangleAlert } from "lucide-react";
 import { serverUrl } from "../utils/constants";
 import { useAuth } from "../hooks/useAuth";
 import { AUTH_TOKEN_KEY, SESSION_INVALIDATED_EVENT } from "../lib/sessionManager";
@@ -34,20 +34,32 @@ interface ScanResult {
   exitVerified?: boolean;
   verifiedBy?: string | null;
   verifiedAt?: string | null;
+  customer?: string;
+  items?: { name: string; quantity: number }[];
 }
 
-const RESULT_DISPLAY_MS = 6000;
+// Long enough to compare the goods with the list; a new scan replaces it at once.
+const RESULT_DISPLAY_MS = 20_000;
+// Shorter than any prefix: somebody typing, not a receipt.
+const SHORTEST_SCAN = 5;
+const EXPENSE_CODE = /^DEP:/;
 const REFOCUS_DELAY_MS = 50;
 const BLUR_RECOVERY_DELAY_MS = 120;
 const BUFFER_INACTIVITY_MS = 400;
 const CAMERA_DECODE_LOCK_MS = 750;
 
-export default function ReceiptScannerPage({ mode }: { mode: ScannerMode }) {
+/**
+ * `onScanned` runs after every answer of the server; `children` are shown
+ * below the scanner (the receipts waiting and handled, see ScanControl).
+ */
+export default function ReceiptScannerPage({ mode, onScanned, children }: { mode: ScannerMode; onScanned?: (receiptNumber?: string) => void; children?: React.ReactNode }) {
   const { user } = useAuth();
   const { t } = useTranslation();
   // Latest translator for the long-lived callbacks below (their dependency lists stay unchanged).
   const tRef = useRef(t);
   tRef.current = t;
+  const onScannedRef = useRef(onScanned);
+  onScannedRef.current = onScanned;
   const isAdmin = canUseCamera(user?.role);
 
   const [result, setResult] = useState<ScanResult | null>(null);
@@ -71,7 +83,10 @@ export default function ReceiptScannerPage({ mode }: { mode: ScannerMode }) {
   const processingRef = useRef(false);
   const queueRef = useRef(createBoundedQueue<string>());
   const deduperRef = useRef(createScanDeduper(2500));
-  const captureBufferRef = useRef(createScannerCaptureBuffer());
+  const captureBufferRef = useRef(createScannerCaptureBuffer(["EDM1:", "DEP:"]));
+  // Key of a scan still without an answer, kept for the same receipt scanned again.
+  const unansweredRef = useRef<{ token: string; key: string } | null>(null);
+  const resultBoxRef = useRef<HTMLElement>(null);
   const sessionInvalidRef = useRef(false);
 
   const bufferResetTimerRef = useRef<number | null>(null);
@@ -110,6 +125,10 @@ export default function ReceiptScannerPage({ mode }: { mode: ScannerMode }) {
   // ---- Network / queue processing --------------------------------------
 
   const processOneToken = useCallback(async (token: string, myGeneration: number) => {
+    if (EXPENSE_CODE.test(token)) {
+      if (generationRef.current === myGeneration) setResult({ code: "INVALID", message: tRef.current("scanner.expenseReceipt"), detail: tRef.current("scanner.expenseReceiptHelp") });
+      return;
+    }
     if (!isValidReceiptToken(token)) {
       devLog("qr format check failed");
       if (generationRef.current === myGeneration) setResult({ code: "INVALID", message: tRef.current("scanner.invalid") });
@@ -137,7 +156,9 @@ export default function ReceiptScannerPage({ mode }: { mode: ScannerMode }) {
     setResult(null);
     devLog("api request started", `mode=${mode}`);
 
+    if (unansweredRef.current?.token !== token) unansweredRef.current = { token, key: crypto.randomUUID() };
     const outcome = await performReceiptScan({
+      scanKey: unansweredRef.current.key,
       serverUrl,
       mode,
       token,
@@ -191,9 +212,15 @@ export default function ReceiptScannerPage({ mode }: { mode: ScannerMode }) {
           exitVerified: data.exitVerified,
           verifiedBy: data.verifiedBy,
           verifiedAt: data.verifiedAt,
+          customer: data.customer,
+          items: Array.isArray(data.items) ? data.items : undefined,
         };
+        // A server error is no answer: the same receipt keeps its key.
+        if (outcome.status < 500) unansweredRef.current = null;
+        else deduperRef.current.release(token);
         devLog("business response", scanResult.code);
         setResult(scanResult);
+        onScannedRef.current?.(scanResult.receiptNumber);
       }
     }
   }, [devLog, mode]);
@@ -349,7 +376,7 @@ export default function ReceiptScannerPage({ mode }: { mode: ScannerMode }) {
         if (captureBufferRef.current.isEmpty()) return;
         const raw = captureBufferRef.current.handleSubmit();
         clearBufferResetTimer();
-        if (!raw) return;
+        if (!raw || raw.length < SHORTEST_SCAN) return;
         event.preventDefault();
         devLog("scanner event received", `key=${event.key}`);
         enqueueToken(raw);
@@ -465,11 +492,16 @@ export default function ReceiptScannerPage({ mode }: { mode: ScannerMode }) {
     };
   }, [focusScanner, result]);
 
-  const resultColor = ["APPROVED", "ALREADY_APPROVED", "ALREADY_VERIFIED"].includes(result?.code || "")
-    ? "border-emerald-500 bg-emerald-50 text-emerald-950"
-    : result?.code === "PENDING"
-      ? "border-amber-500 bg-amber-50 text-amber-950"
-      : "border-red-500 bg-red-50 text-red-950";
+  // On a phone the answer could open outside the visible part of the page.
+  useEffect(() => { if (result) resultBoxRef.current?.scrollIntoView?.({ block: "nearest", behavior: "smooth" }); }, [result]);
+
+  // Green only when this very scan was accepted. A receipt already used is
+  // never green: the same paper must not pay, or let goods out, twice.
+  const tone = result?.code === "APPROVED" ? "ok" : ["PENDING", "ALREADY_APPROVED"].includes(result?.code || "") ? "warn" : "stop";
+  const ResultIcon = tone === "ok" ? CircleCheckBig : tone === "warn" ? TriangleAlert : OctagonX;
+  const instruction = !result ? "" : mode === "verify"
+    ? ({ APPROVED: "scanner.exitAllowed", PENDING: "scanner.exitDenied", ALREADY_VERIFIED: "scanner.alreadyOut" } as Record<string, string>)[result.code]
+    : ({ ALREADY_APPROVED: "scanner.alreadyPaid" } as Record<string, string>)[result.code];
 
   const statusLabel = sessionExpired
     ? t("scanner.sessionExpired")
@@ -512,6 +544,30 @@ export default function ReceiptScannerPage({ mode }: { mode: ScannerMode }) {
           />
         </section>
 
+        {result && (
+          <section ref={resultBoxRef} className={`scan-result is-${tone}`} aria-live="assertive">
+            <ResultIcon className="scan-result-icon" aria-hidden="true" />
+            <div>
+              <h2>{result.message}</h2>
+              {instruction && <p className="scan-result-order">{t(instruction)}</p>}
+              {result.detail && <p>{result.detail}</p>}
+              <dl>
+                {result.receiptNumber && <div><dt>{t("scanner.receipt")}</dt><dd className="mono">{result.receiptNumber}</dd></div>}
+                {typeof result.amount === "number" && <div><dt>{t("sortie.amount")}</dt><dd className="num">{formatUSD(result.amount)}</dd></div>}
+                {result.customer && <div><dt>{t("scanner.customer")}</dt><dd>{result.customer}</dd></div>}
+                {result.approvedBy && <div><dt>{t("scanner.confirmedBy")}</dt><dd>{result.approvedBy}{result.approvedAt && ` · ${formatDateTime(result.approvedAt)}`}</dd></div>}
+                {result.verifiedBy && <div><dt>{t("scanner.verifiedBy")}</dt><dd>{result.verifiedBy}{result.verifiedAt && ` · ${formatDateTime(result.verifiedAt)}`}</dd></div>}
+              </dl>
+              {mode === "verify" && Boolean(result.items?.length) && (
+                <div className="scan-result-items">
+                  <h3>{t("scanner.goods")}</h3>
+                  <ul>{result.items!.map((item, index) => <li key={index}><strong className="num">{item.quantity} ×</strong> {item.name}</li>)}</ul>
+                </div>
+              )}
+            </div>
+          </section>
+        )}
+
         {isAdmin && (
           <section className="card p-5 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -539,26 +595,7 @@ export default function ReceiptScannerPage({ mode }: { mode: ScannerMode }) {
           </section>
         )}
 
-        {result && (
-          <section className={`rounded-xl border-2 p-5 sm:p-6 ${resultColor}`} aria-live="assertive">
-            <h2 className="text-xl font-bold tracking-wide">{result.message}</h2>
-            {mode === "verify" && result.code === "APPROVED" && (
-              <p className="mt-2 text-lg font-black">{t("scanner.exitAllowed")}</p>
-            )}
-            {mode === "verify" && result.code === "PENDING" && (
-              <p className="mt-2 text-lg font-black">{t("scanner.exitDenied")}</p>
-            )}
-            {result.detail && <p className="mt-2 font-medium">{result.detail}</p>}
-            <dl className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
-              {result.receiptNumber && <><dt>{t("scanner.receipt")}</dt><dd className="font-bold">{result.receiptNumber}</dd></>}
-              {typeof result.amount === "number" && <><dt>{t("sortie.amount")}</dt><dd className="font-bold">{formatUSD(result.amount)}</dd></>}
-              {result.approvedBy && <><dt>{t("scanner.confirmedBy")}</dt><dd className="font-bold">{result.approvedBy}</dd></>}
-              {result.approvedAt && <><dt>{t("scanner.time")}</dt><dd className="font-bold">{formatDateTime(result.approvedAt)}</dd></>}
-              {result.verifiedBy && <><dt>{t("scanner.verifiedBy")}</dt><dd className="font-bold">{result.verifiedBy}</dd></>}
-              {result.verifiedAt && <><dt>{t("scanner.verifiedAt")}</dt><dd className="font-bold">{formatDateTime(result.verifiedAt)}</dd></>}
-            </dl>
-          </section>
-        )}
+        {children}
       </div>
     </div>
   );

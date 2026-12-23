@@ -358,7 +358,8 @@
       "user_password_reset": "Mot de passe d'un compte changé",
       "expense_receipt_print": "Reçu de dépense imprimé",
       "expense_payout_confirm": "Argent d'une dépense remis",
-      "expense_receipt_reopen": "Autre chance pour un reçu de dépense"
+      "expense_receipt_reopen": "Autre chance pour un reçu de dépense",
+      "user_details_change": "Informations personnelles d'un compte"
     },
     "anonymous": "Non connecté",
     "categories": {
@@ -2241,8 +2242,37 @@
     "usbInput": "Entrée du lecteur QR USB",
     "verifiedAt": "Contrôle sortie",
     "verifiedBy": "Sortie contrôlée par",
-    "verifySubtitle": "Vérification en lecture seule — aucun paiement ne sera validé ici.",
-    "verifyTitle": "Contrôle paiement"
+    "verifySubtitle": "Scannez le reçu avant de laisser sortir la marchandise. Un reçu payé ne sort qu'une seule fois.",
+    "verifyTitle": "Contrôle sortie",
+    "alreadyOut": "NE LAISSEZ PAS SORTIR À NOUVEAU",
+    "alreadyPaid": "N'encaissez pas une deuxième fois.",
+    "customer": "Client",
+    "goods": "Articles à contrôler",
+    "expenseReceipt": "REÇU DE DÉPENSE",
+    "expenseReceiptHelp": "Ce reçu se scanne dans « Historique des sorties ».",
+    "board": {
+      "payment": {
+        "waiting": "À payer",
+        "done": "Payés aujourd'hui",
+        "waitingEmpty": "Aucune vente en attente de paiement.",
+        "doneEmpty": "Aucun paiement validé aujourd'hui."
+      },
+      "exit": {
+        "waiting": "Payés, à contrôler",
+        "done": "Sortis aujourd'hui",
+        "waitingEmpty": "Aucun reçu payé n'attend le contrôle.",
+        "doneEmpty": "Aucune sortie contrôlée aujourd'hui."
+      },
+      "pieces_one": "{{count}} pièce",
+      "pieces_other": "{{count}} pièces",
+      "soldAt": "Vendu à {{time}}",
+      "paid": "Payé : {{by}}",
+      "out": "Sorti : {{by}}",
+      "isOut": "Sorti",
+      "notOut": "Pas encore sorti",
+      "more_one": "et {{count}} autre",
+      "more_other": "et {{count}} autres"
+    }
   },
   "server": {
     "accesLimiteAuxDonneesDuJour": "Accès limité aux données du jour.",
@@ -2553,7 +2583,13 @@
     "recuModifieAilleurs": "Ce reçu vient d'être modifié; actualisez puis réessayez",
     "echecOperationRecu": "Échec de l'opération sur le reçu",
     "seulAdminValideDepense": "Seul un administrateur peut valider une dépense",
-    "seulAdminRejetteDepense": "Seul un administrateur peut rejeter une dépense"
+    "seulAdminRejetteDepense": "Seul un administrateur peut rejeter une dépense",
+    "priceLocked": "Votre rôle ne permet pas de modifier les prix : la vente doit se faire au prix du catalogue.",
+    "detailsInvalid": "Informations personnelles invalides",
+    "detailsTooLong": "Un des textes est trop long",
+    "birthDateInvalid": "Date de naissance invalide",
+    "hiredOnInvalid": "Date d'engagement invalide",
+    "emergencyPhoneInvalid": "Numéro de la personne à prévenir invalide"
   },
   "sortie": {
     "amount": "Montant",
@@ -3032,7 +3068,19 @@
         "carry": "Confirmer l'entrée",
         "taken": "Confirmer le retrait"
       }
-    }
+    },
+    "handover": {
+      "toHandOver_one": "{{count}} dépense validée non remise : {{amount}}.",
+      "toHandOver_other": "{{count}} dépenses validées non remises : {{amount}}.",
+      "toHandOverHelp": "Cet argent était encore en caisse : il apparaît comme un excédent.",
+      "earlierHandedOver_one": "{{count}} dépense d'un jour précédent remise ce jour : {{amount}}.",
+      "earlierHandedOver_other": "{{count}} dépenses de jours précédents remises ce jour : {{amount}}.",
+      "earlierHandedOverHelp": "Cet argent est sorti de la caisse : il apparaît comme un manquant."
+    },
+    "receiptsToScan_one": "{{count}} reçu de dépense imprimé n'est pas encore scanné.",
+    "receiptsToScan_other": "{{count}} reçus de dépense imprimés ne sont pas encore scannés.",
+    "receiptsToScanHelp": "Si l'argent a déjà été remis, scannez avant de compter.",
+    "receiptsToScanLink": "Scanner les reçus"
   },
   "phone": {
     "label": "Numéro de téléphone",
@@ -3091,5 +3139,28 @@
       "once": "Valable une seule fois",
       "qrAlt": "QR code de la dépense"
     }
+  },
+  "userDetails": {
+    "title": "Informations personnelles",
+    "dialogTitle": "Informations personnelles de {{name}}",
+    "privacy": "Visibles par les administrateurs seulement. Tout est facultatif.",
+    "fullName": "Nom complet",
+    "birthDate": "Date de naissance",
+    "birthDateInvalid": "Date de naissance incorrecte.",
+    "age_one": "{{count}} an",
+    "age_other": "{{count}} ans",
+    "hiredOn": "Date d'engagement",
+    "hiredOnInvalid": "Cette date doit suivre la date de naissance.",
+    "address": "Adresse",
+    "emergencyName": "Personne à prévenir",
+    "emergencyPhone": "Téléphone de cette personne",
+    "notes": "Remarques",
+    "saved": "Informations de {{name}} enregistrées",
+    "check": "Vérifiez les informations personnelles",
+    "add": "Ajouter les informations",
+    "addBirthDate": "Ajouter la date de naissance",
+    "born": "Naissance : {{date}}",
+    "addFor": "Ajouter les informations personnelles de {{name}}",
+    "editFor": "Modifier les informations personnelles de {{name}}"
   }
 }

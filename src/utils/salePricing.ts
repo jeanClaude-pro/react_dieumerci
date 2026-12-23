@@ -1,6 +1,16 @@
 import { tr } from "../i18n/translate.ts";
 export type SaleCurrency = "USD" | "FC";
 
+/**
+ * Who may type a price: every role but "staff", unless an administrator
+ * granted it. Same rule as canSetPrices in jean-server/utils/accessPolicy.js,
+ * which is the one that decides.
+ */
+export function canSetPrices(user: { role?: string; actionPermissions?: string[] } | null | undefined): boolean {
+  if (!user?.role) return false;
+  return user.role !== "staff" || (user.actionPermissions ?? []).includes("edit_receipts");
+}
+
 export interface PriceSnapshot {
   enteredPrice: number;
   enteredCurrency: SaleCurrency;

@@ -3,6 +3,7 @@ import { BrowserQRCodeReader, type IScannerControls } from "@zxing/browser";
 import { Camera, CameraOff, CircleCheckBig, HandCoins, Loader2, OctagonX, ScanLine, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { formatDateTime, formatFC, formatUSD } from "../i18n/format";
+import { createAttemptKey } from "../lib/attemptKey";
 import { ApiError } from "../lib/request";
 import { cameraReducer, INITIAL_CAMERA_STATE } from "../utils/cameraStateMachine";
 import { createScannerCaptureBuffer } from "../utils/scannerCaptureBuffer";
@@ -26,6 +27,7 @@ const SAME_CODE_MS = 4000;
 export default function ExpenseScanner({ onPaid }: { onPaid: () => void }) {
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
+  const [attempt] = useState(createAttemptKey);
   const [result, setResult] = useState<Result | null>(null);
   const [camera, dispatchCamera] = useReducer(cameraReducer, INITIAL_CAMERA_STATE);
   const sending = useRef(false);
@@ -52,7 +54,8 @@ export default function ExpenseScanner({ onPaid }: { onPaid: () => void }) {
     setBusy(true);
     setResult(null);
     try {
-      const answer = await expenseReceiptApi.scan(code);
+      const answer = await expenseReceiptApi.scan(code, attempt.for(code));
+      attempt.done();
       last.current = { code, until: Date.now() + SAME_CODE_MS };
       if (!mounted.current) return;
       setResult({ ok: true, code: "PAID", message: t("expenseReceipt.scan.paid"), ...answer });
@@ -60,6 +63,7 @@ export default function ExpenseScanner({ onPaid }: { onPaid: () => void }) {
     } catch (reason) {
       const error = reason as ApiError;
       const known = error.data as ScanAnswer | undefined;
+      if (error.status >= 400 && error.status < 500) attempt.done();
       // Without an answer the same paper may be scanned again at once.
       last.current = error.code === "NETWORK" ? { code: "", until: 0 } : { code, until: Date.now() + SAME_CODE_MS };
       if (!mounted.current) return;
@@ -68,7 +72,7 @@ export default function ExpenseScanner({ onPaid }: { onPaid: () => void }) {
       sending.current = false;
       if (mounted.current) setBusy(false);
     }
-  }, [t, onPaid]);
+  }, [t, onPaid, attempt]);
   const confirmRef = useRef(confirm);
   useEffect(() => { confirmRef.current = confirm; }, [confirm]);
 

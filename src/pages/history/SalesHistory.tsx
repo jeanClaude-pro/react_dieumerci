@@ -8,6 +8,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { useAuth } from "../../hooks/useAuth";
 import { formatDateTimeGMT2 } from "../../utils/dateUtils";
 import { useTranslation } from "react-i18next";
+import { useLiveRefresh } from "../../lib/live";
 import PageHeader from "../../components/ui/PageHeader";
 import { formatFC, formatNumber, formatUSD } from "../../i18n/format";
 import { serverMessage } from "../../i18n/serverMessages";
@@ -249,7 +250,8 @@ export default function SalesHistory() {
   getTokenRef.current = getToken;
 
   // Ref always points to the latest fetchSales — prevents stale closure in event listener
-  const fetchSalesRef = useRef<() => void>(() => {});
+  const fetchSalesRef = useRef<(quiet?: boolean) => void>(() => {});
+  const salesRequestRef = useRef({ id: 0, visible: false });
   const fetchScanStatsRef = useRef<() => void>(() => {});
 
   const [sales, setSales] = useState<Sale[]>([]);
@@ -366,6 +368,9 @@ export default function SalesHistory() {
     };
   }, []);
 
+  // A receipt scanned at the cash desk or at the exit, a new or edited sale.
+  useLiveRefresh(["sales"], () => { fetchSalesRef.current(true); fetchScanStatsRef.current(); });
+
   // Fetch sales when query params change
   useEffect(() => {
     if (Object.keys(queryParams).length > 0) {
@@ -476,10 +481,18 @@ export default function SalesHistory() {
     return params.toString();
   };
 
-  const fetchSales = async () => {
+  /** `quiet`: the list follows a change made elsewhere without blinking. */
+  const fetchSales = async (follow = false) => {
+    // During a visible load, the new request takes its place and its duties.
+    const quiet = follow && !salesRequestRef.current.visible;
+    const current = ++salesRequestRef.current.id;
+    const outdated = () => current !== salesRequestRef.current.id;
+    if (!quiet) salesRequestRef.current.visible = true;
     try {
-      setLoading(true);
-      setError(null);
+      if (!quiet) {
+        setLoading(true);
+        setError(null);
+      }
       
       const queryString = buildQueryString();
       const url = `${serverUrl}/sales${queryString ? `?${queryString}` : ''}`;
@@ -495,7 +508,8 @@ export default function SalesHistory() {
 
       if (res.ok) {
         const data: SalesResponse = await res.json();
-        
+        if (outdated()) return; // another period or page was asked meanwhile
+
         if (data.success && data.data && Array.isArray(data.data)) {
           const fetchedSales = data.data;
           
@@ -509,6 +523,8 @@ export default function SalesHistory() {
           
           // Update sales state
           setSales(validSales);
+          // Open details show the scan too.
+          setSelectedSale((open) => (open && validSales.find((sale) => sale._id === open._id)) || open);
           setPagination(data.pagination || null);
           
           // Update metadata
@@ -520,18 +536,22 @@ export default function SalesHistory() {
           updateEditedSales(validSales);
         } else {
           console.warn("Unexpected sales data structure:", data);
-          setError(t("entryHistory.unexpectedFormat"));
+          if (!quiet) setError(t("entryHistory.unexpectedFormat"));
         }
       } else {
         console.error("Sales fetch failed:", res.status);
         const errorData = await res.json().catch(() => ({}));
-        setError(serverMessage(errorData.error || errorData.message, t("salesHistory.loadFailedStatus", { status: res.status })));
+        if (!quiet && !outdated()) setError(serverMessage(errorData.error || errorData.message, t("salesHistory.loadFailedStatus", { status: res.status })));
       }
     } catch (error) {
       console.error("Error loading sales:", error);
-      setError(t("salesHistory.loadFailed"));
+      if (!quiet && !outdated()) setError(t("salesHistory.loadFailed"));
     } finally {
-      setLoading(false);
+      // A quiet one never unlocks a button another action has locked.
+      if (!quiet && !outdated()) {
+        salesRequestRef.current.visible = false;
+        setLoading(false);
+      }
     }
   };
 

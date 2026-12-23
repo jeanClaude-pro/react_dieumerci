@@ -24,6 +24,8 @@ export interface PerformReceiptScanOptions {
   mode: ScannerMode;
   token: string;
   authToken: string;
+  /** Same key for the same scan until it is answered: a retry is never a second use. */
+  scanKey?: string;
   /** External (generation-level) abort signal — combined with the per-request timeout. */
   signal?: AbortSignal;
   fetchImpl?: typeof fetch;
@@ -53,6 +55,7 @@ export async function performReceiptScan(options: PerformReceiptScanOptions): Pr
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${options.authToken}`,
+        ...(options.scanKey ? { "X-Idempotency-Key": options.scanKey } : {}),
       },
       body: JSON.stringify({ token: options.token }),
       signal: controller.signal,

@@ -7,6 +7,7 @@ import PeriodPicker from "../components/inventory/PeriodPicker";
 import { useCallback, useState, useEffect, useRef } from "react";
 import { formatDateTimeGMT2, formatTimeGMT2 } from "../utils/dateUtils";
 import { useTranslation } from "react-i18next";
+import { useLiveRefresh } from "../lib/live";
 import PageHeader from "../components/ui/PageHeader";
 import { formatNumber, formatPercent, formatUSD } from "../i18n/format";
 import { activeLocale } from "../i18n/translate";
@@ -291,6 +292,10 @@ export default function SortieHistory() {
     fetchExpensesRef.current();
   }, []);
 
+  // An expense validated, printed or paid somewhere else.
+  const expensesRequestRef = useRef({ id: 0, visible: false });
+  useLiveRefresh(["expenses"], () => { void fetchExpensesRef.current(true); });
+
   // Fetch data when query params change
   useEffect(() => {
     if (Object.keys(queryParams).length > 0) {
@@ -360,10 +365,17 @@ export default function SortieHistory() {
     }
   };
 
-  const fetchExpenses = async (quiet = false) => {
+  const fetchExpenses = async (follow = false) => {
+    // During a visible load, the new request takes its place and its duties.
+    const quiet = follow && !expensesRequestRef.current.visible;
+    const current = ++expensesRequestRef.current.id;
+    const outdated = () => current !== expensesRequestRef.current.id;
+    if (!quiet) expensesRequestRef.current.visible = true;
     try {
-      if (!quiet) setLoading(true);
-      setError(null);
+      if (!quiet) {
+        setLoading(true);
+        setError(null);
+      }
       
       const queryString = buildQueryString();
       const url = `${serverUrl}/expenses${queryString ? `?${queryString}` : ''}`;
@@ -379,7 +391,8 @@ export default function SortieHistory() {
 
       if (res.ok) {
         const data: ExpensesResponse = await res.json();
-        
+        if (outdated()) return; // another period or page was asked meanwhile
+
         if (data.success && data.data && Array.isArray(data.data)) {
           const fetchedExpenses = data.data;
           
@@ -394,6 +407,8 @@ export default function SortieHistory() {
 
           setExpenses(sortedExpenses);
           setAllExpenses(sortedExpenses);
+          // Open details show the payment too.
+          setSelectedExpense((open) => (open && sortedExpenses.find((expense) => expense._id === open._id)) || open);
           setPagination(data.pagination || null);
           
           // Update metadata
@@ -403,18 +418,22 @@ export default function SortieHistory() {
           
         } else {
           console.warn("Unexpected expenses data structure:", data);
-          setError(t("entryHistory.unexpectedFormat"));
+          if (!quiet) setError(t("entryHistory.unexpectedFormat"));
         }
       } else {
         console.error("Expenses fetch failed:", res.status);
         const errorData = await res.json().catch(() => ({}));
-        setError(serverMessage(errorData.error || errorData.message, t("sortieHistory.loadFailedStatus", { status: res.status })));
+        if (!quiet && !outdated()) setError(serverMessage(errorData.error || errorData.message, t("sortieHistory.loadFailedStatus", { status: res.status })));
       }
     } catch (error) {
       console.error("Error loading expenses:", error);
-      setError(t("sortieHistory.loadFailed"));
+      if (!quiet && !outdated()) setError(t("sortieHistory.loadFailed"));
     } finally {
-      setLoading(false);
+      // A quiet one never unlocks a button another action has locked.
+      if (!quiet && !outdated()) {
+        expensesRequestRef.current.visible = false;
+        setLoading(false);
+      }
     }
   };
   fetchExpensesRef.current = fetchExpenses;

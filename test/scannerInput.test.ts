@@ -92,3 +92,14 @@ test("logging helper never leaks token content", () => {
   assert.match(description, /len=48/);
   assert.equal(describeScanForLogging(""), "empty");
 });
+
+test("a receipt held in front of the camera stays one scan, however long", async () => {
+  const deduper = createScanDeduper(40);
+  assert.equal(deduper.shouldSkip(VALID_TOKEN), false);
+  for (let round = 0; round < 6; round += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 15));
+    assert.equal(deduper.shouldSkip(VALID_TOKEN), true);
+  }
+  await new Promise((resolve) => setTimeout(resolve, 60));
+  assert.equal(deduper.shouldSkip(VALID_TOKEN), false, "taken away, then shown again");
+});
