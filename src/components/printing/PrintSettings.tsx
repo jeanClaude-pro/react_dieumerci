@@ -21,7 +21,7 @@ import PrintStatus from "./PrintStatus";
 // refused by the payment and exit scanners.
 const TEST_QR = `TEST:${"0".repeat(43)}`;
 
-const NUMBER_FIELDS = ["printableWidth", "margin", "qrSize"] as const;
+const NUMBER_FIELDS = ["printableWidth", "margin"] as const;
 
 /** Receipt layout preferences of this device, with a live preview and a test print. */
 export default function PrintSettings({ shop }: { shop: ShopIdentity & { receiptFooter: string } }) {
@@ -58,7 +58,7 @@ export default function PrintSettings({ shop }: { shop: ShopIdentity & { receipt
       salesPerson: "Test",
       date: formatNowGMT2(),
       receiptNumber: "TEST-0000",
-    }, await renderQr(TEST_QR), selection, preferences, t("printing.settings.testNotice"));
+    }, await renderQr(TEST_QR), selection, t("printing.settings.testNotice"));
 
   const { shopName, shopAddress, shopNumber, shopRegistration, receiptFooter } = shop;
   useEffect(() => {
@@ -70,7 +70,7 @@ export default function PrintSettings({ shop }: { shop: ShopIdentity & { receipt
   }, [t, preferences, shopName, shopAddress, shopNumber, shopRegistration, receiptFooter]);
 
   const limits = PRINT_LIMITS[preferences.paperWidth];
-  const bounds = { printableWidth: limits.printableWidth, margin: PRINT_LIMITS.margin, qrSize: limits.qrSize };
+  const bounds = { printableWidth: limits.printableWidth, margin: PRINT_LIMITS.margin };
 
   return (
     <section className="card" aria-labelledby="print-settings-title">
@@ -99,7 +99,7 @@ export default function PrintSettings({ shop }: { shop: ShopIdentity & { receipt
           <label className="field">
             <span className="field-label">{t("printing.settings.paperWidth")}</span>
             <select className="input" value={preferences.paperWidth}
-              onChange={(event) => update({ paperWidth: Number(event.target.value) as PrintPreferences["paperWidth"], printableWidth: undefined, qrSize: undefined })}>
+              onChange={(event) => update({ paperWidth: Number(event.target.value) as PrintPreferences["paperWidth"], printableWidth: undefined })}>
               <option value={80}>80 mm</option>
               <option value={58}>58 mm</option>
             </select>

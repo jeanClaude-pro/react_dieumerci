@@ -1705,7 +1705,6 @@
       "paperWidth": "Paper width",
       "preview": "Receipt preview",
       "printableWidth": "Printable width (mm)",
-      "qrSize": "QR size (mm)",
       "reset": "Default values",
       "saleDocuments": "Documents printed after a sale",
       "sampleCustomer": "Test customer",
@@ -2249,30 +2248,25 @@
     "customer": "Customer",
     "goods": "Items to check",
     "expenseReceipt": "EXPENSE RECEIPT",
-    "expenseReceiptHelp": "Scan this receipt in “Expense history”.",
+    "expenseReceiptHelp": "Only the cashier supervisor scans it, in “Payment approval”.",
     "board": {
-      "payment": {
-        "waiting": "To pay",
-        "done": "Paid today",
-        "waitingEmpty": "No sale is waiting for payment.",
-        "doneEmpty": "No payment approved today."
-      },
-      "exit": {
-        "waiting": "Paid, to check",
-        "done": "Out today",
-        "waitingEmpty": "No paid receipt is waiting for the exit check.",
-        "doneEmpty": "No exit checked today."
-      },
+      "waiting": "Paid, to check",
+      "done": "Out today",
+      "waitingEmpty": "No paid receipt is waiting for the exit check.",
+      "doneEmpty": "No exit checked today.",
       "pieces_one": "{{count}} piece",
       "pieces_other": "{{count}} pieces",
-      "soldAt": "Sold at {{time}}",
       "paid": "Paid: {{by}}",
       "out": "Out: {{by}}",
-      "isOut": "Out",
-      "notOut": "Not out yet",
       "more_one": "and {{count}} more",
       "more_other": "and {{count}} more"
-    }
+    },
+    "approveBothSubtitle": "Sale receipts by default. Choose expenses to hand over the money of an expense.",
+    "choice": "What are you scanning?",
+    "saleReceipts": "Sale receipts",
+    "expenseReceipts": "Expense receipts",
+    "eitherPaper": "The customer receipt or the stub: either one is enough.",
+    "saleTitle": "Payment of a sale"
   },
   "server": {
     "accesLimiteAuxDonneesDuJour": "Access is limited to today's data.",

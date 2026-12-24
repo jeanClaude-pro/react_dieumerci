@@ -198,7 +198,7 @@ export default function SupervisorClosing() {
         : <>
           {state.rejected.map((item) => <div key={item.id}><p className="alert alert-warning mb-3">{t("cashClosing.redoPast")}</p>{redo(item)}</div>)}
           {!closing && Boolean(state.receiptsToScan) && <div className="alert alert-warning mb-3" role="note"><HandCoins aria-hidden="true" /><span>
-            <strong>{t("cashClosing.receiptsToScan", { count: state.receiptsToScan })}</strong> {t("cashClosing.receiptsToScanHelp")} <Link to="/sortiehistory" className="link-button">{t("cashClosing.receiptsToScanLink")}</Link>
+            <strong>{t("cashClosing.receiptsToScan", { count: state.receiptsToScan })}</strong> {t("cashClosing.receiptsToScanHelp")} <Link to="/payment-approval" className="link-button">{t("cashClosing.receiptsToScanLink")}</Link>
           </span></div>}
           {!closing ? form("declare", state.draft, state.businessDate)
             : state.canResubmit ? redo(closing)

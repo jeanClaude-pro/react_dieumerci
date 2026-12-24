@@ -1,15 +1,27 @@
 import QRCode from "qrcode";
+import { escapeHtml } from "./html";
 import { PrintError } from "./printErrors";
 
 /** Opaque token issued by the server (jean-server/utils/receiptTokenCrypto.js). */
 const RECEIPT_TOKEN = /^EDM1:[A-Za-z0-9_-]{43}$/;
-/** Code of an expense receipt (jean-server/utils/expenseReceipts.js): 20 characters, the smallest QR. */
+/** Code of an expense receipt (jean-server/utils/expenseReceipts.js): 20 characters. */
 const EXPENSE_CODE = /^DEP:[0-9A-HJKMNP-TV-Z]{16}$/;
+/**
+ * Every code uses the same QR format (33 modules, 41 with the blank border), so
+ * all of them print at the same size with modules of the same width.
+ */
+const QR_VERSION = 4;
 /** 203 dpi: print-head resolution of the Epson TM-T20 family. */
 const DOTS_PER_MM = 203 / 25.4;
 /** Blank border required around a QR code, in modules. */
 const QUIET_ZONE = 4;
 const PIXELS_PER_MODULE = 8;
+/** Whole printer dots per module: modules stay equal, edges stay sharp. */
+const DOTS_PER_MODULE = 6;
+const QR_MODULES = 17 + 4 * QR_VERSION + QUIET_ZONE * 2;
+
+/** The size of every QR code of the application: 30.8 mm, blank border included. */
+export const QR_SIZE_MM = (QR_MODULES * DOTS_PER_MODULE) / DOTS_PER_MM;
 
 export interface QrImage {
   dataUrl: string;
@@ -18,11 +30,12 @@ export interface QrImage {
 }
 
 /** Renders a QR locally (no network), with a whole number of pixels per module. */
-export async function renderQr(text: string): Promise<QrImage> {
+export async function renderQr(text: string, errorCorrectionLevel: "M" | "H" = "M"): Promise<QrImage> {
   try {
-    const { modules } = QRCode.create(text, { errorCorrectionLevel: "M" });
+    const { modules } = QRCode.create(text, { version: QR_VERSION, errorCorrectionLevel });
     const dataUrl = await QRCode.toDataURL(text, {
-      errorCorrectionLevel: "M",
+      version: QR_VERSION,
+      errorCorrectionLevel,
       margin: QUIET_ZONE,
       scale: PIXELS_PER_MODULE,
       color: { dark: "#000000", light: "#ffffff" },
@@ -44,14 +57,12 @@ export async function createReceiptQr(token: string | null | undefined): Promise
 export async function createExpenseQr(code: string | null | undefined): Promise<QrImage> {
   if (!code) throw new PrintError("qr-missing", "The expense has no receipt code.");
   if (!EXPENSE_CODE.test(code)) throw new PrintError("qr-invalid", "The expense code is malformed.");
-  return renderQr(code);
+  // Shorter than a sale's: the room left makes it readable even when damaged.
+  return renderQr(code, "H");
 }
 
-/**
- * Printed size closest to the preferred one for which every module covers a
- * whole number of printer dots: modules stay equal, edges stay sharp.
- */
-export function qrPrintSizeMm(modules: number, preferredMm: number): number {
-  const dots = Math.max(3, Math.floor((preferredMm * DOTS_PER_MM) / modules));
-  return (modules * dots) / DOTS_PER_MM;
+/** The printed image of a QR code, the same size on every document. */
+export function qrImageHtml(qr: QrImage, alt: string): string {
+  const size = `${QR_SIZE_MM.toFixed(3)}mm`;
+  return `<img src="${escapeHtml(qr.dataUrl)}" style="width:${size};height:${size}" alt="${escapeHtml(alt)}">`;
 }

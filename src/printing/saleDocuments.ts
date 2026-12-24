@@ -12,8 +12,8 @@ import {
 import { escapeHtml } from "./html";
 import { line, pair, shopHeader, thermalPage, type ShopIdentity } from "./receiptParts";
 import type { PrintDocument, PrintSection } from "./printDocument";
-import type { PrintPreferences, SaleDocumentSelection } from "./printPreferences";
-import { qrPrintSizeMm, type QrImage } from "./receiptQr";
+import type { SaleDocumentSelection } from "./printPreferences";
+import { qrImageHtml, type QrImage } from "./receiptQr";
 
 export interface SaleReceiptData extends ShopIdentity {
   receiptFooter: string;
@@ -55,10 +55,9 @@ function itemRows(data: SaleReceiptData): string {
 const saleAmount = (data: SaleReceiptData, usd: number) =>
   `${usd.toFixed(2)}$${fcText(getSaleFcTotal(usd, data.items, data.exchangeRate))}`;
 
-function qrBlock(t: TFunction, qr: QrImage, preferences: PrintPreferences): string {
-  const size = `${qrPrintSizeMm(qr.modules, preferences.qrSize).toFixed(3)}mm`;
+function qrBlock(t: TFunction, qr: QrImage): string {
   return `<div class="receipt-qr">
-        <img src="${escapeHtml(qr.dataUrl)}" style="width:${size};height:${size}" alt="${escapeHtml(t("newSale.receipt.qrAlt"))}">
+        ${qrImageHtml(qr, t("newSale.receipt.qrAlt"))}
         <div class="qr-promo">
           <div>${escapeHtml(t("newSale.receipt.promoTitle"))}</div>
           <div>${escapeHtml(t("newSale.receipt.promoBody"))}</div>
@@ -97,7 +96,6 @@ export function buildSaleDocument(
   data: SaleReceiptData,
   qr: QrImage,
   selection: SaleDocumentSelection,
-  preferences: PrintPreferences,
   notice?: string,
 ): PrintDocument {
   const payment = pair("total-row", t("receipt.payment"), data.paymentMethod.toUpperCase());
@@ -109,7 +107,7 @@ export function buildSaleDocument(
         ${payment}
       </div>
       ${agentBox(t, data)}
-      ${qrBlock(t, qr, preferences)}
+      ${qrBlock(t, qr)}
       ${festiveGreetingHtml()}
       <div class="footer">
         <div>${escapeHtml(data.receiptFooter || t("newSale.receipt.thanks"))}</div>
@@ -122,7 +120,7 @@ export function buildSaleDocument(
         ${payment}
       </div>
       ${agentBox(t, data)}
-      ${qrBlock(t, qr, preferences)}
+      ${qrBlock(t, qr)}
       <div class="footer is-boxed">
         <div>${escapeHtml(t("newSale.receipt.cashStub"))}</div>
         <div class="small">${escapeHtml(data.shopName)}</div>

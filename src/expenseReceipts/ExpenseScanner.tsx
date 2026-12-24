@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useReducer, useRef, useState } from "react";
+import { useCallback, useEffect, useImperativeHandle, useReducer, useRef, useState, type Ref } from "react";
 import { BrowserQRCodeReader, type IScannerControls } from "@zxing/browser";
 import { Camera, CameraOff, CircleCheckBig, HandCoins, Loader2, OctagonX, ScanLine, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -6,25 +6,28 @@ import { formatDateTime, formatFC, formatUSD } from "../i18n/format";
 import { createAttemptKey } from "../lib/attemptKey";
 import { ApiError } from "../lib/request";
 import { cameraReducer, INITIAL_CAMERA_STATE } from "../utils/cameraStateMachine";
-import { createScannerCaptureBuffer } from "../utils/scannerCaptureBuffer";
-import { isEditableTarget } from "../utils/scannerFocusGuard";
-import { isScannerSubmitKey, sanitizeScannerValue } from "../utils/scannerInput";
+import { sanitizeScannerValue } from "../utils/scannerInput";
 import { expenseReceiptApi, type ScanAnswer } from "./api";
 
 type Result = { ok: boolean; code: string; message: string } & ScanAnswer;
 
-// Expense codes, and sale codes only to say that they do not belong here.
-const PREFIXES = ["DEP:", "EDM1:"];
-const TYPING_PAUSE_MS = 400;
+/** What the page's single USB capture needs (ReceiptScannerPage). */
+export interface ExpenseScannerHandle {
+  submit: (code: string) => Promise<void>;
+  /** Closes the camera and the answer. */
+  clear: () => void;
+}
+
 // The trigger held too long, or the camera still in front of the paper.
 const SAME_CODE_MS = 4000;
 
 /**
  * Where the cashier supervisor scans the receipt of a validated EXPENSE while
  * handing the money over. One scan confirms; the server refuses any other.
- * Works with a USB scanner from anywhere on the page, or with the camera.
+ * Part of "Validation paiement": the page reads the USB scanner once and sends
+ * the expense codes here. The camera belongs to this section.
  */
-export default function ExpenseScanner({ onPaid }: { onPaid: () => void }) {
+export default function ExpenseScanner({ ref, hidden = false, onAnswer }: { ref?: Ref<ExpenseScannerHandle>; hidden?: boolean; onAnswer?: () => void }) {
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   const [attempt] = useState(createAttemptKey);
@@ -32,7 +35,6 @@ export default function ExpenseScanner({ onPaid }: { onPaid: () => void }) {
   const [camera, dispatchCamera] = useReducer(cameraReducer, INITIAL_CAMERA_STATE);
   const sending = useRef(false);
   const last = useRef({ code: "", until: 0 });
-  const input = useRef<HTMLInputElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const answerBox = useRef<HTMLDivElement>(null);
   const controls = useRef<IScannerControls | null>(null);
@@ -59,7 +61,6 @@ export default function ExpenseScanner({ onPaid }: { onPaid: () => void }) {
       last.current = { code, until: Date.now() + SAME_CODE_MS };
       if (!mounted.current) return;
       setResult({ ok: true, code: "PAID", message: t("expenseReceipt.scan.paid"), ...answer });
-      onPaid();
     } catch (reason) {
       const error = reason as ApiError;
       const known = error.data as ScanAnswer | undefined;
@@ -72,34 +73,11 @@ export default function ExpenseScanner({ onPaid }: { onPaid: () => void }) {
       sending.current = false;
       if (mounted.current) setBusy(false);
     }
-  }, [t, onPaid, attempt]);
+  }, [t, attempt]);
   const confirmRef = useRef(confirm);
   useEffect(() => { confirmRef.current = confirm; }, [confirm]);
 
-  // USB scanner: it types the code, then Enter, wherever the focus is —
-  // except in a text field, or behind an open window.
-  useEffect(() => {
-    const buffer = createScannerCaptureBuffer(PREFIXES);
-    let timer = 0;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.ctrlKey || event.metaKey || event.altKey || document.querySelector('[aria-modal="true"]')) return;
-      if (isEditableTarget(event.target as HTMLElement | null, input.current)) return;
-      window.clearTimeout(timer);
-      if (isScannerSubmitKey(event.key)) {
-        const raw = buffer.handleSubmit();
-        // One or two letters are somebody typing, not a receipt.
-        if (!raw || raw.length < PREFIXES[0].length) return;
-        event.preventDefault();
-        void confirmRef.current(raw);
-        return;
-      }
-      // Upper case: Caps Lock changes what the scanner types.
-      if (event.key.length === 1) buffer.handleChar(event.key.toUpperCase());
-      timer = window.setTimeout(() => buffer.reset(), TYPING_PAUSE_MS);
-    };
-    window.addEventListener("keydown", onKeyDown, true);
-    return () => { window.clearTimeout(timer); window.removeEventListener("keydown", onKeyDown, true); };
-  }, []);
+  useImperativeHandle(ref, () => ({ submit: (code) => confirmRef.current(code), clear: () => { stopCamera(); setResult(null); } }), [stopCamera]);
 
   useEffect(() => {
     mounted.current = true;
@@ -110,6 +88,11 @@ export default function ExpenseScanner({ onPaid }: { onPaid: () => void }) {
       try { controls.current?.stop(); } catch { /* already gone */ }
     };
   }, []);
+
+  // An answer is always shown, even if the other scan was chosen meanwhile.
+  const onAnswerRef = useRef(onAnswer);
+  useEffect(() => { onAnswerRef.current = onAnswer; }, [onAnswer]);
+  useEffect(() => { if (result) onAnswerRef.current?.(); }, [result]);
 
   // On a phone the answer would open below the visible part of the page.
   useEffect(() => { if (result) answerBox.current?.scrollIntoView?.({ block: "nearest", behavior: "smooth" }); }, [result]);
@@ -143,7 +126,7 @@ export default function ExpenseScanner({ onPaid }: { onPaid: () => void }) {
   const active = camera.state === "active" || camera.state === "starting";
   const expense = result?.expense;
   return (
-    <section className="card expense-scanner" aria-labelledby="expense-scanner-title">
+    <section hidden={hidden} className="card expense-scanner" aria-labelledby="expense-scanner-title">
       <header className="expense-scanner-head">
         <span className="expense-scanner-icon" aria-hidden="true"><HandCoins /></span>
         <div>
@@ -152,12 +135,10 @@ export default function ExpenseScanner({ onPaid }: { onPaid: () => void }) {
         </div>
       </header>
       <div className="expense-scanner-body">
-        <label className={`expense-scanner-ready ${busy ? "is-busy" : ""}`}>
+        <div className={`expense-scanner-ready ${busy ? "is-busy" : ""}`}>
           {busy ? <Loader2 className="animate-spin" aria-hidden="true" /> : <ScanLine aria-hidden="true" />}
           <span aria-live="polite">{t(busy ? "expenseReceipt.scan.checking" : "expenseReceipt.scan.ready")}</span>
-          {/* Takes the focus for the USB scanner without opening a phone's keyboard. */}
-          <input ref={input} readOnly value="" className="sr-only" aria-label={t("scanner.usbInput")} />
-        </label>
+        </div>
         <button type="button" className={`btn btn-lg ${active ? "btn-secondary" : "btn-primary"}`} onClick={() => (active ? stopCamera() : void startCamera())} disabled={busy}>
           {active ? <CameraOff aria-hidden="true" /> : <Camera aria-hidden="true" />}{t(active ? "scanner.stop" : "expenseReceipt.scan.camera")}
         </button>

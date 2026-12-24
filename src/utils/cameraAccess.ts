@@ -6,6 +6,14 @@
 // "Validation paiement" or "Contrôle paiement" — deliberately admin-only.
 import type { Role } from "../types/auth";
 
+/**
+ * Who confirms that the money of an expense was handed over. Same rule as
+ * POST /expenses/payout/scan on the server, which is the one that decides.
+ */
+export function canScanExpenses(role: Role | null | undefined): boolean {
+  return role === "cashier_supervisor";
+}
+
 export function canUseCamera(role: Role | null | undefined): boolean {
   return role === "admin";
 }

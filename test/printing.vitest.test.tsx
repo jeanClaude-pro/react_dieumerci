@@ -7,7 +7,7 @@ import { fitPagesToContent, renderPrintHtml, type PrintDocument } from "../src/p
 import { PrintError } from "../src/printing/printErrors";
 import { DEFAULT_PRINT_PREFERENCES, loadPrintPreferences, normalizePrintPreferences, PRINT_PREFERENCES_KEY } from "../src/printing/printPreferences";
 import { printDocument } from "../src/printing/printService";
-import { createReceiptQr, qrPrintSizeMm } from "../src/printing/receiptQr";
+import { createExpenseQr, createReceiptQr, QR_SIZE_MM, renderQr } from "../src/printing/receiptQr";
 import { buildSaleDocument, type SaleReceiptData } from "../src/printing/saleDocuments";
 import { allowImages, controlPrintFrames } from "./helpers/printFrames";
 
@@ -33,7 +33,7 @@ afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(
 
 describe("sale documents", () => {
   it("puts the customer receipt first and the stub second, each on its own page", async () => {
-    const doc = parse(buildSaleDocument(t, sale, await createReceiptQr(TOKEN), "both", prefs));
+    const doc = parse(buildSaleDocument(t, sale, await createReceiptQr(TOKEN), "both"));
     expect(ids(doc)).toEqual(["receipt", "stub"]);
     expect(doc.querySelector("style")!.textContent).toMatch(/\.print-section \+ \.print-section \{ break-before: page;/);
     expect(doc.body.lastElementChild!.getAttribute("data-print-section")).toBe("stub");
@@ -41,7 +41,7 @@ describe("sale documents", () => {
 
   it("prints the same token on both documents, and nothing but that token", async () => {
     const qr = await createReceiptQr(TOKEN);
-    const codes = [...parse(buildSaleDocument(t, sale, qr, "both", prefs)).querySelectorAll(".receipt-qr img")].map((image) => image.getAttribute("src"));
+    const codes = [...parse(buildSaleDocument(t, sale, qr, "both")).querySelectorAll(".receipt-qr img")].map((image) => image.getAttribute("src"));
     expect(codes).toEqual([qr.dataUrl, qr.dataUrl]);
     expect(qr.dataUrl).toMatch(/^data:image\/png;base64,/);
     expect((await createReceiptQr(TOKEN.replace("xyz", "xyw"))).dataUrl).not.toBe(qr.dataUrl);
@@ -49,29 +49,29 @@ describe("sale documents", () => {
 
   it("offers the receipt alone and the stub alone", async () => {
     const qr = await createReceiptQr(TOKEN);
-    expect(ids(parse(buildSaleDocument(t, sale, qr, "receipt", prefs)))).toEqual(["receipt"]);
-    expect(ids(parse(buildSaleDocument(t, sale, qr, "stub", prefs)))).toEqual(["stub"]);
+    expect(ids(parse(buildSaleDocument(t, sale, qr, "receipt")))).toEqual(["receipt"]);
+    expect(ids(parse(buildSaleDocument(t, sale, qr, "stub")))).toEqual(["stub"]);
   });
 
   it("keeps USD amounts and the exact FC price that was entered", async () => {
     const qr = await createReceiptQr(TOKEN);
-    const text = parse(buildSaleDocument(t, sale, qr, "receipt", prefs)).body.textContent!.replace(/\s/g, " ");
+    const text = parse(buildSaleDocument(t, sale, qr, "receipt")).body.textContent!.replace(/\s/g, " ");
     expect(text).toContain("3 x 2.00$ / 5 700FC = 6.00$ / 17 100FC");
     // Historical sale: its own rate applies, not today's.
     const old = { ...sale, exchangeRate: 2000, items: [{ name: "X", quantity: 2, total: 6, price: 3 }] };
-    expect(parse(buildSaleDocument(t, old, qr, "receipt", prefs)).body.textContent!.replace(/\s/g, " ")).toContain("2 x 3.00$ / 6 000FC = 6.00$ / 12 000FC");
+    expect(parse(buildSaleDocument(t, old, qr, "receipt")).body.textContent!.replace(/\s/g, " ")).toContain("2 x 3.00$ / 6 000FC = 6.00$ / 12 000FC");
   });
 
   it("escapes names typed by users", async () => {
     const evil = `<img src=x onerror="alert(1)">`;
-    const doc = parse(buildSaleDocument(t, { ...sale, customerName: evil, shopName: evil, items: [{ ...sale.items[0], name: evil }] }, await createReceiptQr(TOKEN), "both", prefs));
+    const doc = parse(buildSaleDocument(t, { ...sale, customerName: evil, shopName: evil, items: [{ ...sale.items[0], name: evil }] }, await createReceiptQr(TOKEN), "both"));
     expect(doc.querySelector("[onerror]")).toBeNull();
     expect(doc.body.textContent).toContain(evil);
   });
 
   it("renders every line of a long receipt, without splitting a line between pages", async () => {
     const items = Array.from({ length: 150 }, (_, index) => ({ ...sale.items[0], name: `Article ${index}` }));
-    const doc = parse(buildSaleDocument(t, { ...sale, items }, await createReceiptQr(TOKEN), "both", prefs));
+    const doc = parse(buildSaleDocument(t, { ...sale, items }, await createReceiptQr(TOKEN), "both"));
     expect(doc.querySelectorAll('[data-print-section="receipt"] .item-row')).toHaveLength(150);
     expect(doc.querySelectorAll('[data-print-section="stub"] .item-row')).toHaveLength(150);
     const css = doc.querySelector("style")!.textContent!;
@@ -87,7 +87,7 @@ describe("cash documents and the seasonal greeting", () => {
   it("puts the greeting after the payment and before the footer, on customer receipts only", async () => {
     vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-24T10:00:00Z") });
     const expense = { shop, date: "d", receiptNumber: "E-1", reason: "R", recipientName: "P", recipientPhone: "1", paymentMethod: "cash", amount: "$1", validatedBy: "A", validatedAt: "d" };
-    const documents = [buildEntryDocument(t, entry, ["receipt", "stub"]), buildEntryDocument(t, entry, ["receipt"], "history"), buildExpenseDocument(t, expense), buildSaleDocument(t, sale, await createReceiptQr(TOKEN), "both", prefs)];
+    const documents = [buildEntryDocument(t, entry, ["receipt", "stub"]), buildEntryDocument(t, entry, ["receipt"], "history"), buildExpenseDocument(t, expense), buildSaleDocument(t, sale, await createReceiptQr(TOKEN), "both")];
     for (const source of documents) {
       const doc = parse(source);
       const greetings = doc.querySelectorAll(".festive-greeting");
@@ -131,39 +131,40 @@ describe("layout", () => {
     expect(css).toContain("@page doc-stub { size: 80mm 81mm;"); // never wider than tall
   });
 
-  it("gives every QR module the same whole number of printer dots", async () => {
-    const { modules } = await createReceiptQr(TOKEN);
-    const size = qrPrintSizeMm(modules, DEFAULT_PRINT_PREFERENCES.qrSize);
-    const dots = (size * 203) / 25.4 / modules;
-    expect(dots).toBeCloseTo(Math.round(dots), 6);
-    expect(Math.round(dots)).toBe(4);
-    expect(size).toBeCloseTo(20.5, 1);
+  it("prints every QR code at 30.8 mm, on the sale receipt, its stub and the expense, on any paper", async () => {
+    expect(QR_SIZE_MM).toBeCloseTo(30.8, 1);
+    const saleQr = await createReceiptQr(TOKEN);
+    const expenseQr = await createExpenseQr("DEP:0123456789ABCDEF");
+    const testQr = await renderQr(`TEST:${"0".repeat(43)}`); // the test print
+    const dots = (QR_SIZE_MM * 203) / 25.4;
+    for (const { modules } of [saleQr, expenseQr, testQr]) expect(dots / modules).toBeCloseTo(6, 6); // sharp edges
+    const data = { shop, date: "d", receiptNumber: "E", reason: "R", recipientName: "P", recipientPhone: "1", paymentMethod: "cash", amount: "$1", validatedBy: "A", validatedAt: "d" };
+    for (const paperWidth of [80, 58] as const) {
+      const preferences = normalizePrintPreferences({ paperWidth, printableWidth: 1, margin: 9 }); // the narrowest possible
+      expect(preferences.printableWidth - 2 * preferences.margin).toBeGreaterThan(QR_SIZE_MM);
+      const codes = [buildSaleDocument(t, sale, saleQr, "both"), buildExpenseDocument(t, data, expenseQr)]
+        .flatMap((source) => [...parse(source, preferences).querySelectorAll<HTMLElement>(".receipt-qr img")]);
+      expect(codes.map((code) => [code.style.width, code.style.height])).toEqual(Array(3).fill(["30.78mm", "30.78mm"]));
+    }
   });
 });
 
 describe("preferences", () => {
   it("bounds stored values and survives damaged storage", () => {
-    expect(normalizePrintPreferences({ paperWidth: 58, printableWidth: 500, qrSize: 900, margin: -3 }))
-      .toMatchObject({ paperWidth: 58, printableWidth: 54, qrSize: 30, margin: 0, saleDocuments: "both" });
+    expect(normalizePrintPreferences({ paperWidth: 58, printableWidth: 500, margin: -3 }))
+      .toMatchObject({ paperWidth: 58, printableWidth: 54, margin: 0, saleDocuments: "both" });
     localStorage.setItem(PRINT_PREFERENCES_KEY, "{broken");
     expect(loadPrintPreferences()).toEqual(DEFAULT_PRINT_PREFERENCES);
   });
 
-  it("never lets the QR exceed the printable area", () => {
-    const value = normalizePrintPreferences({ paperWidth: 58, printableWidth: 40, margin: 4, qrSize: 46 });
-    expect(value.qrSize).toBeLessThanOrEqual(value.printableWidth - 2 * value.margin);
-  });
-
-  it("replaces the large QR saved on a till before, and keeps its other settings", () => {
-    localStorage.setItem(PRINT_PREFERENCES_KEY, JSON.stringify({ ...DEFAULT_PRINT_PREFERENCES, qrSize: 42, margin: 2, pageLength: "fit" }));
-    expect(loadPrintPreferences()).toEqual({ ...DEFAULT_PRINT_PREFERENCES, qrSize: 21, margin: 2, pageLength: "fit" });
-    localStorage.setItem(PRINT_PREFERENCES_KEY, JSON.stringify({ ...DEFAULT_PRINT_PREFERENCES, qrSize: 26 }));
-    expect(loadPrintPreferences().qrSize).toBe(26);
+  it("ignores a QR size saved on a till before, and keeps its other settings", () => {
+    localStorage.setItem(PRINT_PREFERENCES_KEY, JSON.stringify({ ...DEFAULT_PRINT_PREFERENCES, qrSize: 42, qrSizeVersion: 2, margin: 2, pageLength: "fit" }));
+    expect(loadPrintPreferences()).toEqual({ ...DEFAULT_PRINT_PREFERENCES, margin: 2, pageLength: "fit" });
   });
 });
 
 describe("print service", () => {
-  const saleJob = async (selection: "both" | "receipt" = "both") => buildSaleDocument(t, sale, await createReceiptQr(TOKEN), selection, prefs);
+  const saleJob = async (selection: "both" | "receipt" = "both") => buildSaleDocument(t, sale, await createReceiptQr(TOKEN), selection);
 
   it("opens one dialog for the receipt then one for the stub, without a popup or a network call", async () => {
     const open = vi.spyOn(window, "open").mockReturnValue(null); // a blocked popup
@@ -228,7 +229,7 @@ describe("print service", () => {
     const source = await saleJob();
     const noQr = { ...source, sections: [source.sections[0], { ...source.sections[1], html: "<p>stub</p>" }] };
     await expect(printDocument(noQr, { key: nextKey() })).rejects.toMatchObject({ code: "qr-missing" });
-    const other = buildSaleDocument(t, sale, await createReceiptQr(TOKEN.replace("xyz", "xyw")), "stub", prefs);
+    const other = buildSaleDocument(t, sale, await createReceiptQr(TOKEN.replace("xyz", "xyw")), "stub");
     await expect(printDocument({ ...source, sections: [source.sections[0], other.sections[0]] }, { key: nextKey() })).rejects.toMatchObject({ code: "qr-invalid" });
     expect(frames.printed).toEqual([]);
   });

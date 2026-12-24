@@ -1705,7 +1705,6 @@
       "paperWidth": "Largeur du papier",
       "preview": "Aperçu du reçu",
       "printableWidth": "Largeur imprimable (mm)",
-      "qrSize": "Taille du QR (mm)",
       "reset": "Valeurs par défaut",
       "saleDocuments": "Documents imprimés après une vente",
       "sampleCustomer": "Client test",
@@ -2249,30 +2248,25 @@
     "customer": "Client",
     "goods": "Articles à contrôler",
     "expenseReceipt": "REÇU DE DÉPENSE",
-    "expenseReceiptHelp": "Ce reçu se scanne dans « Historique des sorties ».",
+    "expenseReceiptHelp": "Seul le superviseur caisse le scanne, dans « Validation paiement ».",
     "board": {
-      "payment": {
-        "waiting": "À payer",
-        "done": "Payés aujourd'hui",
-        "waitingEmpty": "Aucune vente en attente de paiement.",
-        "doneEmpty": "Aucun paiement validé aujourd'hui."
-      },
-      "exit": {
-        "waiting": "Payés, à contrôler",
-        "done": "Sortis aujourd'hui",
-        "waitingEmpty": "Aucun reçu payé n'attend le contrôle.",
-        "doneEmpty": "Aucune sortie contrôlée aujourd'hui."
-      },
+      "waiting": "Payés, à contrôler",
+      "done": "Sortis aujourd'hui",
+      "waitingEmpty": "Aucun reçu payé n'attend le contrôle.",
+      "doneEmpty": "Aucune sortie contrôlée aujourd'hui.",
       "pieces_one": "{{count}} pièce",
       "pieces_other": "{{count}} pièces",
-      "soldAt": "Vendu à {{time}}",
       "paid": "Payé : {{by}}",
       "out": "Sorti : {{by}}",
-      "isOut": "Sorti",
-      "notOut": "Pas encore sorti",
       "more_one": "et {{count}} autre",
       "more_other": "et {{count}} autres"
-    }
+    },
+    "approveBothSubtitle": "Reçus de vente par défaut. Choisissez les dépenses pour remettre l'argent d'une sortie.",
+    "choice": "Que scannez-vous ?",
+    "saleReceipts": "Reçus de vente",
+    "expenseReceipts": "Reçus de dépense",
+    "eitherPaper": "Le reçu du client ou la souche : un seul des deux suffit.",
+    "saleTitle": "Paiement d'une vente"
   },
   "server": {
     "accesLimiteAuxDonneesDuJour": "Accès limité aux données du jour.",

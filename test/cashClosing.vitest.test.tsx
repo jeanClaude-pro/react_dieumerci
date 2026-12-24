@@ -306,7 +306,7 @@ test("the supervisor is reminded of receipts not scanned before counting", async
   handler = (_method, path) => (path === "/cash-closings/today" ? state : { data: [] });
   open("cashier_supervisor");
   expect(await screen.findByText("3 reçus de dépense imprimés ne sont pas encore scannés.")).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "Scanner les reçus" })).toHaveAttribute("href", "/sortiehistory");
+  expect(screen.getByRole("link", { name: "Scanner les reçus" })).toHaveAttribute("href", "/payment-approval");
   cleanup();
   state = today({ receiptsToScan: 0 });
   open("cashier_supervisor");

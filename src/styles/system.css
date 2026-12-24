@@ -960,6 +960,10 @@ html[data-color-scheme="dark"] .filter-chip.is-active {
 /* The one labelled action of the accounts table on wide screens. */
 .ui-table td[data-actions] .reset-button { display: inline-flex; align-items: center; gap: 0.375rem; width: auto; padding: 0.375rem 0.625rem; border: 1px solid var(--border); font-size: 0.8125rem; font-weight: 550; white-space: nowrap; }
 
+/* Choice between the two scans of "Validation paiement" */
+.scan-choice { display: grid; }
+.scan-choice > button { min-height: 3rem; font-size: 0.9375rem; white-space: normal; }
+
 /* Giving the money of a validated expense: scan area and answer ------------- */
 .expense-scanner { overflow: hidden; border-color: var(--forest-300); }
 .expense-scanner-head { display: flex; align-items: center; gap: 0.875rem; padding: 1.125rem 1.25rem 0.75rem; }

@@ -621,7 +621,7 @@ export default function NewSale() {
           if (currentToken !== sale.receiptToken) throw new Error(t("printing.error.saleChanged"));
         }
         const qr = await createReceiptQr(sale.receiptToken);
-        return buildSaleDocument(t, sale.receipt, qr, selection, loadPrintPreferences());
+        return buildSaleDocument(t, sale.receipt, qr, selection);
       },
       (sectionIds) => sectionIds.forEach((id) => sale.opened.add(id)),
     );

@@ -1,7 +1,8 @@
 /**
  * Thermal print preferences of this device (each till has its own printer),
  * kept in localStorage. They only cover what a web page controls: layout and
- * document choice. Printer selection, paper cut and print density belong to
+ * document choice. The QR size is no preference: it is the same everywhere
+ * (QR_SIZE_MM in receiptQr.ts). Printer selection, paper cut and print density belong to
  * the operating system's printer driver.
  */
 export type PaperWidth = 80 | 58;
@@ -14,7 +15,6 @@ export interface PrintPreferences {
   /** Width the print head really covers: 72 mm on 80 mm Epson TM-T20 printers. */
   printableWidth: number;
   margin: number;
-  qrSize: number;
   pageLength: PageLength;
   saleDocuments: SaleDocumentSelection;
 }
@@ -25,15 +25,13 @@ export const DEFAULT_PRINT_PREFERENCES: PrintPreferences = {
   paperWidth: 80,
   printableWidth: 72,
   margin: 1,
-  // 4 printer dots per module for a sale: read easily, and saves paper.
-  qrSize: 21,
   pageLength: "driver",
   saleDocuments: "both",
 };
 
 export const PRINT_LIMITS = {
-  80: { printableWidth: { min: 60, max: 76, default: 72 }, qrSize: { min: 21, max: 30 } },
-  58: { printableWidth: { min: 40, max: 54, default: 48 }, qrSize: { min: 21, max: 30 } },
+  80: { printableWidth: { min: 60, max: 76, default: 72 } },
+  58: { printableWidth: { min: 40, max: 54, default: 48 } },
   margin: { min: 0, max: 4 },
 } as const;
 
@@ -49,13 +47,10 @@ export function normalizePrintPreferences(input: unknown): PrintPreferences {
   const limits = PRINT_LIMITS[paperWidth];
   const printableWidth = bounded(raw.printableWidth, limits.printableWidth.min, limits.printableWidth.max, limits.printableWidth.default);
   const margin = bounded(raw.margin, PRINT_LIMITS.margin.min, PRINT_LIMITS.margin.max, DEFAULT_PRINT_PREFERENCES.margin);
-  const qrRoom = printableWidth - margin * 2;
-  const qrSize = Math.min(qrRoom, bounded(raw.qrSize, limits.qrSize.min, limits.qrSize.max, Math.min(DEFAULT_PRINT_PREFERENCES.qrSize, limits.qrSize.max)));
   return {
     paperWidth,
     printableWidth,
     margin,
-    qrSize,
     pageLength: raw.pageLength === "fit" ? "fit" : "driver",
     saleDocuments: raw.saleDocuments === "receipt" || raw.saleDocuments === "stub" ? raw.saleDocuments : "both",
   };
@@ -63,10 +58,7 @@ export function normalizePrintPreferences(input: unknown): PrintPreferences {
 
 export function loadPrintPreferences(): PrintPreferences {
   try {
-    const stored = JSON.parse(localStorage.getItem(PRINT_PREFERENCES_KEY) || "null");
-    // Saved on this till when the QR was much larger (42 mm): use the short one.
-    if (stored && Number(stored.qrSize) > PRINT_LIMITS[80].qrSize.max) delete stored.qrSize;
-    return normalizePrintPreferences(stored);
+    return normalizePrintPreferences(JSON.parse(localStorage.getItem(PRINT_PREFERENCES_KEY) || "null"));
   } catch {
     return { ...DEFAULT_PRINT_PREFERENCES };
   }

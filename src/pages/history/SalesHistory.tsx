@@ -58,9 +58,9 @@ import { getVerifiedUserRaw } from "../../lib/sessionManager";
 import PrintStatus from "../../components/printing/PrintStatus";
 import SalePrintButtons from "../../components/printing/SalePrintButtons";
 import { printErrorMessage } from "../../printing/printErrors";
-import { loadPrintPreferences, type SaleDocumentSelection } from "../../printing/printPreferences";
+import { type SaleDocumentSelection } from "../../printing/printPreferences";
 import { requestReceiptToken } from "../../printing/receiptAuthorization";
-import { createReceiptQr } from "../../printing/receiptQr";
+import { createReceiptQr, QR_SIZE_MM } from "../../printing/receiptQr";
 import { buildSaleDocument } from "../../printing/saleDocuments";
 import { usePrintJob } from "../../printing/usePrintJob";
 
@@ -866,7 +866,7 @@ export default function SalesHistory() {
         salesPerson: sale.salesPerson || t("entryHistory.notSpecified"),
         date: formatDate(sale.createdAt),
         receiptNumber: sale.saleId,
-      }, qr, selection, loadPrintPreferences());
+      }, qr, selection);
     });
 
   const generateReceiptPDF = async (sale: Sale) => {
@@ -940,11 +940,16 @@ export default function SalesHistory() {
       yPos += 15;
     });
 
-    // Totals
+    // Totals, QR code and closing lines stay together on one page.
+    if (yPos > 200) {
+      doc.addPage();
+      yPos = 20;
+    }
     yPos += 7;
     doc.text(P(`${t("salesHistory.subtotal")} ${compactDualSaleTotal(sale.subtotal, sale.items, sale.exchangeRate)}`), 20, yPos);
     doc.text(P(`${t("common.total")}: ${compactDualSaleTotal(sale.total, sale.items, sale.exchangeRate)}`), 20, yPos + 5);
-    doc.addImage(qrDataUrl, "PNG", 92.5, yPos + 8, 25, 25);
+    doc.addImage(qrDataUrl, "PNG", 105 - QR_SIZE_MM / 2, yPos + 8, QR_SIZE_MM, QR_SIZE_MM);
+    yPos += QR_SIZE_MM - 25; // the lines below were placed for a 25 mm code
     doc.setFontSize(8);
     doc.setFont("helvetica", "bold");
     doc.text(P(t("newSale.receipt.promoTitle")), 105, yPos + 37, { align: "center" });

@@ -3,10 +3,7 @@ import { festiveGreetingHtml } from "../utils/festiveGreeting";
 import { escapeHtml } from "./html";
 import { line, pair, shopHeader, thermalPage, type ShopIdentity } from "./receiptParts";
 import type { PrintDocument, PrintSection } from "./printDocument";
-import { qrPrintSizeMm, type QrImage } from "./receiptQr";
-
-/** The expense code fits the smallest QR format: 4 printer dots per module, like a sale's. */
-const EXPENSE_QR_MM = 15;
+import { qrImageHtml, type QrImage } from "./receiptQr";
 
 export interface EntryPrintData {
   shop: ShopIdentity;
@@ -104,9 +101,8 @@ export function buildEntryDocument(
 }
 
 function expenseQrBlock(t: TFunction, qr: QrImage): string {
-  const size = `${qrPrintSizeMm(qr.modules, EXPENSE_QR_MM).toFixed(3)}mm`;
   return `<div class="receipt-qr">
-        <img src="${escapeHtml(qr.dataUrl)}" style="width:${size};height:${size}" alt="${escapeHtml(t("expenseReceipt.print.qrAlt"))}">
+        ${qrImageHtml(qr, t("expenseReceipt.print.qrAlt"))}
         <div class="qr-promo">
           <div>${escapeHtml(t("expenseReceipt.print.scan"))}</div>
           <div>${escapeHtml(t("expenseReceipt.print.once"))}</div>

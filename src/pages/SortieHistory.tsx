@@ -4,7 +4,7 @@ import Dialog from "../components/ui/Dialog";
 import { EmptyState, LoadingState } from "../components/ui/States";
 import PeriodPicker from "../components/inventory/PeriodPicker";
 
-import { useCallback, useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { formatDateTimeGMT2, formatTimeGMT2 } from "../utils/dateUtils";
 import { useTranslation } from "react-i18next";
 import { useLiveRefresh } from "../lib/live";
@@ -48,10 +48,8 @@ import PrintStatus from "../components/printing/PrintStatus";
 import { buildExpenseDocument } from "../printing/cashDocuments";
 import { usePrintJob } from "../printing/usePrintJob";
 import { createExpenseQr, type QrImage } from "../printing/receiptQr";
-import { useAuth } from "../hooks/useAuth";
 import { ApiError } from "../lib/request";
 import { expenseReceiptApi, type Payout } from "../expenseReceipts/api";
-import ExpenseScanner from "../expenseReceipts/ExpenseScanner";
 import { ActionDialog } from "./cashClosing/parts";
 
 interface ExpenseItem {
@@ -185,7 +183,6 @@ export default function SortieHistory() {
   const [message, setMessage] = useState<string | null>(null);
   const { state: printState, busy: printBusy, run: runPrintJob } = usePrintJob();
   // Receipts with a control QR: printed once, reopened by an administrator.
-  const { user } = useAuth();
   const [printingExpense, setPrintingExpense] = useState<ExpenseItem | null>(null);
   const [reopeningExpense, setReopeningExpense] = useState<ExpenseItem | null>(null);
   const [reopening, setReopening] = useState(false);
@@ -853,9 +850,6 @@ export default function SortieHistory() {
     }
   };
 
-  // The list follows a scan without the page blinking for the next one.
-  const refreshAfterScan = useCallback(() => { void fetchExpensesRef.current(true); }, []);
-
   // Check if user can edit this expense
   const canEditExpense = (expense: ExpenseItem): boolean => {
     if (userPermissions.isAdmin || userPermissions.canEditAll) {
@@ -1001,8 +995,6 @@ export default function SortieHistory() {
           </button>
         </>}
       />
-
-      {user?.role === "cashier_supervisor" && <ExpenseScanner onPaid={refreshAfterScan} />}
 
       <SummaryStats />
 

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { BrowserQRCodeReader, type IScannerControls } from "@zxing/browser";
-import { Camera, CameraOff, CircleCheckBig, OctagonX, ScanLine, TriangleAlert } from "lucide-react";
+import { Camera, CameraOff, CircleCheckBig, HandCoins, OctagonX, ReceiptText, ScanLine, TriangleAlert } from "lucide-react";
 import { serverUrl } from "../utils/constants";
 import { useAuth } from "../hooks/useAuth";
 import { AUTH_TOKEN_KEY, SESSION_INVALIDATED_EVENT } from "../lib/sessionManager";
@@ -15,7 +15,8 @@ import { createScannerCaptureBuffer } from "../utils/scannerCaptureBuffer";
 import { isEditableTarget } from "../utils/scannerFocusGuard";
 import { createBoundedQueue } from "../utils/scannerQueue";
 import { performReceiptScan, describeHttpErrorMessage } from "../utils/receiptScanClient";
-import { canUseCamera } from "../utils/cameraAccess";
+import { canScanExpenses, canUseCamera } from "../utils/cameraAccess";
+import ExpenseScanner, { type ExpenseScannerHandle } from "../expenseReceipts/ExpenseScanner";
 import { cameraReducer, INITIAL_CAMERA_STATE } from "../utils/cameraStateMachine";
 import { useTranslation } from "react-i18next";
 import { serverMessage } from "../i18n/serverMessages";
@@ -42,15 +43,21 @@ interface ScanResult {
 const RESULT_DISPLAY_MS = 20_000;
 // Shorter than any prefix: somebody typing, not a receipt.
 const SHORTEST_SCAN = 5;
-const EXPENSE_CODE = /^DEP:/;
+const EXPENSE_CODE = /^DEP:/i;
 const REFOCUS_DELAY_MS = 50;
 const BLUR_RECOVERY_DELAY_MS = 120;
 const BUFFER_INACTIVITY_MS = 400;
 const CAMERA_DECODE_LOCK_MS = 750;
 
 /**
+ * "Validation paiement" (approve) and "Contrôle sortie" (verify). The USB
+ * scanner is read once for the whole page. In "Validation paiement", the
+ * cashier supervisor chooses between sales (selected on opening) and expenses.
+ * Nobody else sees that choice, and the server refuses expense codes from
+ * anybody else. A receipt of the other kind selects its own scan by itself.
+ *
  * `onScanned` runs after every answer of the server; `children` are shown
- * below the scanner (the receipts waiting and handled, see ScanControl).
+ * below the scanner (at the exit: the receipts waiting and handled).
  */
 export default function ReceiptScannerPage({ mode, onScanned, children }: { mode: ScannerMode; onScanned?: (receiptNumber?: string) => void; children?: React.ReactNode }) {
   const { user } = useAuth();
@@ -61,6 +68,10 @@ export default function ReceiptScannerPage({ mode, onScanned, children }: { mode
   const onScannedRef = useRef(onScanned);
   onScannedRef.current = onScanned;
   const isAdmin = canUseCamera(user?.role);
+  const scansExpenses = mode === "approve" && canScanExpenses(user?.role);
+  const expenseRef = useRef<ExpenseScannerHandle>(null);
+  const [kind, setKind] = useState<"sale" | "expense">("sale");
+  const showsSale = !scansExpenses || kind === "sale";
 
   const [result, setResult] = useState<ScanResult | null>(null);
   const [processing, setProcessing] = useState(false);
@@ -83,7 +94,7 @@ export default function ReceiptScannerPage({ mode, onScanned, children }: { mode
   const processingRef = useRef(false);
   const queueRef = useRef(createBoundedQueue<string>());
   const deduperRef = useRef(createScanDeduper(2500));
-  const captureBufferRef = useRef(createScannerCaptureBuffer(["EDM1:", "DEP:"]));
+  const captureBufferRef = useRef(createScannerCaptureBuffer(["EDM1:", "DEP:", "dep:"]));
   // Key of a scan still without an answer, kept for the same receipt scanned again.
   const unansweredRef = useRef<{ token: string; key: string } | null>(null);
   const resultBoxRef = useRef<HTMLElement>(null);
@@ -126,9 +137,17 @@ export default function ReceiptScannerPage({ mode, onScanned, children }: { mode
 
   const processOneToken = useCallback(async (token: string, myGeneration: number) => {
     if (EXPENSE_CODE.test(token)) {
+      if (expenseRef.current) {
+        setKind("expense");
+        setResult(null); // one answer on the screen: this receipt's
+        await expenseRef.current.submit(token.toUpperCase()); // Caps Lock changes what a scanner types
+        return;
+      }
       if (generationRef.current === myGeneration) setResult({ code: "INVALID", message: tRef.current("scanner.expenseReceipt"), detail: tRef.current("scanner.expenseReceiptHelp") });
       return;
     }
+    setKind("sale");
+    expenseRef.current?.clear();
     if (!isValidReceiptToken(token)) {
       devLog("qr format check failed");
       if (generationRef.current === myGeneration) setResult({ code: "INVALID", message: tRef.current("scanner.invalid") });
@@ -503,6 +522,12 @@ export default function ReceiptScannerPage({ mode, onScanned, children }: { mode
     ? ({ APPROVED: "scanner.exitAllowed", PENDING: "scanner.exitDenied", ALREADY_VERIFIED: "scanner.alreadyOut" } as Record<string, string>)[result.code]
     : ({ ALREADY_APPROVED: "scanner.alreadyPaid" } as Record<string, string>)[result.code];
 
+  const choose = (next: "sale" | "expense") => {
+    setKind(next);
+    setResult(null);
+    expenseRef.current?.clear();
+  };
+
   const statusLabel = sessionExpired
     ? t("scanner.sessionExpired")
     : processing
@@ -519,18 +544,26 @@ export default function ReceiptScannerPage({ mode, onScanned, children }: { mode
             {mode === "approve" ? t("scanner.approveTitle") : t("scanner.verifyTitle")}
           </h1>
           <p className="page-subtitle">
-            {mode === "approve" ? t("scanner.approveSubtitle") : t("scanner.verifySubtitle")}
+            {t(mode === "verify" ? "scanner.verifySubtitle" : scansExpenses ? "scanner.approveBothSubtitle" : "scanner.approveSubtitle")}
           </p>
           </div>
         </header>
 
-        <section className="card p-5 sm:p-6">
+        {scansExpenses && (
+          <div className="segmented scan-choice" role="radiogroup" aria-label={t("scanner.choice")}>
+            <button type="button" role="radio" aria-checked={kind === "sale"} disabled={processing} onClick={() => choose("sale")}><ReceiptText aria-hidden="true" />{t("scanner.saleReceipts")}</button>
+            <button type="button" role="radio" aria-checked={kind === "expense"} disabled={processing} onClick={() => choose("expense")}><HandCoins aria-hidden="true" />{t("scanner.expenseReceipts")}</button>
+          </div>
+        )}
+
+        <section hidden={!showsSale} className="card p-5 sm:p-6" aria-labelledby={scansExpenses ? "sale-scanner-title" : undefined}>
+          {scansExpenses && <h2 id="sale-scanner-title" className="section-title mb-3">{t("scanner.saleTitle")}</h2>}
           <div className={`flex items-center gap-3 ${statusColor}`} aria-live="polite">
             <ScanLine className="h-6 w-6" aria-hidden="true" />
             <span className="text-lg font-semibold tracking-wide">{statusLabel}</span>
           </div>
           <p className="mt-2 text-sm text-slate-600">
-            {t("scanner.usbHint")}
+            {t("scanner.usbHint")} {t("scanner.eitherPaper")}
           </p>
           <input
             ref={inputRef}
@@ -594,6 +627,8 @@ export default function ReceiptScannerPage({ mode, onScanned, children }: { mode
             {cameraMachine.error && <p className="mt-3 text-sm font-medium text-red-700">{cameraMachine.error}</p>}
           </section>
         )}
+
+        {scansExpenses && <ExpenseScanner ref={expenseRef} hidden={showsSale} onAnswer={() => setKind("expense")} />}
 
         {children}
       </div>
