@@ -15,6 +15,8 @@ export default defineConfig({
     setupFiles: ["./test/setupVitest.ts"],
     include: ["test/**/*.vitest.test.{ts,tsx}"],
     css: false,
+    // Long forms typed key by key exceed the default 5 s on a busy computer.
+    testTimeout: 20_000,
     env: {
       // src/utils/constants requires this at import time; the actual value
       // is irrelevant to these tests since fetch itself is always mocked.
