@@ -9,8 +9,14 @@ import { teardownPush } from "./push";
 /** Asks AuthProvider to re-check the session with the server now. */
 export const SESSION_RECHECK_EVENT = "session:recheck";
 
-export async function teardownNotifications(token: string | null, timeoutMs = 3000): Promise<void> {
+/**
+ * `keepDevice`: logged out for inactivity. The administrator still receives
+ * alerts on this device (their texts carry no name and no amount); opening one
+ * asks to sign in.
+ */
+export async function teardownNotifications(token: string | null, timeoutMs = 3000, keepDevice = false): Promise<void> {
   stopNotifications();
+  if (keepDevice) return;
   const work = (async () => {
     await clearBadgeState(typeof navigator !== "undefined" ? (navigator as Navigator) : undefined);
     try {

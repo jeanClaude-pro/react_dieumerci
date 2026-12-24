@@ -8,6 +8,7 @@ import { login as loginApi } from "../../services/authService";
 import { useTranslation } from "react-i18next";
 import LanguageToggle from "../../components/ui/LanguageToggle";
 import ThemeToggle from "../../components/ui/ThemeToggle";
+import { IDLE_LIMIT_MS } from "../../lib/idleSession";
 import { serverMessage } from "../../i18n/serverMessages";
 import PhoneField from "../../phone/PhoneField";
 import { DEFAULT_COUNTRY, toE164 } from "../../phone/countries";
@@ -37,6 +38,7 @@ const LoginPage = () => {
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const passwordChanged = searchParams.get("reason") === "password-changed";
+  const inactive = searchParams.get("reason") === "inactivity";
 
   React.useEffect(() => {
     if (searchParams.get("reason") === "session-expired") {
@@ -121,6 +123,8 @@ const LoginPage = () => {
           </div>
 
           {passwordChanged && !error && <div className="alert alert-success mb-4" role="status">{t("account.password.changed")}</div>}
+
+          {inactive && !error && <div className="alert alert-info mb-4" role="status">{t("login.inactive", { count: IDLE_LIMIT_MS / 60_000 })}</div>}
 
           <form onSubmit={handleSubmit} className="grid gap-4" noValidate={method === "phone" && !phone.national}>
             <div className="segmented login-method" role="radiogroup" aria-label={t("login.method")}>

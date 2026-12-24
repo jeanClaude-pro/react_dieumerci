@@ -126,7 +126,42 @@ export interface ClosingDetail {
   events: ClosingEvent[];
 }
 
-export interface Declaration { physicalCashUSD: number; physicalCashFC: number; observations: string }
+export interface Declaration { physicalCashUSD: number; observations: string }
+
+export interface CountedDay {
+  id: string;
+  businessDate: string;
+  status: ClosingStatus;
+  declaredByName: string;
+  submittedAt: string | null;
+  reviewRequired: boolean;
+  outcome: Outcome;
+  netCashUSD: number;
+  openingKnown: boolean;
+  /** Steps from the net cash to the expected cash; they add up to the cent. */
+  openingUSD: number;
+  otherMethodsUSD: number;
+  timingUSD: number;
+  rateUSD: number;
+  expectedUSD: number;
+  countedUSD: number;
+  counted: { usd: number; fc: number };
+  /** Counted − net cash: positive when the cash is above it. */
+  versusNetUSD: number;
+  gapUSD: number;
+  awaitingPayment: { count: number; usd: number };
+  toHandOver: { count: number; usd: number };
+  earlierHandedOver: { count: number; usd: number };
+}
+
+/** Counted cash beside the net cash of a period. Administrators only. */
+export interface CountedCash {
+  from: string;
+  to: string;
+  totals: { days: number; balancedDays: number; rejectedDays: number; reviewDays: number; netCashUSD: number; shortageUSD: number; surplusUSD: number; gapUSD: number };
+  truncated: boolean;
+  days: CountedDay[];
+}
 
 const base = "/cash-closings";
 export const closingApi = {
@@ -135,6 +170,7 @@ export const closingApi = {
   resubmit: (id: string, body: Declaration) => request<{ closing: OwnClosing }>("POST", `${base}/${id}/resubmit`, body),
   correct: (id: string, body: Declaration & { reason: string }) => request<{ pendingApproval?: boolean }>("POST", `${base}/${id}/correction`, body),
   list: (params: URLSearchParams) => request<{ today: string; data: ClosingRow[]; pagination: Pagination }>("GET", `${base}?${params}`).then((r) => r.data),
+  counted: (from: string, to: string) => request<{ data: CountedCash }>("GET", `${base}/counted?${new URLSearchParams({ from, to })}`).then((r) => r.data.data),
   supervisors: () => request<{ data: { _id: string; name: string }[] }>("GET", `${base}/supervisors`).then((r) => r.data.data),
   detail: (id: string) => request<ClosingDetail>("GET", `${base}/${id}`).then((r) => r.data),
   act: (id: string, action: "validate" | "reject" | "reconcile" | "carry-forward" | "withdraw" | "adjust-opening" | "correction", body: object = {}) =>

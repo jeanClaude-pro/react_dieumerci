@@ -4,6 +4,7 @@ import { Camera, CameraOff, CircleCheckBig, HandCoins, Loader2, OctagonX, ScanLi
 import { useTranslation } from "react-i18next";
 import { formatDateTime, formatFC, formatUSD } from "../i18n/format";
 import { createAttemptKey } from "../lib/attemptKey";
+import { signalUse } from "../lib/idleSession";
 import { ApiError } from "../lib/request";
 import { cameraReducer, INITIAL_CAMERA_STATE } from "../utils/cameraStateMachine";
 import { sanitizeScannerValue } from "../utils/scannerInput";
@@ -112,6 +113,7 @@ export default function ExpenseScanner({ ref, hidden = false, onAnswer }: { ref?
         if (!decoded || cameraRun.current !== run) return;
         // One receipt at a time: read, close the camera, show the answer.
         stopCamera();
+        signalUse();
         void confirmRef.current(decoded.getText());
       });
       if (cameraRun.current !== run) { try { started.stop(); } catch { /* already gone */ } return; }

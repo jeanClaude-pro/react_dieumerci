@@ -18,6 +18,7 @@ import { performReceiptScan, describeHttpErrorMessage } from "../utils/receiptSc
 import { canScanExpenses, canUseCamera } from "../utils/cameraAccess";
 import ExpenseScanner, { type ExpenseScannerHandle } from "../expenseReceipts/ExpenseScanner";
 import { cameraReducer, INITIAL_CAMERA_STATE } from "../utils/cameraStateMachine";
+import { signalUse } from "../lib/idleSession";
 import { useTranslation } from "react-i18next";
 import { serverMessage } from "../i18n/serverMessages";
 import { formatDateTime, formatUSD } from "../i18n/format";
@@ -339,6 +340,7 @@ export default function ReceiptScannerPage({ mode, onScanned, children }: { mode
         if (cameraGenerationRef.current !== myCameraGeneration) return; // stale decode callback
         if (cameraDecodeLockedRef.current) return;
         cameraDecodeLockedRef.current = true;
+        signalUse();
         enqueueToken(decoded.getText());
         window.setTimeout(() => {
           cameraDecodeLockedRef.current = false;

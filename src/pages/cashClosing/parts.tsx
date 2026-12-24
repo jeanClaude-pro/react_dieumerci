@@ -3,7 +3,7 @@ import { AlertTriangle, CheckCircle2, Clock3, CornerDownRight, HandCoins, Refres
 import { useTranslation } from "react-i18next";
 import Dialog from "../../components/ui/Dialog";
 import { formatFC, formatUSD } from "../../i18n/format";
-import { displayStatus, type CarryForwardStatus, type ClosingStatus, type Outcome } from "../../cashClosing/logic";
+import { displayStatus, groupCash, type CarryForwardStatus, type ClosingStatus, type Outcome } from "../../cashClosing/logic";
 
 const STATUS = {
   draft: ["", Clock3], submitted: ["badge-warning", Clock3], validated: ["badge-success", CheckCircle2],
@@ -31,9 +31,11 @@ export function OutcomeBadge({ outcome }: { outcome: Outcome }) {
   return <span className={`badge ${tone}`}><Icon className="w-3.5 h-3.5" aria-hidden="true" />{t(`cashClosing.outcome.${outcome}`)}</span>;
 }
 
-/** Two counted currencies, never merged. */
-export function CashPair({ usd, fc }: { usd: number; fc: number }) {
-  return <div className="amount-summary"><div><small>USD</small><strong>{formatUSD(usd)}</strong></div><div><small>FC</small><strong>{formatFC(fc)}</strong></div></div>;
+/** The counted cash. `fc`: only in closings made before the count in dollars only. */
+export function CashAmount({ usd, fc = 0 }: { usd: number; fc?: number | null }) {
+  const { t } = useTranslation();
+  return <div className={`amount-summary ${fc ? "" : "is-single"}`}><div><small>{fc ? "USD" : t("cashClosing.totalCounted")}</small><strong>{formatUSD(usd)}</strong></div>
+    {Boolean(fc) && <div><small>FC</small><strong>{formatFC(fc!)}</strong></div>}</div>;
 }
 
 /** Confirmation with an optional mandatory reason. Stays open if the action fails. */
@@ -90,20 +92,17 @@ export function ActionDialog({ title, children, confirm, danger = false, reasonL
   );
 }
 
-/** The two amount boxes shared by every declaration, correction and adjustment. */
-export function CashInputs({ usd, fc, onUSD, onFC, invalidUSD, invalidFC, disabled }: {
-  usd: string; fc: string; onUSD: (value: string) => void; onFC: (value: string) => void; invalidUSD: boolean; invalidFC: boolean; disabled?: boolean;
-}) {
+/** The amount box, in dollars, shared by every declaration, correction and adjustment. */
+export function CashInput({ value, onChange, invalid, disabled }: { value: string; onChange: (value: string) => void; invalid: boolean; disabled?: boolean }) {
   const { t } = useTranslation();
   const id = useId();
-  const box = (key: "usd" | "fc", value: string, onChange: (value: string) => void, invalid: boolean) => (
+  return (
     <div className="field">
-      <label className="field-label" htmlFor={`${id}-${key}`}>{t(`cashClosing.form.${key}`)} *</label>
-      <input id={`${id}-${key}`} className="input closing-amount" type="text" inputMode={key === "usd" ? "decimal" : "numeric"} autoComplete="off" placeholder="0"
-        value={value} onChange={(event) => onChange(event.target.value)} required disabled={disabled}
-        aria-invalid={invalid || undefined} aria-describedby={invalid ? `${id}-${key}-error` : undefined} />
-      {invalid && <p id={`${id}-${key}-error`} className="field-error">{t(`cashClosing.form.${key}Invalid`)}</p>}
+      <label className="field-label" htmlFor={id}>{t("cashClosing.form.usd")} *</label>
+      <div className="closing-amount-box"><span aria-hidden="true">$</span><input id={id} className="input closing-amount" type="text" inputMode="decimal" enterKeyHint="done" autoComplete="off" placeholder="0"
+        value={value} onChange={(event) => onChange(event.target.value)} onBlur={() => onChange(groupCash(value))} required disabled={disabled}
+        aria-invalid={invalid || undefined} aria-describedby={invalid ? `${id}-error` : undefined} /></div>
+      {invalid && <p id={`${id}-error`} className="field-error">{t("cashClosing.form.usdInvalid")}</p>}
     </div>
   );
-  return <div className="closing-inputs">{box("usd", usd, onUSD, invalidUSD)}{box("fc", fc, onFC, invalidFC)}</div>;
 }

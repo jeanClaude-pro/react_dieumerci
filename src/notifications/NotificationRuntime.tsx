@@ -5,7 +5,7 @@ import { toast } from "react-toastify";
 import { useAuth } from "../hooks/useAuth";
 import { safeNotificationUrl } from "./logic";
 import { notificationTexts } from "./presentation";
-import { reconcilePush } from "./push";
+import { reconcilePush, teardownPush } from "./push";
 import { applySync, startNotifications, stopNotifications } from "./store";
 import { SESSION_RECHECK_EVENT, teardownNotifications } from "./session";
 
@@ -53,6 +53,11 @@ export default function NotificationRuntime() {
     if (!uid) return;
     void reconcilePush(i18n.language === "en" ? "en" : "fr");
   }, [uid, i18n.language]);
+
+  // An administrator logged out for inactivity left this device registered:
+  // somebody else signing in on it must not receive those alerts.
+  const isOther = Boolean(token && user && !isAdmin);
+  useEffect(() => { if (isOther) void teardownPush(null); }, [isOther]);
 
   // Messages from the service worker: push counts and notification clicks.
   useEffect(() => {

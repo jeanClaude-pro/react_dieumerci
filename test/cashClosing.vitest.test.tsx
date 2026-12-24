@@ -34,7 +34,7 @@ const open = (role: Role, path = "/reports/cash-closing") => {
 const sent = (method: string, path: string) => calls.filter((call) => call.method === method && call.path === path);
 
 const own = (extra = {}) => ({
-  id: ID, businessDate: "2026-12-22", status: "submitted", declaredByName: "Awa", physicalCashUSD: 2500, physicalCashFC: 4200000,
+  id: ID, businessDate: "2026-12-22", status: "submitted", declaredByName: "Awa", physicalCashUSD: 4000, physicalCashFC: 0,
   normalizedPhysicalCashUSD: 4000, normalizedPhysicalCashFC: 11200000, exchangeRate: 2800, observations: "", submittedAt: "2026-12-22T16:00:00Z",
   validatedAt: null, rejectionReason: "", correctionPending: false, ...extra,
 });
@@ -49,20 +49,22 @@ test("the supervisor counts, checks the preview, confirms, and sends once", asyn
     return { data: [] };
   };
   const actor = open("cashier_supervisor");
-  await actor.type(await screen.findByLabelText(/Dollars/), "2500");
+  await screen.findByLabelText(/Dollars/);
   expect(screen.getByRole("button", { name: "Envoyer" })).toBeDisabled();
-  await actor.type(screen.getByLabelText(/Francs/), "4 200 000");
-  expect(screen.getByText("$4,000.00")).toBeInTheDocument();
+  expect(screen.getAllByRole("textbox")).toHaveLength(1);
+  await actor.type(screen.getByLabelText(/Dollars/), "4 000");
+  expect(document.body).not.toHaveTextContent(/\bFC\b|francs?/i);
   expect(screen.getByText(/mardi 22 décembre 2026/)).toBeInTheDocument();
   expect(document.body).not.toHaveTextContent(/théorique|Écart|Trésorerie/);
 
   await actor.click(screen.getByRole("button", { name: "Envoyer" }));
   const dialog = await screen.findByRole("dialog");
   expect(sent("POST", "/cash-closings")).toHaveLength(0);
-  expect(dialog).toHaveTextContent("$2,500.00");
+  expect(dialog).toHaveTextContent("$4,000.00");
+  expect(dialog).not.toHaveTextContent(/\bFC\b|francs?/i);
   await actor.dblClick(within(dialog).getByRole("button", { name: "Confirmer et envoyer" }));
   expect(sent("POST", "/cash-closings")).toHaveLength(1);
-  expect(sent("POST", "/cash-closings")[0].body).toEqual({ physicalCashUSD: 2500, physicalCashFC: 4200000, observations: "" });
+  expect(sent("POST", "/cash-closings")[0].body).toEqual({ physicalCashUSD: 4000, observations: "" });
   state = today({ closing: own(), canCorrect: true });
   await act(async () => answer({ closing: own() }));
   expect(await screen.findByText("C'est envoyé, merci !")).toBeInTheDocument();
@@ -78,7 +80,6 @@ test("after a lost connection the same request is sent again, never a new one", 
   };
   const actor = open("cashier_supervisor");
   await actor.type(await screen.findByLabelText(/Dollars/), "0");
-  await actor.type(screen.getByLabelText(/Francs/), "0");
   await actor.click(screen.getByRole("button", { name: "Envoyer" }));
   const dialog = await screen.findByRole("dialog");
   expect(dialog).toHaveTextContent("Vous déclarez une caisse vide.");
@@ -101,14 +102,13 @@ test("invalid amounts are explained, a note is optional, and nothing else is ask
   expect(usd).toHaveAccessibleDescription(/Montant invalide/);
   await actor.clear(usd);
   await actor.type(usd, "12,5");
-  await actor.type(screen.getByLabelText(/Francs/), "0");
   expect(screen.queryByLabelText(/Observations/)).not.toBeInTheDocument();
-  expect(screen.getAllByRole("textbox")).toHaveLength(2);
+  expect(screen.getAllByRole("textbox")).toHaveLength(1);
   await actor.click(screen.getByRole("button", { name: "Ajouter une note" }));
   await actor.type(screen.getByLabelText(/Observations/), "Billet déchiré");
   await actor.click(screen.getByRole("button", { name: "Envoyer" }));
   await actor.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Confirmer et envoyer" }));
-  await waitFor(() => expect(sent("POST", "/cash-closings")[0].body).toEqual({ physicalCashUSD: 12.5, physicalCashFC: 0, observations: "Billet déchiré" }));
+  await waitFor(() => expect(sent("POST", "/cash-closings")[0].body).toEqual({ physicalCashUSD: 12.5, observations: "Billet déchiré" }));
 });
 
 test("a correction needs a reason and is presented as a request", async () => {
@@ -120,7 +120,7 @@ test("a correction needs a reason and is presented as a request", async () => {
   const actor = open("cashier_supervisor");
   await actor.click(await screen.findByRole("button", { name: "Une erreur ? Demander une correction" }));
   const usd = screen.getByLabelText(/Dollars/);
-  expect(usd).toHaveValue("2500");
+  expect(usd).toHaveValue("4000");
   await actor.clear(usd);
   await actor.type(usd, "2600");
   await actor.click(screen.getByRole("button", { name: "Envoyer" }));
@@ -129,7 +129,7 @@ test("a correction needs a reason and is presented as a request", async () => {
   expect(send).toBeDisabled();
   await actor.type(within(dialog).getByLabelText(/Motif de la correction/), "Billet oublié");
   await actor.click(send);
-  await waitFor(() => expect(sent("POST", `/cash-closings/${ID}/correction`)[0].body).toEqual({ physicalCashUSD: 2600, physicalCashFC: 4200000, observations: "", reason: "Billet oublié" }));
+  await waitFor(() => expect(sent("POST", `/cash-closings/${ID}/correction`)[0].body).toEqual({ physicalCashUSD: 2600, observations: "", reason: "Billet oublié" }));
 });
 
 test("a rejected count is redone from empty boxes, with the administrator's reason", async () => {
@@ -144,7 +144,6 @@ test("without an exchange rate the closing cannot be sent", async () => {
   handler = (_method, path) => (path === "/cash-closings/today" ? today({ rate: null }) : { data: [] });
   const actor = open("cashier_supervisor");
   await actor.type(await screen.findByLabelText(/Dollars/), "1");
-  await actor.type(screen.getByLabelText(/Francs/), "1");
   expect(screen.getByRole("button", { name: "Envoyer" })).toBeDisabled();
   expect(screen.getByRole("alert")).toHaveTextContent("Aucun taux");
 });
@@ -186,6 +185,24 @@ test("the administrator sees the comparison in words, not only in colours", asyn
   expect(row).toHaveTextContent("Manquant de caisse");
 });
 
+test("everything is in dollars; only a closing made earlier still shows its francs", async () => {
+  let current = detail(full({ breakdown: { ...full().breakdown, cashSales: { count: 3, usd: 5000, nativeUSD: 4000, nativeFC: 2800000 } }, currencySplitReliable: false, nativeDiscrepancyUSD: -150 }));
+  handler = adminApi(() => current);
+  open("admin", `/reports/cash-closing?closing=${ID}`);
+  await within(await screen.findByRole("dialog")).findByText("Contenu de la caisse", { selector: "th" });
+  const amounts = () => within(screen.getByRole("dialog")).getAllByRole("row").slice(1).map((row) => row.querySelector("td")!.textContent);
+  expect(amounts()).toEqual(["$0.00", "$5,000.00", "$0.00", "$0.00", "$5,000.00", "$4,850.00", "−$150.00"]);
+  expect(document.body).not.toHaveTextContent(/\bFC\b|francs?|devise/i);
+  cleanup();
+  current = detail(full({ status: "submitted", carryForwardStatus: "none", physicalCashUSD: 3350, physicalCashFC: 4200000 }), { live: { theoreticalNetCashUSD: 5200, expectedNativeUSD: 5000, expectedNativeFC: 0 } });
+  const actor = open("admin", `/reports/cash-closing?closing=${ID}`);
+  const dialog = await screen.findByRole("dialog");
+  expect(await within(dialog).findByText(/\$3,350\.00 \+ 4.200.000 FC/)).toBeInTheDocument();
+  expect(amounts().slice(-2)).toEqual(["$4,850.00", "−$150.00"]);
+  await actor.click(within(dialog).getByRole("button", { name: "Corriger le comptage" }));
+  expect(screen.getByLabelText(/Dollars/)).toHaveValue("4850");
+});
+
 test("filters are applied by the server and restart at the first page", async () => {
   handler = adminApi(() => detail(full()));
   const actor = open("admin");
@@ -206,7 +223,7 @@ test("the cash becomes the next day's entry: explained, sent once, then linked",
   handler = adminApi(() => state, () => new Promise((resolve) => { finish = resolve; }));
   const actor = open("admin", `/reports/cash-closing?closing=${ID}`);
   const dialog = await settle(actor);
-  for (const text of ["$4,850.00", "0 FC", "mardi 22 décembre 2026", "Ce n'est pas une nouvelle recette"]) expect(dialog).toHaveTextContent(text);
+  for (const text of ["$4,850.00", "mardi 22 décembre 2026", "Ce n'est pas une nouvelle recette"]) expect(dialog).toHaveTextContent(text);
   expect(within(dialog).getByRole("radio", { name: /Entrée du lendemain/ })).toBeChecked();
   await actor.dblClick(within(dialog).getByRole("button", { name: "Confirmer l'entrée" }));
   expect(sent("POST", `/cash-closings/${ID}/carry-forward`).map((call) => call.body)).toEqual([{}]);
@@ -291,7 +308,7 @@ test("the closing explains money given on another day; earlier closings show not
   const buttons = await screen.findAllByRole("button", { name: /Examiner/ });
   fireEvent.click(buttons[0]);
   const dialog = await screen.findByRole("dialog");
-  expect(await within(dialog).findByText(/2 dépenses validées non remises : \$30\.00 \+ 28.000 FC/)).toBeInTheDocument();
+  expect(await within(dialog).findByText(/2 dépenses validées non remises : \$40\.00/)).toBeInTheDocument();
   expect(within(dialog).getByText(/1 dépense d'un jour précédent remise ce jour : \$15\.00/)).toBeInTheDocument();
   cleanup();
   current = detail(base);

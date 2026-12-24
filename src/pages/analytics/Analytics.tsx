@@ -10,12 +10,15 @@ import { ErrorState, LoadingState, PermissionDenied } from "../../components/ui/
 import PeriodPicker from "../../components/inventory/PeriodPicker";
 import FinancialTrend from "../../components/finance/FinancialTrend";
 import { initialPeriodSelection, usePeriodRange } from "../../hooks/usePeriodRange";
-import { describePeriod, REPORT_PRESETS } from "../../utils/dashboardPeriod";
+import { describePeriod, presetRange, REPORT_PRESETS } from "../../utils/dashboardPeriod";
 import { serverUrl } from "../../utils/constants";
 import { formatNumber, formatPercent, formatTimeOfDay, formatUSD } from "../../i18n/format";
 import { generateCompanyReport, type ReportSections } from "./reportGenerator";
 import ReportBuilderDialog from "./ReportBuilderDialog";
 import { CashBridge, KpiCard, ProductPerformance, RankedList, type ProductRow } from "./ReportParts";
+import CashCheck, { CashGapTag } from "./CashCheck";
+import { countedCashCells } from "../../cashClosing/countedCells";
+import { closingApi, type CountedCash } from "../../cashClosing/api";
 import { useLiveRefresh } from "../../lib/live";
 import { getVerifiedUserRaw } from "../../lib/sessionManager";
 
@@ -180,7 +183,7 @@ export default function Analytics() {
   // Separate request: the report stays available if this one fails.
   const [cashPosition, setCashPosition] = useState<CashPosition | null>(null);
   const positionFor = useRef("");
-  useLiveRefresh(["sales", "entries", "expenses"], () => setRefreshKey((value) => value + 1));
+  useLiveRefresh(["sales", "entries", "expenses", "closings"], () => setRefreshKey((value) => value + 1));
   useEffect(() => {
     if (!accessVerified || !range) return;
     let current = true;
@@ -192,6 +195,26 @@ export default function Analytics() {
       .then((response) => (response.ok ? response.json() : null))
       .then((payload) => { if (current) setCashPosition(payload?.data ?? null); })
       .catch(() => {});
+    return () => { current = false; };
+  }, [accessVerified, range, refreshKey]);
+
+  // Cash counted by the supervisor, compared by the server.
+  const [counted, setCounted] = useState<CountedCash | null>(null);
+  const [countedFailed, setCountedFailed] = useState(false);
+  const countedFor = useRef("");
+  useEffect(() => {
+    if (!accessVerified || !range) return;
+    let current = true;
+    const period = `${range.from}|${range.to}`;
+    if (countedFor.current !== period) setCounted(null);
+    countedFor.current = period;
+    setCountedFailed(false);
+    closingApi.counted(range.from, range.to)
+      .then((data) => {
+        if (!Array.isArray(data?.days) || !data.totals) throw new Error("Unexpected answer");
+        if (current) setCounted(data);
+      })
+      .catch(() => { if (current) setCountedFailed(true); });
     return () => { current = false; };
   }, [accessVerified, range, refreshKey]);
 
@@ -217,6 +240,7 @@ export default function Analytics() {
       sections: options.sections,
       analytics,
       cashPosition,
+      countedCells: countedCashCells(t, counted),
       adminUsername: adminName,
       adminSignatureText: options.signatureText,
       hasSignature: options.hasSignature,
@@ -323,7 +347,7 @@ export default function Analytics() {
               <KpiCard icon={<Receipt />} label={t("reports.kpi.expenses")} value={formatUSD(analytics.totalValidatedExpenses)}
                 delta={trends?.expenseGrowth} inverseDelta hint={t("reports.kpi.expensesHint")} />
               <KpiCard tone={analytics.netRevenue < 0 ? "loss" : "gain"} icon={<WalletCards />} label={t("reports.kpi.netCash")}
-                value={formatUSD(analytics.netRevenue)} delta={trends?.netCashGrowth} hint={t("reports.kpi.netCashHint")} />
+                value={formatUSD(analytics.netRevenue)} delta={trends?.netCashGrowth} extra={<CashGapTag counted={counted} />} hint={t("reports.kpi.netCashHint")} />
               <KpiCard icon={<ShoppingBag />} label={t("reports.kpi.sales")} value={formatNumber(analytics.totalSales, 0)}
                 delta={trends?.salesGrowth} hint={t("reports.kpi.salesHint")} />
               <KpiCard icon={<ShoppingCart />} label={t("reports.kpi.averageTicketLabel")} value={formatUSD(analytics.averageTicket ?? 0)}
@@ -336,6 +360,9 @@ export default function Analytics() {
           </section>
         )}
       </div>
+
+      {range && <CashCheck counted={counted} failed={countedFailed} oneDay={range.from === range.to ? range.from : null}
+        today={range.from === range.to && range.to === presetRange("today").to} onRetry={() => setRefreshKey((value) => value + 1)} />}
 
       {error && !analytics ? (
         <div className="card"><ErrorState title={t("reports.errorTitle")} action={<button type="button" className="btn btn-primary" onClick={() => setRefreshKey((value) => value + 1)}><RefreshCw aria-hidden="true" />{t("common.retry")}</button>}>{error}</ErrorState></div>

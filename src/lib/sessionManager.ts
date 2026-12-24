@@ -26,7 +26,7 @@ export function getVerifiedUserRaw(): string | null {
   return verifiedUser ? JSON.stringify(verifiedUser) : null;
 }
 
-export type SessionInvalidationReason = "expired" | "unauthorized";
+export type SessionInvalidationReason = "expired" | "unauthorized" | "inactive";
 
 /**
  * Dispatched on `window` synchronously from invalidateSession(), before the
@@ -123,7 +123,7 @@ export function invalidateSession(reason: SessionInvalidationReason): void {
     const returnTo = pathname === "/login" ? "" : `${pathname}${search}`;
 
     const params = new URLSearchParams();
-    params.set("reason", "session-expired");
+    params.set("reason", reason === "inactive" ? "inactivity" : "session-expired");
     if (returnTo) params.set("returnTo", returnTo);
 
     window.location.href = `/login?${params.toString()}`;

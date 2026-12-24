@@ -1092,7 +1092,8 @@
       "phone": "Téléphone",
       "email": "E-mail"
     },
-    "invalidPhone": "Numéro de téléphone ou mot de passe incorrect"
+    "invalidPhone": "Numéro de téléphone ou mot de passe incorrect",
+    "inactive": "Vous avez été déconnecté après {{count}} minutes sans activité. Reconnectez-vous pour continuer."
   },
   "nav": {
     "allModules": "Tous les modules",
@@ -2054,6 +2055,59 @@
       "differences": "Écarts constatés aux comptages",
       "closing": "Caisse de clôture",
       "withdrawn": "Caisse retirée"
+    },
+    "cash": {
+      "title": "Contrôle de la caisse",
+      "help": "L'argent compté par le superviseur caisse, comparé à la trésorerie nette.",
+      "verdict": {
+        "balanced": "La caisse est juste",
+        "shortage": "Il manque de l'argent en caisse",
+        "surplus": "Il y a de l'argent en trop"
+      },
+      "countedBy": "Comptée par {{name}} à {{time}}",
+      "step": {
+        "opening": "Caisse d'ouverture",
+        "openingHelp": "Argent déjà en caisse le matin",
+        "otherMethods": "Paiements hors espèces",
+        "otherMethodsHelp": "Mobile money, carte, virement : pas dans la caisse",
+        "timing": "Ventes non encaissées ce jour",
+        "timingHelp": "Paiement pas encore confirmé, ou confirmé un autre jour",
+        "rate": "Effet du taux de change",
+        "rateHelp": "Francs évalués au taux de la clôture"
+      },
+      "expected": "Attendu en caisse",
+      "counted": "Compté en caisse",
+      "gap": "Différence",
+      "shortages": "Manquants",
+      "surpluses": "En trop",
+      "balancedDays": "Journées justes",
+      "daysCounted_one": "{{count}} journée comptée",
+      "daysCounted_other": "{{count}} journées comptées",
+      "periodTitle_one": "{{count}} journée comptée",
+      "periodTitle_other": "{{count}} journées comptées",
+      "dayLine": "Nette {{net}} · Compté {{counted}}",
+      "showDays": "Voir les {{count}} journées",
+      "tag": "Caisse : {{amount}}",
+      "waiting": "La caisse n'est pas encore comptée",
+      "waitingHelp": "La comparaison s'affichera ici dès que le superviseur caisse l'enverra.",
+      "none": "Aucune caisse comptée pour cette période",
+      "rejected": "Comptage rejeté, à refaire",
+      "changed": "Des ventes, entrées ou dépenses ont changé après le comptage. Examinez la clôture pour mettre la comparaison à jour.",
+      "error": "La comparaison n'a pas pu être chargée.",
+      "versus": {
+        "above": "La caisse comptée dépasse la trésorerie nette de {{amount}}.",
+        "below": "La caisse comptée est inférieure à la trésorerie nette de {{amount}}.",
+        "equal": "La caisse comptée est égale à la trésorerie nette.",
+        "normal": "C'est normal : les lignes ci-dessous l'expliquent entièrement.",
+        "partly": "Les lignes ci-dessous expliquent {{explained}}. Différence réelle : {{gap}}."
+      },
+      "toCheck": "À vérifier :",
+      "causes": {
+        "surplus": "une vente ou une entrée d'argent non enregistrée, une dépense dont l'argent n'a pas encore été remis, ou une erreur de comptage.",
+        "shortage": "une dépense non enregistrée, une vente confirmée sans que l'argent soit encaissé, ou une erreur de comptage."
+      },
+      "awaiting_one": "{{count}} vente en espèces attend la confirmation du paiement ({{amount}}). Si l'argent est déjà en caisse, cela peut expliquer l'excédent.",
+      "awaiting_other": "{{count}} ventes en espèces attendent la confirmation du paiement ({{amount}}). Si l'argent est déjà en caisse, cela peut expliquer l'excédent."
     }
   },
   "roles": {
@@ -2583,7 +2637,8 @@
     "detailsTooLong": "Un des textes est trop long",
     "birthDateInvalid": "Date de naissance invalide",
     "hiredOnInvalid": "Date d'engagement invalide",
-    "emergencyPhoneInvalid": "Numéro de la personne à prévenir invalide"
+    "emergencyPhoneInvalid": "Numéro de la personne à prévenir invalide",
+    "closingInDollars": "La clôture de caisse se fait en dollars uniquement"
   },
   "sortie": {
     "amount": "Montant",
@@ -2859,11 +2914,10 @@
   },
   "cashClosing": {
     "title": "Clôture de caisse",
-    "subtitleSupervisor": "Écrivez l'argent que vous avez en caisse, puis envoyez.",
+    "subtitleSupervisor": "Comptez l'argent en fin de journée et envoyez-le à l'administrateur.",
     "subtitleAdmin": "Vérifiez la caisse comptée, validez-la, puis décidez ce qu'elle devient.",
     "businessDate": "Journée",
     "supervisor": "Superviseur caisse",
-    "rate": "Taux appliqué",
     "noRate": "Aucun taux d'échange actif. Demandez à un responsable de l'enregistrer avant la clôture.",
     "observations": "Observations",
     "totalCounted": "Total en caisse",
@@ -2874,17 +2928,13 @@
         "correct": "Demander une correction"
       },
       "help": {
-        "declare": "Comptez les billets et écrivez les deux montants.",
-        "resubmit": "Recomptez les billets. L'ancien comptage reste dans l'historique.",
+        "declare": "Comptez l'argent et écrivez le total en dollars.",
+        "resubmit": "Recomptez l'argent. L'ancien comptage reste dans l'historique.",
         "correct": "La correction ne s'applique qu'après l'accord d'un administrateur."
       },
       "usd": "Dollars (USD)",
-      "fc": "Francs (FC)",
       "usdInvalid": "Montant invalide : chiffres seulement, deux décimales au plus.",
-      "fcInvalid": "Montant invalide : nombre entier, sans décimale.",
-      "zeroHint": "Rien dans une devise ? Écrivez 0.",
-      "totalDetail": "dont FC convertis : {{fcInUSD}} · soit {{totalFC}} au total",
-      "totalEmpty": "Inscrivez les deux montants"
+      "zeroHint": "Caisse vide ? Écrivez 0."
     },
     "review": "Envoyer",
     "submit": "Confirmer et envoyer",
@@ -2897,7 +2947,7 @@
       "correctionHint": "Rien ne change avant la décision de l'administrateur."
     },
     "submittedBy": "Déclarée par {{name}} · {{date}}",
-    "awaiting": "Vous n'avez plus rien à faire : un administrateur va vérifier.",
+    "awaiting": "Vous n'avez plus rien à faire : l'administrateur la voit dans ses rapports et va la vérifier.",
     "correctionPending": "Une correction est en attente de la décision d'un administrateur.",
     "validatedInfo": "Clôture validée par un administrateur.",
     "rejectionReason": "Motif du rejet :",
@@ -2939,8 +2989,10 @@
       "opening": "Argent reporté dans la caisse de ce jour.",
       "openingUnknown": "Aucune caisse reportée sur ce jour.",
       "netCash": "Ventes + entrées − dépenses, tous modes de paiement.",
-      "expected": "Billets attendus : ouverture + espèces reçues − espèces dépensées.",
-      "carry": "Se décide après la validation."
+      "expected": "Ouverture + espèces reçues − espèces dépensées.",
+      "carry": "Se décide après la validation.",
+      "declared": "Total compté, en dollars.",
+      "discrepancy": "Compté − théorique."
     },
     "latest": "Dernière clôture — {{date}}",
     "examine": "Examiner",
@@ -2973,7 +3025,6 @@
       "nonCashEntries": "Entrées hors espèces",
       "nonCashExpenses": "Dépenses hors espèces"
     },
-    "splitEstimate": "Une vente enregistre la devise du prix, pas celle des billets reçus : la répartition USD / FC est une estimation. L'écart total reste exact.",
     "currencyGap": "Le total est équilibré, mais les montants par devise diffèrent : vérifiez les échanges de devises.",
     "openingUnknown": "Aucune caisse n'a été reportée sur ce jour : l'argent déjà présent apparaît comme un excédent.",
     "rateValuation": "Effet du taux de change",
@@ -3030,7 +3081,6 @@
       "physicalCashFC": "Caisse FC",
       "expectedPhysicalCashUSD": "Caisse théorique",
       "expectedNativeUSD": "Théorique USD",
-      "expectedNativeFC": "Théorique FC",
       "theoreticalNetCashUSD": "Trésorerie nette",
       "discrepancyUSD": "Écart"
     },
@@ -3156,5 +3206,13 @@
     "born": "Naissance : {{date}}",
     "addFor": "Ajouter les informations personnelles de {{name}}",
     "editFor": "Modifier les informations personnelles de {{name}}"
+  },
+  "idle": {
+    "title": "Toujours là ?",
+    "body_one": "Sans activité pendant {{count}} minute, vous êtes déconnecté pour protéger la caisse.",
+    "body_other": "Sans activité pendant {{count}} minutes, vous êtes déconnecté pour protéger la caisse.",
+    "seconds_one": "{{count}} seconde",
+    "seconds_other": "{{count}} secondes",
+    "stay": "Rester connecté"
   }
 }

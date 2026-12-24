@@ -6,37 +6,39 @@ import { toast } from "react-toastify";
 import Dialog from "../../components/ui/Dialog";
 import { ErrorState, Skeleton } from "../../components/ui/States";
 import { closingApi, type CashLine, type ClosingDetail as Detail, type ClosingEvent, type FullClosing } from "../../cashClosing/api";
-import { hidesCurrencyGap, parseCash } from "../../cashClosing/logic";
+import { hidesCurrencyGap, inDollars, parseCash } from "../../cashClosing/logic";
 import { ApiError } from "../../lib/request";
-import { formatDateTime, formatFC, formatNumber, formatUSD } from "../../i18n/format";
-import { longDay, signedFC, signedUSD } from "../../cashClosing/format";
-import { ActionDialog, CashInputs, CashPair, OutcomeBadge, ReviewBadge, StatusBadge } from "./parts";
+import { formatDateTime, formatFC, formatUSD } from "../../i18n/format";
+import { longDay, signedUSD } from "../../cashClosing/format";
+import { ActionDialog, CashAmount, CashInput, OutcomeBadge, ReviewBadge, StatusBadge } from "./parts";
 
 type Action = "validate" | "reject" | "reconcile" | "carry-forward" | "adjust-opening" | "correction" | "settle";
 type Destination = "next" | "day" | "taken";
 
+/** From the opening to the difference, in dollars: francs received or spent are converted. */
 function Reconciliation({ closing }: { closing: FullClosing }) {
   const { t } = useTranslation();
   const { breakdown: part } = closing;
   const line = (label: string, value: CashLine, sign: "" | "+" | "−") => (
     <tr>
       <th scope="row">{sign && <span aria-hidden="true">{sign} </span>}{label}{value.count > 0 && <small> · {value.count}</small>}</th>
-      <td className="num">{formatUSD(value.nativeUSD)}</td><td className="num">{formatFC(value.nativeFC)}</td>
+      <td className="num">{formatUSD(value.usd)}</td>
     </tr>
   );
   return (
     <div className="table-scroll">
       <table className="closing-table">
         <caption className="sr-only">{t("cashClosing.detail.drawer")}</caption>
-        <thead><tr><th scope="col">{t("cashClosing.detail.drawer")}</th><th scope="col" className="num">USD</th><th scope="col" className="num">FC</th></tr></thead>
+        <thead><tr><th scope="col">{t("cashClosing.detail.drawer")}</th><th scope="col" className="num">USD</th></tr></thead>
         <tbody>
           {line(t("cashClosing.opening"), part.opening, "")}
           {line(t("cashClosing.detail.cashSales"), part.cashSales, "+")}
           {line(t("cashClosing.detail.cashEntries"), part.cashEntries, "+")}
           {line(t("cashClosing.detail.cashExpenses"), part.cashExpenses, "−")}
-          <tr className="is-total"><th scope="row">{t("cashClosing.expected")}</th><td className="num">{formatUSD(closing.expectedNativeUSD)}</td><td className="num">{formatFC(closing.expectedNativeFC)}</td></tr>
-          <tr><th scope="row">{t("cashClosing.declared")}</th><td className="num">{formatUSD(closing.physicalCashUSD)}</td><td className="num">{formatFC(closing.physicalCashFC)}</td></tr>
-          <tr className="is-total"><th scope="row">{t("cashClosing.discrepancy")}</th><td className="num">{signedUSD(closing.nativeDiscrepancyUSD)}</td><td className="num">{signedFC(closing.nativeDiscrepancyFC)}</td></tr>
+          {closing.rateValuationUSD !== 0 && <tr><th scope="row">{t("cashClosing.rateValuation")}</th><td className="num">{signedUSD(closing.rateValuationUSD)}</td></tr>}
+          <tr className="is-total"><th scope="row">{t("cashClosing.expected")}</th><td className="num">{formatUSD(closing.expectedPhysicalCashUSD)}</td></tr>
+          <tr><th scope="row">{t("cashClosing.declared")}{closing.physicalCashFC > 0 && <small> · {formatUSD(closing.physicalCashUSD)} + {formatFC(closing.physicalCashFC)}</small>}</th><td className="num">{formatUSD(closing.normalizedPhysicalCashUSD)}</td></tr>
+          <tr className="is-total"><th scope="row">{t("cashClosing.discrepancy")}</th><td className="num">{signedUSD(closing.discrepancyUSD)}</td></tr>
         </tbody>
       </table>
     </div>
@@ -46,13 +48,12 @@ function Reconciliation({ closing }: { closing: FullClosing }) {
 /** Expenses whose money left on another day than their validation: they explain a difference. */
 function Handover({ closing }: { closing: FullClosing }) {
   const { t } = useTranslation();
-  const both = (value: CashLine) => [value.nativeUSD && formatUSD(value.nativeUSD), value.nativeFC && formatFC(value.nativeFC)].filter(Boolean).join(" + ");
   return <>
     {(["toHandOver", "earlierHandedOver"] as const).map((key) => {
       const value = closing.breakdown[key];
       return value && value.count > 0 && (
         <div key={key} className="alert alert-info" role="note"><HandCoins aria-hidden="true" /><span>
-          <strong className="num">{t(`cashClosing.handover.${key}`, { count: value.count, amount: both(value) })}</strong> {t(`cashClosing.handover.${key}Help`)}
+          <strong className="num">{t(`cashClosing.handover.${key}`, { count: value.count, amount: formatUSD(value.usd) })}</strong> {t(`cashClosing.handover.${key}Help`)}
         </span></div>
       );
     })}
@@ -61,7 +62,7 @@ function Handover({ closing }: { closing: FullClosing }) {
 
 function History({ events }: { events: ClosingEvent[] }) {
   const { t } = useTranslation();
-  const FIELDS = ["physicalCashUSD", "physicalCashFC", "expectedPhysicalCashUSD", "expectedNativeUSD", "expectedNativeFC", "theoreticalNetCashUSD", "discrepancyUSD"];
+  const FIELDS = ["physicalCashUSD", "physicalCashFC", "expectedPhysicalCashUSD", "expectedNativeUSD", "theoreticalNetCashUSD", "discrepancyUSD"];
   const show = (field: string, value: unknown) => (typeof value !== "number" ? "—" : field.endsWith("FC") ? formatFC(value) : formatUSD(value));
   return (
     <ol className="closing-history">
@@ -89,7 +90,6 @@ export default function ClosingDetail({ id, onClose, onChanged }: { id: string; 
   const [busy, setBusy] = useState(false);
   const sending = useRef(false);
   const [usd, setUSD] = useState("");
-  const [fc, setFC] = useState("");
   // What becomes of the validated cash.
   const [destination, setDestination] = useState<Destination>("next");
   const [day, setDay] = useState("");
@@ -107,15 +107,16 @@ export default function ClosingDetail({ id, onClose, onChanged }: { id: string; 
   useEffect(() => { void load(); }, [load]);
 
   const closing = detail?.closing;
+  const rate = closing?.exchangeRateSnapshot.rate;
   const open = (next: Action) => {
     setActionError("");
-    if (closing && next === "correction") { setUSD(String(closing.physicalCashUSD)); setFC(String(closing.physicalCashFC)); }
-    if (closing && next === "adjust-opening") { setUSD(String(closing.carriedForwardUSD ?? 0)); setFC(String(closing.carriedForwardFC ?? 0)); setDay(closing.carryForwardBusinessDate ?? ""); }
+    if (closing && next === "correction") { setUSD(String(inDollars(closing.physicalCashUSD, closing.physicalCashFC, rate))); }
+    if (closing && next === "adjust-opening") { setUSD(String(inDollars(closing.carriedForwardUSD ?? 0, closing.carriedForwardFC ?? 0, rate))); setDay(closing.carryForwardBusinessDate ?? ""); }
     if (next === "settle") { setDestination("next"); setDay(""); setMustConfirm(false); }
     setAction(next);
   };
-  const usdValue = parseCash(usd, "USD");
-  const fcValue = parseCash(fc, "FC");
+  const usdValue = parseCash(usd);
+  const expectedNow = detail ? inDollars(detail.live.expectedNativeUSD, detail.live.expectedNativeFC, rate) : 0;
 
   const run = async (reason: string) => {
     if (!action || !closing || sending.current) return;
@@ -123,7 +124,7 @@ export default function ClosingDetail({ id, onClose, onChanged }: { id: string; 
     setBusy(true);
     setActionError("");
     try {
-      const amounts = { physicalCashUSD: usdValue, physicalCashFC: fcValue };
+      const amounts = { physicalCashUSD: usdValue };
       const settling = action === "settle";
       const step = settling ? (destination === "taken" ? "withdraw" : "carry-forward") : action;
       const chosenDay = destination === "day" ? { destinationDate: day } : {};
@@ -147,12 +148,12 @@ export default function ClosingDetail({ id, onClose, onChanged }: { id: string; 
     }
   };
 
-  const amountsValid = usdValue !== null && fcValue !== null;
+  const amountsValid = usdValue !== null;
   const dialog = (title: string, confirm: string, body: React.ReactNode, options: { reason?: string; note?: string; danger?: boolean; disabled?: boolean } = {}) => (
     <ActionDialog title={title} confirm={confirm} reasonLabel={options.reason} noteLabel={options.note} danger={options.danger} disabled={options.disabled}
       busy={busy} error={actionError} onClose={() => setAction(null)} onConfirm={(reason) => void run(reason)}>{body}</ActionDialog>
   );
-  const amountInputs = <CashInputs usd={usd} fc={fc} onUSD={setUSD} onFC={setFC} invalidUSD={usd !== "" && usdValue === null} invalidFC={fc !== "" && fcValue === null} disabled={busy} />;
+  const amountInputs = <CashInput value={usd} onChange={setUSD} invalid={usd !== "" && usdValue === null} disabled={busy} />;
 
   const carried = closing?.carryForwardStatus === "carried_forward";
   const withdrawn = closing?.carryForwardStatus === "withdrawn";
@@ -191,23 +192,20 @@ export default function ClosingDetail({ id, onClose, onChanged }: { id: string; 
 
             {closing.reviewRequired && <div className="alert alert-warning" role="status"><AlertTriangle aria-hidden="true" /><span>
               {t("cashClosing.reviewExplain")}{" "}
-              <strong className="num">{t("cashClosing.expected")} : {formatUSD(closing.expectedNativeUSD)} + {formatFC(closing.expectedNativeFC)} → {formatUSD(detail.live.expectedNativeUSD)} + {formatFC(detail.live.expectedNativeFC)}</strong>
+              <strong className="num">{t("cashClosing.expected")} : {formatUSD(closing.expectedPhysicalCashUSD)} → {formatUSD(expectedNow)}</strong>
             </span></div>}
             {detail.correctionPending && <div className="alert alert-info" role="status"><span>{t("cashClosing.adminCorrectionPending")} <Link to="/admin/sale-edit-approvals" className="link-button">{t("nav.items.sale-edit-approvals.label")}</Link></span></div>}
             {!closing.breakdown.openingKnown && <p className="alert alert-info">{t("cashClosing.openingUnknown")}</p>}
-            {hidesCurrencyGap(closing) && <p className="alert alert-warning">{t("cashClosing.currencyGap")}</p>}
+            {closing.physicalCashFC > 0 && hidesCurrencyGap(closing) && <p className="alert alert-warning">{t("cashClosing.currencyGap")}</p>}
 
             <Reconciliation closing={closing} />
             <Handover closing={closing} />
-            {!closing.currencySplitReliable && <p className="field-hint">{t("cashClosing.splitEstimate")}</p>}
 
             <dl className="closing-facts">
-              <div><dt>{t("cashClosing.declared")}</dt><dd className="num">{formatUSD(closing.normalizedPhysicalCashUSD)}<small>{formatFC(closing.normalizedPhysicalCashFC)}</small></dd></div>
-              <div><dt>{t("cashClosing.expected")}</dt><dd className="num">{formatUSD(closing.expectedPhysicalCashUSD)}<small>{formatFC(closing.expectedPhysicalCashFC)}</small></dd></div>
-              <div><dt>{t("cashClosing.discrepancy")}</dt><dd className="num">{signedUSD(closing.discrepancyUSD)}<small>{signedFC(closing.discrepancyFC)}</small></dd></div>
-              <div><dt>{t("cashClosing.netCash")}</dt><dd className="num">{formatUSD(closing.theoreticalNetCashUSD)}<small>{formatFC(closing.theoreticalNetCashFC)}</small></dd></div>
-              <div><dt>{t("cashClosing.rate")}</dt><dd className="num">{t("approvals.rateValue", { rate: formatNumber(closing.exchangeRateSnapshot.rate) })}</dd></div>
-              {closing.rateValuationUSD !== 0 && <div><dt>{t("cashClosing.rateValuation")}</dt><dd className="num">{signedUSD(closing.rateValuationUSD)}</dd></div>}
+              <div><dt>{t("cashClosing.declared")}</dt><dd className="num">{formatUSD(closing.normalizedPhysicalCashUSD)}</dd></div>
+              <div><dt>{t("cashClosing.expected")}</dt><dd className="num">{formatUSD(closing.expectedPhysicalCashUSD)}</dd></div>
+              <div><dt>{t("cashClosing.discrepancy")}</dt><dd className="num">{signedUSD(closing.discrepancyUSD)}</dd></div>
+              <div><dt>{t("cashClosing.netCash")}</dt><dd className="num">{formatUSD(closing.theoreticalNetCashUSD)}</dd></div>
             </dl>
 
             <details className="closing-more">
@@ -260,16 +258,16 @@ export default function ClosingDetail({ id, onClose, onChanged }: { id: string; 
       </div>
 
       {closing && detail && action === "validate" && dialog(t("cashClosing.validateTitle"), t("cashClosing.validate"), <>
-        <p>{t("cashClosing.validateBody")}</p><CashPair usd={closing.physicalCashUSD} fc={closing.physicalCashFC} /><p><OutcomeBadge outcome={closing.outcome} /> <strong className="num">{signedUSD(closing.discrepancyUSD)}</strong></p></>)}
+        <p>{t("cashClosing.validateBody")}</p><CashAmount usd={closing.physicalCashUSD} fc={closing.physicalCashFC} /><p><OutcomeBadge outcome={closing.outcome} /> <strong className="num">{signedUSD(closing.discrepancyUSD)}</strong></p></>)}
       {action === "reject" && dialog(t("cashClosing.rejectTitle"), t("cashClosing.reject"), <p>{t("cashClosing.rejectBody")}</p>, { reason: t("cashClosing.reason"), danger: true })}
       {closing && detail && action === "reconcile" && dialog(t("cashClosing.reconcileTitle"), t("cashClosing.reconcile"), <>
         <p>{t("cashClosing.reconcileBody")}</p>
-        <dl className="closing-facts"><div><dt>{t("cashClosing.atSubmission")}</dt><dd className="num">{formatUSD(closing.expectedNativeUSD)}<small>{formatFC(closing.expectedNativeFC)}</small></dd></div>
-          <div><dt>{t("cashClosing.now")}</dt><dd className="num">{formatUSD(detail.live.expectedNativeUSD)}<small>{formatFC(detail.live.expectedNativeFC)}</small></dd></div></dl></>, { reason: t("cashClosing.reason") })}
+        <dl className="closing-facts"><div><dt>{t("cashClosing.atSubmission")}</dt><dd className="num">{formatUSD(closing.expectedPhysicalCashUSD)}</dd></div>
+          <div><dt>{t("cashClosing.now")}</dt><dd className="num">{formatUSD(expectedNow)}</dd></div></dl></>, { reason: t("cashClosing.reason") })}
       {action === "correction" && dialog(t("cashClosing.correctTitle"), t("cashClosing.correct"), <><p>{t("cashClosing.correctBody")}</p>{amountInputs}</>, { reason: t("cashClosing.reason"), disabled: !amountsValid })}
       {action === "adjust-opening" && dialog(t("cashClosing.adjustTitle"), t("cashClosing.adjust"), <><p>{t("cashClosing.adjustBody")}</p>{amountInputs}{dayInput}</>, { reason: t("cashClosing.reason"), disabled: !amountsValid || !dayValid })}
       {closing && detail && action === "settle" && dialog(t("cashClosing.settle.title"), t(`cashClosing.settle.confirm.${destination === "taken" ? "taken" : "carry"}`), <>
-        <CashPair usd={closing.physicalCashUSD} fc={closing.physicalCashFC} />
+        <CashAmount usd={closing.physicalCashUSD} fc={closing.physicalCashFC} />
         <fieldset className="choice-list">
           <legend className="sr-only">{t("cashClosing.settle.title")}</legend>
           {choice("next", <Sunrise />, t("cashClosing.settle.next"), longDay(detail.carryForward.destinationDate))}

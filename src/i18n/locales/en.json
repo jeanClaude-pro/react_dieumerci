@@ -1092,7 +1092,8 @@
       "phone": "Phone",
       "email": "E-mail"
     },
-    "invalidPhone": "Wrong phone number or password"
+    "invalidPhone": "Wrong phone number or password",
+    "inactive": "You were logged out after {{count}} minutes without activity. Sign in again to continue."
   },
   "nav": {
     "allModules": "All modules",
@@ -2054,6 +2055,59 @@
       "differences": "Differences found when counting",
       "closing": "Closing cash balance",
       "withdrawn": "Cash taken"
+    },
+    "cash": {
+      "title": "Cash check",
+      "help": "The money counted by the cashier supervisor, compared with the net cash.",
+      "verdict": {
+        "balanced": "The cash is right",
+        "shortage": "Money is missing from the drawer",
+        "surplus": "There is too much money in the drawer"
+      },
+      "countedBy": "Counted by {{name}} at {{time}}",
+      "step": {
+        "opening": "Opening cash",
+        "openingHelp": "Money already in the drawer in the morning",
+        "otherMethods": "Non-cash payments",
+        "otherMethodsHelp": "Mobile money, card, transfer: not in the drawer",
+        "timing": "Sales not collected that day",
+        "timingHelp": "Payment not confirmed yet, or confirmed on another day",
+        "rate": "Exchange rate effect",
+        "rateHelp": "Francs valued at the closing rate"
+      },
+      "expected": "Expected in the drawer",
+      "counted": "Counted in the drawer",
+      "gap": "Difference",
+      "shortages": "Missing",
+      "surpluses": "Extra",
+      "balancedDays": "Days that match",
+      "daysCounted_one": "{{count}} day counted",
+      "daysCounted_other": "{{count}} days counted",
+      "periodTitle_one": "{{count}} day counted",
+      "periodTitle_other": "{{count}} days counted",
+      "dayLine": "Net {{net}} · Counted {{counted}}",
+      "showDays": "See the {{count}} days",
+      "tag": "Drawer: {{amount}}",
+      "waiting": "The cash has not been counted yet",
+      "waitingHelp": "The comparison appears here as soon as the cashier supervisor sends it.",
+      "none": "No cash counted for this period",
+      "rejected": "Count rejected, to be redone",
+      "changed": "Sales, entries or expenses changed after the count. Examine the closing to update the comparison.",
+      "error": "The comparison could not be loaded.",
+      "versus": {
+        "above": "The counted cash is {{amount}} above the net cash.",
+        "below": "The counted cash is {{amount}} below the net cash.",
+        "equal": "The counted cash equals the net cash.",
+        "normal": "This is normal: the lines below explain all of it.",
+        "partly": "The lines below explain {{explained}}. Real difference: {{gap}}."
+      },
+      "toCheck": "To check:",
+      "causes": {
+        "surplus": "a sale or cash entry not recorded, an expense whose money has not been handed over yet, or a counting mistake.",
+        "shortage": "an expense not recorded, a sale confirmed without collecting the money, or a counting mistake."
+      },
+      "awaiting_one": "{{count}} cash sale is waiting for its payment to be confirmed ({{amount}}). If the money is already in the drawer, this can explain the surplus.",
+      "awaiting_other": "{{count}} cash sales are waiting for their payment to be confirmed ({{amount}}). If the money is already in the drawer, this can explain the surplus."
     }
   },
   "roles": {
@@ -2583,7 +2637,8 @@
     "detailsTooLong": "One of the texts is too long",
     "birthDateInvalid": "Invalid date of birth",
     "hiredOnInvalid": "Invalid start date",
-    "emergencyPhoneInvalid": "Invalid emergency contact number"
+    "emergencyPhoneInvalid": "Invalid emergency contact number",
+    "closingInDollars": "The cash closing is done in dollars only"
   },
   "sortie": {
     "amount": "Amount",
@@ -2859,11 +2914,10 @@
   },
   "cashClosing": {
     "title": "Cash Closing",
-    "subtitleSupervisor": "Write the money you have in the drawer, then send.",
+    "subtitleSupervisor": "Count the money at the end of the day and send it to the administrator.",
     "subtitleAdmin": "Check the counted cash, validate it, then decide what becomes of it.",
     "businessDate": "Business day",
     "supervisor": "Cashier supervisor",
-    "rate": "Exchange rate",
     "noRate": "No active exchange rate. Ask a manager to record it before closing.",
     "observations": "Observations",
     "totalCounted": "Total in the drawer",
@@ -2874,17 +2928,13 @@
         "correct": "Request a correction"
       },
       "help": {
-        "declare": "Count the notes and write both amounts.",
-        "resubmit": "Count the banknotes again. The former count stays in the history.",
+        "declare": "Count the money and write the total in dollars.",
+        "resubmit": "Count the money again. The earlier count stays in the history.",
         "correct": "The correction applies only once an administrator agrees."
       },
       "usd": "Dollars (USD)",
-      "fc": "Francs (FC)",
       "usdInvalid": "Invalid amount: digits only, two decimals at most.",
-      "fcInvalid": "Invalid amount: whole number, no decimals.",
-      "zeroHint": "Nothing in one currency? Write 0.",
-      "totalDetail": "including converted FC: {{fcInUSD}} · {{totalFC}} in total",
-      "totalEmpty": "Enter both amounts"
+      "zeroHint": "Empty drawer? Write 0."
     },
     "review": "Send",
     "submit": "Confirm and send",
@@ -2897,7 +2947,7 @@
       "correctionHint": "Nothing changes before the administrator decides."
     },
     "submittedBy": "Declared by {{name}} · {{date}}",
-    "awaiting": "Nothing more to do: an administrator will check it.",
+    "awaiting": "Nothing more to do: the administrator sees it in the reports and will check it.",
     "correctionPending": "A correction is awaiting an administrator's decision.",
     "validatedInfo": "Closing validated by an administrator.",
     "rejectionReason": "Reason for rejection:",
@@ -2939,8 +2989,10 @@
       "opening": "Money carried into this day's drawer.",
       "openingUnknown": "No cash carried into this day.",
       "netCash": "Sales + entries − expenses, all payment methods.",
-      "expected": "Banknotes expected: opening + cash received − cash spent.",
-      "carry": "Decided after validation."
+      "expected": "Opening + cash received − cash spent.",
+      "carry": "Decided after validation.",
+      "declared": "Total counted, in dollars.",
+      "discrepancy": "Counted − expected."
     },
     "latest": "Latest closing — {{date}}",
     "examine": "Examine",
@@ -2973,7 +3025,6 @@
       "nonCashEntries": "Non-cash entries",
       "nonCashExpenses": "Non-cash expenses"
     },
-    "splitEstimate": "A sale records the currency of the price, not of the banknotes received: the USD / FC split is an estimate. The total discrepancy remains exact.",
     "currencyGap": "The total is balanced, but the amounts by currency differ: check currency exchanges.",
     "openingUnknown": "No cash was carried into this day: money already present shows as a surplus.",
     "rateValuation": "Exchange-rate effect",
@@ -3030,7 +3081,6 @@
       "physicalCashFC": "Cash FC",
       "expectedPhysicalCashUSD": "Expected cash",
       "expectedNativeUSD": "Expected USD",
-      "expectedNativeFC": "Expected FC",
       "theoreticalNetCashUSD": "Net cash",
       "discrepancyUSD": "Discrepancy"
     },
@@ -3156,5 +3206,13 @@
     "born": "Born: {{date}}",
     "addFor": "Add the personal details of {{name}}",
     "editFor": "Change the personal details of {{name}}"
+  },
+  "idle": {
+    "title": "Still there?",
+    "body_one": "After {{count}} minute without activity you are logged out, to protect the shop's data.",
+    "body_other": "After {{count}} minutes without activity you are logged out, to protect the shop's data.",
+    "seconds_one": "{{count}} second",
+    "seconds_other": "{{count}} seconds",
+    "stay": "Stay logged in"
   }
 }

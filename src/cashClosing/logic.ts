@@ -1,33 +1,30 @@
 /**
- * Typing helpers and the live preview of a cash declaration. The server
- * recomputes every amount from the two counted values alone.
+ * Typing helpers of a cash declaration. The server
+ * recomputes everything from the counted amount alone, in dollars.
  */
 export const MAX_USD = 5_000_000;
-export const MAX_FC = 20_000_000_000;
 
-export type Currency = "USD" | "FC";
 export type Outcome = "balanced" | "shortage" | "surplus";
 export type ClosingStatus = "draft" | "submitted" | "validated" | "rejected";
 export type CarryForwardStatus = "none" | "eligible" | "carried_forward" | "withdrawn";
 
-/** "4 200 000" and "2500,50" as people write them; null when not a valid amount. */
-export function parseCash(text: string, currency: Currency): number | null {
+/** "4 200" and "2500,50" as people write them; null when not a valid amount. */
+export function parseCash(text: string): number | null {
   const value = text.replace(/[\s\u00a0\u202f]/g, "").replace(",", ".");
-  if (!(currency === "FC" ? /^\d{1,12}$/ : /^\d{1,9}(\.\d{1,2})?$/).test(value)) return null;
+  if (!/^\d{1,9}(\.\d{1,2})?$/.test(value)) return null;
   const amount = Number(value);
-  return amount <= (currency === "FC" ? MAX_FC : MAX_USD) ? amount : null;
+  return amount <= MAX_USD ? amount : null;
 }
 
-export interface CashPreview {
-  fcInUSD: number;
-  totalUSD: number;
-  totalFC: number;
+/** "12500" shown as "12 500", easier to check before sending. parseCash reads both. */
+export function groupCash(text: string): string {
+  const match = /^(\d+)([.,]\d*)?$/.exec(text.replace(/[\s\u00a0\u202f]/g, ""));
+  return match ? match[1].replace(/\B(?=(\d{3})+$)/g, " ") + (match[2] ?? "") : text;
 }
 
-export function previewCash(usd: number, fc: number, rate: number | null | undefined): CashPreview | null {
-  if (!rate || rate <= 0) return null;
-  const cents = (value: number) => Math.round(value * 100) / 100;
-  return { fcInUSD: cents(fc / rate), totalUSD: cents(usd + fc / rate), totalFC: Math.round(usd * rate + fc) };
+/** One amount in dollars. Closings made before the count in dollars only may hold francs too. */
+export function inDollars(usd: number, fc: number, rate: number | null | undefined): number {
+  return Math.round((usd + (fc && rate ? fc / rate : 0)) * 100) / 100;
 }
 
 /** Status shown to people: cash carried or taken says so, whatever the review state. */

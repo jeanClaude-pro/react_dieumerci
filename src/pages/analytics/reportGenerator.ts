@@ -39,6 +39,8 @@ export interface ReportConfig {
   analytics: ReportAnalytics;
   /** Physical cash of the period; omitted when it could not be loaded. */
   cashPosition?: { openingCash: number; netMovement: number; closingCash: number } | null;
+  /** Counted cash and its gap; empty when nothing was counted. */
+  countedCells?: { label: string; value: string; note: string }[];
   adminUsername: string;
   adminSignatureText: string;
   hasSignature: boolean;
@@ -316,6 +318,7 @@ export function generateCompanyReport(config: ReportConfig): void {
   const {
     analytics,
     cashPosition,
+    countedCells = [],
     sections,
     adminUsername,
     adminSignatureText,
@@ -442,7 +445,7 @@ export function generateCompanyReport(config: ReportConfig): void {
 
   if (sections.financial) {
     secNum++;
-    ensure(116);
+    ensure(countedCells.length ? 146 : 116);
     Y = sectionTitle(doc, `${secNum}. ${tt("pdf.sections.financial")}`, Y);
     Y = metricGrid(
       doc,
@@ -458,6 +461,7 @@ export function generateCompanyReport(config: ReportConfig): void {
           { label: tt("pdf.fin.cashMovement"), value: formatCurrency(cashPosition.netMovement), note: tt("pdf.fin.cashMovementNote") },
           { label: tt("pdf.fin.closingCash"), value: formatCurrency(cashPosition.closingCash), note: tt("pdf.fin.closingCashNote") },
         ] : []),
+        ...countedCells,
       ],
       Y,
       3,

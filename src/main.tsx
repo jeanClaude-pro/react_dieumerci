@@ -45,8 +45,12 @@ const updateSW = registerSW({
   },
 })
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)
+// Never inside another site's page: a hidden frame could make a signed-in
+// person press a button without knowing it (clickjacking).
+if (window.top === window.self) {
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  )
+}

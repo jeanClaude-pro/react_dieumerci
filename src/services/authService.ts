@@ -65,8 +65,8 @@ export async function checkSession(token: string, signal?: AbortSignal): Promise
   }
 }
 
-/** Ends this session on the server. Resolves even if the server cannot be reached. */
-export async function logoutOnServer(token: string): Promise<void> {
+/** Ends this session on the server. `inactivity`: this device keeps its notifications. Resolves even if the server cannot be reached. */
+export async function logoutOnServer(token: string, reason?: "inactivity"): Promise<void> {
   const controller = new AbortController();
   const timer = window.setTimeout(() => controller.abort(), 5000);
   try {
@@ -74,6 +74,7 @@ export async function logoutOnServer(token: string): Promise<void> {
       method: "POST",
       keepalive: true,
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      ...(reason ? { body: JSON.stringify({ reason }) } : {}),
       signal: controller.signal,
     });
   } catch {

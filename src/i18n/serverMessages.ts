@@ -286,6 +286,7 @@ const EXACT: Record<string, string> = {
   "Le montant en FC doit être un nombre entier positif ou nul": "montantFcInvalide",
   "Le montant en USD doit être un nombre positif ou nul avec deux décimales au plus": "montantUsdInvalide",
   "Le montant déclaré est anormalement élevé": "montantAnormal",
+  "La clôture de caisse se fait en dollars uniquement": "closingInDollars",
   "Les observations ne peuvent pas dépasser 1000 caractères": "observationsTropLongues",
   "Un motif de 3 à 500 caractères est obligatoire": "motifObligatoire",
   "Aucun taux d'échange actif : enregistrez le taux avant la clôture": "aucunTauxActif",

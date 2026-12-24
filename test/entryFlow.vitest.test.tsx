@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import Entry from "../src/pages/Entry";
+import { MemoryRouter } from "react-router-dom";
 import Analytics from "../src/pages/analytics/Analytics";
 import { AuthContext } from "../src/context/auth-context";
 import { setVerifiedUser } from "../src/lib/sessionManager";
@@ -75,7 +76,7 @@ test("Analytics displays the entry amount and count from the aggregation respons
     } });
     return Response.json({});
   });
-  render(<Analytics />);
+  render(<MemoryRouter><Analytics /></MemoryRouter>);
   fireEvent.change(screen.getByLabelText("Mot de passe administrateur"), { target: { value: "test" } });
   fireEvent.click(screen.getByRole("button", { name: "Accéder aux rapports" }));
   const count = await screen.findByText("2 entrées enregistrées");

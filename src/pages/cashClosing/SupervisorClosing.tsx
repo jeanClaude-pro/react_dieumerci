@@ -8,12 +8,12 @@ import PageHeader from "../../components/ui/PageHeader";
 import { ErrorState, Skeleton } from "../../components/ui/States";
 import { announceApprovalChange } from "../../approvals/changeRequests";
 import { closingApi, type Declaration, type OwnClosing, type TodayState } from "../../cashClosing/api";
-import { parseCash, previewCash } from "../../cashClosing/logic";
-import { formatDateTime, formatFC, formatUSD } from "../../i18n/format";
+import { inDollars, parseCash } from "../../cashClosing/logic";
+import { formatDateTime } from "../../i18n/format";
 import { useLiveRefresh } from "../../lib/live";
 import { ApiError } from "../../lib/request";
 import { longDay } from "../../cashClosing/format";
-import { ActionDialog, CashInputs, CashPair, StatusBadge } from "./parts";
+import { ActionDialog, CashAmount, CashInput, StatusBadge } from "./parts";
 
 type Mode = "declare" | "resubmit" | "correct";
 
@@ -30,8 +30,7 @@ function DeclarationForm({ mode, initial, rate, businessDate, onDone, onCancel, 
   const { t } = useTranslation();
   // A new count starts empty: the former figures are not suggested again.
   const start = mode === "resubmit" ? null : initial;
-  const [usd, setUSD] = useState(start ? String(start.physicalCashUSD) : "");
-  const [fc, setFC] = useState(start ? String(start.physicalCashFC) : "");
+  const [usd, setUSD] = useState(start ? String(inDollars(start.physicalCashUSD, start.physicalCashFC, start.exchangeRate ?? rate)) : "");
   const [observations, setObservations] = useState(start?.observations ?? "");
   const [noting, setNoting] = useState(Boolean(start?.observations));
   const [reviewing, setReviewing] = useState(false);
@@ -42,11 +41,9 @@ function DeclarationForm({ mode, initial, rate, businessDate, onDone, onCancel, 
   // connection, sending again can never record a second closing.
   const attempt = useRef({ key: "", content: "" });
 
-  const usdValue = parseCash(usd, "USD");
-  const fcValue = parseCash(fc, "FC");
-  const valid = usdValue !== null && fcValue !== null;
-  const preview = previewCash(usdValue ?? 0, fcValue ?? 0, rate);
-  const declaration = (): Declaration => ({ physicalCashUSD: usdValue ?? 0, physicalCashFC: fcValue ?? 0, observations: observations.trim() });
+  const usdValue = parseCash(usd);
+  const valid = usdValue !== null;
+  const declaration = (): Declaration => ({ physicalCashUSD: usdValue ?? 0, observations: observations.trim() });
 
   const run = async (work: () => Promise<void>) => {
     if (sending.current) return;
@@ -97,13 +94,8 @@ function DeclarationForm({ mode, initial, rate, businessDate, onDone, onCancel, 
       </header>
       <form className="card-body grid gap-4" onSubmit={(event) => { event.preventDefault(); if (valid) { setError(""); setReviewing(true); } }}>
         {!rate && <div className="alert alert-warning" role="alert">{t("cashClosing.noRate")}</div>}
-        <CashInputs usd={usd} fc={fc} onUSD={setUSD} onFC={setFC} invalidUSD={usd !== "" && usdValue === null} invalidFC={fc !== "" && fcValue === null} disabled={busy} />
+        <CashInput value={usd} onChange={setUSD} invalid={usd !== "" && usdValue === null} disabled={busy} />
         <p className="field-hint">{t("cashClosing.form.zeroHint")}</p>
-        <output className="closing-total" aria-live="polite">
-          <span>{t("cashClosing.totalCounted")}</span>
-          <strong className="num">{valid && preview ? formatUSD(preview.totalUSD) : "—"}</strong>
-          <small className="num">{valid && preview ? t("cashClosing.form.totalDetail", { fcInUSD: formatUSD(preview.fcInUSD), totalFC: formatFC(preview.totalFC) }) : t("cashClosing.form.totalEmpty")}</small>
-        </output>
         {noting ? <label className="field">
           <span className="field-label">{t("cashClosing.observations")} {t("common.optional")}</span>
           <textarea className="input" rows={2} maxLength={1000} value={observations} onChange={(event) => setObservations(event.target.value)} disabled={busy} />
@@ -118,9 +110,8 @@ function DeclarationForm({ mode, initial, rate, businessDate, onDone, onCancel, 
         <ActionDialog title={t("cashClosing.confirm.title")} confirm={t(mode === "correct" ? "cashClosing.sendCorrection" : "cashClosing.submit")} busy={busy} error={error}
           reasonLabel={mode === "correct" ? t("cashClosing.correctionReason") : undefined} onClose={() => setReviewing(false)} onConfirm={(reason) => void send(reason)}>
           <p>{t("cashClosing.confirm.body", { date: longDay(businessDate) })}</p>
-          <CashPair usd={usdValue ?? 0} fc={fcValue ?? 0} />
-          <p className="closing-confirm-total">{t("cashClosing.totalCounted")} <strong className="num">{formatUSD(preview?.totalUSD)}</strong> <span className="num">({formatFC(preview?.totalFC)})</span></p>
-          {usdValue === 0 && fcValue === 0 && <div className="alert alert-warning">{t("cashClosing.confirm.zero")}</div>}
+          <CashAmount usd={usdValue ?? 0} />
+          {usdValue === 0 && <div className="alert alert-warning">{t("cashClosing.confirm.zero")}</div>}
           {observations.trim() && <p className="closing-note">“{observations.trim()}”</p>}
           <p className="field-hint">{t(mode === "correct" ? "cashClosing.confirm.correctionHint" : "cashClosing.confirm.hint")}</p>
         </ActionDialog>
@@ -145,8 +136,7 @@ function SubmittedCard({ closing, action }: { closing: OwnClosing; action?: Reac
           : <div className="closing-sent"><CheckCircle2 aria-hidden="true" /><div><strong>{t("cashClosing.sentTitle")}</strong><p>{t("cashClosing.awaiting")}</p></div></div>)}
         {closing.status === "validated" && <p className="alert alert-success">{t("cashClosing.validatedInfo")}</p>}
         {closing.status === "rejected" && <div className="alert alert-danger" role="status"><span><strong>{t("cashClosing.rejectionReason")}</strong> {closing.rejectionReason}</span></div>}
-        <CashPair usd={closing.physicalCashUSD} fc={closing.physicalCashFC} />
-        <p className="closing-confirm-total">{t("cashClosing.totalCounted")} <strong className="num">{formatUSD(closing.normalizedPhysicalCashUSD)}</strong> <span className="num">({formatFC(closing.normalizedPhysicalCashFC)})</span></p>
+        <CashAmount usd={closing.physicalCashUSD} fc={closing.physicalCashFC} />
         {closing.observations && <p className="closing-note">“{closing.observations}”</p>}
         {action && <div className="closing-actions">{action}</div>}
       </div>

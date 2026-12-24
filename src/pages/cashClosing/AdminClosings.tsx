@@ -11,7 +11,7 @@ import { formatFC, formatUSD } from "../../i18n/format";
 import type { Pagination } from "../../types/inventory";
 import { KpiCard } from "../analytics/ReportParts";
 import ClosingDetail from "./ClosingDetail";
-import { longDay, shortDay, signedFC, signedUSD } from "../../cashClosing/format";
+import { longDay, shortDay, signedUSD } from "../../cashClosing/format";
 import { OutcomeBadge, ReviewBadge, StatusBadge } from "./parts";
 
 const NO_FILTER = { from: "", to: "", supervisor: "", status: "", outcome: "", carryForward: "", sort: "date_desc" };
@@ -29,8 +29,8 @@ function LatestSummary({ closing, onOpen }: { closing: FullClosing; onOpen: () =
         <KpiCard icon={<CircleArrowDown />} label={t("cashClosing.opening")} value={formatUSD(closing.breakdown.opening.usd)} hint={t(closing.breakdown.openingKnown ? "cashClosing.hint.opening" : "cashClosing.hint.openingUnknown")} />
         <KpiCard icon={<WalletCards />} label={t("cashClosing.netCash")} value={formatUSD(closing.theoreticalNetCashUSD)} hint={t("cashClosing.hint.netCash")} />
         <KpiCard icon={<Scale />} label={t("cashClosing.expected")} value={formatUSD(closing.expectedPhysicalCashUSD)} hint={t("cashClosing.hint.expected")} />
-        <KpiCard tone="accent" icon={<Banknote />} label={t("cashClosing.declared")} value={formatUSD(closing.normalizedPhysicalCashUSD)} hint={`${formatUSD(closing.physicalCashUSD)} + ${formatFC(closing.physicalCashFC)}`} />
-        <KpiCard tone={tone} icon={<Vault />} label={t("cashClosing.discrepancy")} value={signedUSD(closing.discrepancyUSD)} extra={<OutcomeBadge outcome={closing.outcome} />} hint={signedFC(closing.discrepancyFC)} />
+        <KpiCard tone="accent" icon={<Banknote />} label={t("cashClosing.declared")} value={formatUSD(closing.normalizedPhysicalCashUSD)} hint={closing.physicalCashFC ? `${formatUSD(closing.physicalCashUSD)} + ${formatFC(closing.physicalCashFC)}` : t("cashClosing.hint.declared")} />
+        <KpiCard tone={tone} icon={<Vault />} label={t("cashClosing.discrepancy")} value={signedUSD(closing.discrepancyUSD)} extra={<OutcomeBadge outcome={closing.outcome} />} hint={t("cashClosing.hint.discrepancy")} />
         <KpiCard icon={<ShieldCheck />} label={t("cashClosing.validationStatus")} value={<StatusBadge closing={{ status: closing.status }} />} extra={closing.reviewRequired ? <ReviewBadge /> : undefined} hint={closing.declaredByName} />
         <KpiCard icon={<CornerDownRight />} label={t("cashClosing.carryStatus")} value={<span className="closing-kpi-text">{t(`cashClosing.carry.${closing.carryForwardStatus}`)}</span>}
           hint={closing.carryForwardBusinessDate ? longDay(closing.carryForwardBusinessDate) : t("cashClosing.hint.carry")} />

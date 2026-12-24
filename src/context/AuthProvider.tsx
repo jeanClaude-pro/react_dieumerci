@@ -12,6 +12,8 @@ import {
   setVerifiedUser,
 } from "../lib/sessionManager";
 import { checkSession, logoutOnServer } from "../services/authService";
+import IdleGuard from "../components/IdleGuard";
+import { isIdle, startUse } from "../lib/idleSession";
 import i18n from "../i18n";
 import { SESSION_RECHECK_EVENT, teardownNotifications } from "../notifications/session";
 import { SESSION_INVALIDATED_EVENT } from "../lib/sessionManager";
@@ -30,6 +32,8 @@ const RECHECK_INTERVAL_MS = 5 * 60 * 1000;
  *   from that answer, not from storage;
  * - the check is repeated every few minutes and whenever the app comes back
  *   to the foreground;
+ * - after five minutes without use the session is ended the same way
+ *   (lib/idleSession.ts), also when the app is opened again after that time;
  * - logout is a POST /auth/logout that kills the token on the server.
  */
 export const AuthProvider: React.FC<React.PropsWithChildren> = ({
@@ -82,6 +86,13 @@ export const AuthProvider: React.FC<React.PropsWithChildren> = ({
     [scheduleExpiryTimer]
   );
 
+  /** Nobody uses the app: the server ends the session, the screen closes at once. */
+  const endIdleSession = React.useCallback(() => {
+    const token = tokenRef.current || localStorage.getItem(AUTH_TOKEN_KEY);
+    if (token) void logoutOnServer(token, "inactivity"); // keepalive: survives the navigation
+    invalidateSession("inactive");
+  }, []);
+
   /** Asks the server. `initial` = nothing is shown until it answers. */
   const verify = React.useCallback(
     async (token: string, initial: boolean) => {
@@ -115,11 +126,16 @@ export const AuthProvider: React.FC<React.PropsWithChildren> = ({
       return;
     }
 
+    if (isIdle()) {
+      endIdleSession();
+      return;
+    }
+
     tokenRef.current = token;
     setUnreachable(false);
     setState({ token: null, user: null, loading: true });
     void verify(token, true);
-  }, [verify]);
+  }, [verify, endIdleSession]);
 
   React.useEffect(() => {
     boot();
@@ -161,7 +177,7 @@ export const AuthProvider: React.FC<React.PropsWithChildren> = ({
     const handleStorage = (event: StorageEvent) => {
       if (event.key !== AUTH_TOKEN_KEY && event.key !== null) return;
       if (event.key === AUTH_TOKEN_KEY && event.newValue) return; // token was set, not removed
-      void teardownNotifications(null);
+      void teardownNotifications(null, undefined, isIdle());
       clearExpiryTimer();
       tokenRef.current = null;
       setVerifiedUser(null);
@@ -186,7 +202,7 @@ export const AuthProvider: React.FC<React.PropsWithChildren> = ({
   // Session ended (expired, refused, logged out elsewhere): nothing
   // account-specific may remain — stream, counters, icon badge, device push.
   React.useEffect(() => {
-    const cleanup = () => { void teardownNotifications(null); };
+    const cleanup = () => { void teardownNotifications(null, undefined, isIdle()); };
     window.addEventListener(SESSION_INVALIDATED_EVENT, cleanup);
     return () => window.removeEventListener(SESSION_INVALIDATED_EVENT, cleanup);
   }, []);
@@ -197,6 +213,7 @@ export const AuthProvider: React.FC<React.PropsWithChildren> = ({
   const setAuth = React.useCallback(
     ({ token, user }: { token: string | null; user: User | null }) => {
       if (token && user) {
+        startUse();
         localStorage.setItem(AUTH_TOKEN_KEY, token);
         acceptVerified(token, user);
         return;
@@ -248,7 +265,7 @@ export const AuthProvider: React.FC<React.PropsWithChildren> = ({
     );
   }
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={value}>{children}{state.token && <IdleGuard onIdle={endIdleSession} />}</AuthContext.Provider>;
 };
 
 export default AuthProvider;
