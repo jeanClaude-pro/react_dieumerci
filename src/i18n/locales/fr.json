@@ -2058,7 +2058,7 @@
     },
     "cash": {
       "title": "Contrôle de la caisse",
-      "help": "L'argent compté par le superviseur caisse, comparé à la trésorerie nette.",
+      "help": "L'argent compté en fin de journée, comparé à la trésorerie nette.",
       "verdict": {
         "balanced": "La caisse est juste",
         "shortage": "Il manque de l'argent en caisse",
@@ -2089,7 +2089,7 @@
       "showDays": "Voir les {{count}} journées",
       "tag": "Caisse : {{amount}}",
       "waiting": "La caisse n'est pas encore comptée",
-      "waitingHelp": "La comparaison s'affichera ici dès que le superviseur caisse l'enverra.",
+      "waitingHelp": "La comparaison s'affichera ici dès que la caisse sera comptée.",
       "none": "Aucune caisse comptée pour cette période",
       "rejected": "Comptage rejeté, à refaire",
       "changed": "Des ventes, entrées ou dépenses ont changé après le comptage. Examinez la clôture pour mettre la comparaison à jour.",
@@ -2303,18 +2303,6 @@
     "goods": "Articles à contrôler",
     "expenseReceipt": "REÇU DE DÉPENSE",
     "expenseReceiptHelp": "Seul le superviseur caisse le scanne, dans « Validation paiement ».",
-    "board": {
-      "waiting": "Payés, à contrôler",
-      "done": "Sortis aujourd'hui",
-      "waitingEmpty": "Aucun reçu payé n'attend le contrôle.",
-      "doneEmpty": "Aucune sortie contrôlée aujourd'hui.",
-      "pieces_one": "{{count}} pièce",
-      "pieces_other": "{{count}} pièces",
-      "paid": "Payé : {{by}}",
-      "out": "Sorti : {{by}}",
-      "more_one": "et {{count}} autre",
-      "more_other": "et {{count}} autres"
-    },
     "approveBothSubtitle": "Reçus de vente par défaut. Choisissez les dépenses pour remettre l'argent d'une sortie.",
     "choice": "Que scannez-vous ?",
     "saleReceipts": "Reçus de vente",
@@ -2915,9 +2903,9 @@
   "cashClosing": {
     "title": "Clôture de caisse",
     "subtitleSupervisor": "Comptez l'argent en fin de journée et envoyez-le à l'administrateur.",
-    "subtitleAdmin": "Vérifiez la caisse comptée, validez-la, puis décidez ce qu'elle devient.",
+    "subtitleAdmin": "Comptez la caisse ou vérifiez celle du superviseur, validez-la, puis décidez ce qu'elle devient.",
     "businessDate": "Journée",
-    "supervisor": "Superviseur caisse",
+    "supervisor": "Comptée par",
     "noRate": "Aucun taux d'échange actif. Demandez à un responsable de l'enregistrer avant la clôture.",
     "observations": "Observations",
     "totalCounted": "Total en caisse",
@@ -2944,7 +2932,8 @@
       "body": "Caisse physique comptée pour {{date}} :",
       "zero": "Vous déclarez une caisse vide.",
       "hint": "Une fois soumise, la déclaration ne peut plus être modifiée librement : une correction demande l'accord d'un administrateur.",
-      "correctionHint": "Rien ne change avant la décision de l'administrateur."
+      "correctionHint": "Rien ne change avant la décision de l'administrateur.",
+      "hintAdmin": "Vous pourrez encore corriger ce comptage : l'ancien montant et votre motif restent dans l'historique."
     },
     "submittedBy": "Déclarée par {{name}} · {{date}}",
     "awaiting": "Vous n'avez plus rien à faire : l'administrateur la voit dans ses rapports et va la vérifier.",
@@ -3001,7 +2990,7 @@
     "clearFilters": "Effacer les filtres",
     "empty": "Aucune clôture de caisse",
     "emptyFiltered": "Aucune clôture ne correspond aux filtres",
-    "emptyHint": "La première déclaration du superviseur caisse apparaîtra ici.",
+    "emptyHint": "La première caisse comptée apparaîtra ici.",
     "sort": {
       "label": "Tri",
       "date_desc": "Plus récentes",
@@ -3038,7 +3027,7 @@
     "validateBody": "Vous confirmez la caisse physique déclarée. L'écart reste enregistré tel quel.",
     "reject": "Rejeter",
     "rejectTitle": "Rejeter la clôture",
-    "rejectBody": "Le superviseur verra votre motif et devra compter la caisse à nouveau.",
+    "rejectBody": "La personne qui a compté verra votre motif, et la caisse devra être comptée à nouveau.",
     "reconcile": "Réviser le rapprochement",
     "reconcileTitle": "Réviser le rapprochement",
     "reconcileBody": "La caisse théorique est recalculée avec les opérations actuelles, au taux de la clôture. La caisse déclarée ne change pas et les anciens chiffres restent dans l'historique.",
@@ -3085,7 +3074,7 @@
       "discrepancyUSD": "Écart"
     },
     "col": {
-      "supervisor": "Superviseur",
+      "supervisor": "Comptée par",
       "expected": "Théorique",
       "declared": "Déclarée",
       "discrepancy": "Écart",
@@ -3124,7 +3113,12 @@
     "receiptsToScan_one": "{{count}} reçu de dépense imprimé n'est pas encore scanné.",
     "receiptsToScan_other": "{{count}} reçus de dépense imprimés ne sont pas encore scannés.",
     "receiptsToScanHelp": "Si l'argent a déjà été remis, scannez avant de compter.",
-    "receiptsToScanLink": "Scanner les reçus"
+    "receiptsToScanLink": "Scanner les reçus",
+    "today": {
+      "open": "La caisse d'aujourd'hui n'est pas encore comptée",
+      "rejected": "Le comptage d'aujourd'hui a été rejeté",
+      "count": "Compter la caisse"
+    }
   },
   "phone": {
     "label": "Numéro de téléphone",

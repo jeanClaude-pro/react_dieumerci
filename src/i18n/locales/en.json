@@ -2058,7 +2058,7 @@
     },
     "cash": {
       "title": "Cash check",
-      "help": "The money counted by the cashier supervisor, compared with the net cash.",
+      "help": "The money counted at the end of the day, compared with the net cash.",
       "verdict": {
         "balanced": "The cash is right",
         "shortage": "Money is missing from the drawer",
@@ -2089,7 +2089,7 @@
       "showDays": "See the {{count}} days",
       "tag": "Drawer: {{amount}}",
       "waiting": "The cash has not been counted yet",
-      "waitingHelp": "The comparison appears here as soon as the cashier supervisor sends it.",
+      "waitingHelp": "The comparison appears here as soon as the cash is counted.",
       "none": "No cash counted for this period",
       "rejected": "Count rejected, to be redone",
       "changed": "Sales, entries or expenses changed after the count. Examine the closing to update the comparison.",
@@ -2303,18 +2303,6 @@
     "goods": "Items to check",
     "expenseReceipt": "EXPENSE RECEIPT",
     "expenseReceiptHelp": "Only the cashier supervisor scans it, in “Payment approval”.",
-    "board": {
-      "waiting": "Paid, to check",
-      "done": "Out today",
-      "waitingEmpty": "No paid receipt is waiting for the exit check.",
-      "doneEmpty": "No exit checked today.",
-      "pieces_one": "{{count}} piece",
-      "pieces_other": "{{count}} pieces",
-      "paid": "Paid: {{by}}",
-      "out": "Out: {{by}}",
-      "more_one": "and {{count}} more",
-      "more_other": "and {{count}} more"
-    },
     "approveBothSubtitle": "Sale receipts by default. Choose expenses to hand over the money of an expense.",
     "choice": "What are you scanning?",
     "saleReceipts": "Sale receipts",
@@ -2915,9 +2903,9 @@
   "cashClosing": {
     "title": "Cash Closing",
     "subtitleSupervisor": "Count the money at the end of the day and send it to the administrator.",
-    "subtitleAdmin": "Check the counted cash, validate it, then decide what becomes of it.",
+    "subtitleAdmin": "Count the cash or check the supervisor's count, validate it, then decide what becomes of it.",
     "businessDate": "Business day",
-    "supervisor": "Cashier supervisor",
+    "supervisor": "Counted by",
     "noRate": "No active exchange rate. Ask a manager to record it before closing.",
     "observations": "Observations",
     "totalCounted": "Total in the drawer",
@@ -2944,7 +2932,8 @@
       "body": "Physical cash counted for {{date}}:",
       "zero": "You are declaring an empty drawer.",
       "hint": "Once submitted, the declaration can no longer be changed freely: a correction needs an administrator's agreement.",
-      "correctionHint": "Nothing changes before the administrator decides."
+      "correctionHint": "Nothing changes before the administrator decides.",
+      "hintAdmin": "You can still correct this count: the earlier amount and your reason stay in the history."
     },
     "submittedBy": "Declared by {{name}} · {{date}}",
     "awaiting": "Nothing more to do: the administrator sees it in the reports and will check it.",
@@ -3001,7 +2990,7 @@
     "clearFilters": "Clear filters",
     "empty": "No cash closing yet",
     "emptyFiltered": "No closing matches the filters",
-    "emptyHint": "The cashier supervisor's first declaration will appear here.",
+    "emptyHint": "The first counted cash will appear here.",
     "sort": {
       "label": "Sort",
       "date_desc": "Most recent",
@@ -3038,7 +3027,7 @@
     "validateBody": "You confirm the declared physical cash. The discrepancy stays recorded as it is.",
     "reject": "Reject",
     "rejectTitle": "Reject the closing",
-    "rejectBody": "The supervisor will see your reason and must count the cash again.",
+    "rejectBody": "The person who counted will see your reason, and the cash must be counted again.",
     "reconcile": "Revise the reconciliation",
     "reconcileTitle": "Revise the reconciliation",
     "reconcileBody": "The expected cash is recalculated from the current transactions, at the closing's exchange rate. The declared cash does not change and the former figures stay in the history.",
@@ -3085,7 +3074,7 @@
       "discrepancyUSD": "Discrepancy"
     },
     "col": {
-      "supervisor": "Supervisor",
+      "supervisor": "Counted by",
       "expected": "Expected",
       "declared": "Declared",
       "discrepancy": "Discrepancy",
@@ -3124,7 +3113,12 @@
     "receiptsToScan_one": "{{count}} printed expense receipt is not scanned yet.",
     "receiptsToScan_other": "{{count}} printed expense receipts are not scanned yet.",
     "receiptsToScanHelp": "If the money was already given, scan before counting.",
-    "receiptsToScanLink": "Scan the receipts"
+    "receiptsToScanLink": "Scan the receipts",
+    "today": {
+      "open": "Today's cash has not been counted yet",
+      "rejected": "Today's count was rejected",
+      "count": "Count the cash"
+    }
   },
   "phone": {
     "label": "Phone number",

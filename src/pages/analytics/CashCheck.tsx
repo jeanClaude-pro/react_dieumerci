@@ -104,7 +104,7 @@ function ManyDays({ counted }: { counted: CountedCash }) {
 }
 
 /**
- * The cash counted by the supervisor beside the net cash. The server computes
+ * The cash counted at the end of the day beside the net cash. The server computes
  * and sends every figure (jean-server/utils/countedCash.js); this only shows
  * them. `today`: nothing counted yet is normal before the evening.
  */

@@ -56,18 +56,13 @@ const CAMERA_DECODE_LOCK_MS = 750;
  * cashier supervisor chooses between sales (selected on opening) and expenses.
  * Nobody else sees that choice, and the server refuses expense codes from
  * anybody else. A receipt of the other kind selects its own scan by itself.
- *
- * `onScanned` runs after every answer of the server; `children` are shown
- * below the scanner (at the exit: the receipts waiting and handled).
  */
-export default function ReceiptScannerPage({ mode, onScanned, children }: { mode: ScannerMode; onScanned?: (receiptNumber?: string) => void; children?: React.ReactNode }) {
+export default function ReceiptScannerPage({ mode }: { mode: ScannerMode }) {
   const { user } = useAuth();
   const { t } = useTranslation();
   // Latest translator for the long-lived callbacks below (their dependency lists stay unchanged).
   const tRef = useRef(t);
   tRef.current = t;
-  const onScannedRef = useRef(onScanned);
-  onScannedRef.current = onScanned;
   const isAdmin = canUseCamera(user?.role);
   const scansExpenses = mode === "approve" && canScanExpenses(user?.role);
   const expenseRef = useRef<ExpenseScannerHandle>(null);
@@ -240,7 +235,6 @@ export default function ReceiptScannerPage({ mode, onScanned, children }: { mode
         else deduperRef.current.release(token);
         devLog("business response", scanResult.code);
         setResult(scanResult);
-        onScannedRef.current?.(scanResult.receiptNumber);
       }
     }
   }, [devLog, mode]);
@@ -631,8 +625,6 @@ export default function ReceiptScannerPage({ mode, onScanned, children }: { mode
         )}
 
         {scansExpenses && <ExpenseScanner ref={expenseRef} hidden={showsSale} onAnswer={() => setKind("expense")} />}
-
-        {children}
       </div>
     </div>
   );

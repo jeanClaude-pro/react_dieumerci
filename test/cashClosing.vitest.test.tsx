@@ -207,7 +207,7 @@ test("filters are applied by the server and restart at the first page", async ()
   handler = adminApi(() => detail(full()));
   const actor = open("admin");
   await actor.selectOptions(await screen.findByLabelText("Statut"), "rejected");
-  await actor.selectOptions(screen.getByLabelText("Superviseur caisse"), "b".repeat(24));
+  await actor.selectOptions(screen.getByLabelText("Comptée par"), "b".repeat(24));
   await waitFor(() => expect(calls.at(-1)!.path).toContain(`supervisor=${"b".repeat(24)}`));
   expect(calls.at(-1)!.path).toMatch(/page=1&.*status=rejected/);
 });
@@ -329,4 +329,61 @@ test("the supervisor is reminded of receipts not scanned before counting", async
   open("cashier_supervisor");
   await screen.findByLabelText(/Dollars/);
   expect(document.body).not.toHaveTextContent(/pas encore scanné/);
+});
+
+// ------------------------------------------------- the administrator counts
+
+test("the administrator counts today's cash, checks it, sends it once and sees the difference", async () => {
+  let state: object = today({ receiptsToScan: 2 });
+  let current = detail(full());
+  const api = adminApi(() => current, () => { state = today({ closing: own() }); current = detail(full({ businessDate: "2026-12-22", status: "submitted", declaredByName: "Patron", outcome: "surplus", discrepancyUSD: 30 })); return { closing: own() }; });
+  handler = (method, path, body, headers) => (path === "/cash-closings/today" ? state : api(method, path, body, headers));
+  const actor = open("admin");
+  const card = await screen.findByRole("region", { name: "La caisse d'aujourd'hui n'est pas encore comptée" });
+  expect(screen.queryByLabelText(/Dollars/)).not.toBeInTheDocument();
+  await actor.click(within(card).getByRole("button", { name: "Compter la caisse" }));
+  expect(screen.getByText("2 reçus de dépense imprimés ne sont pas encore scannés.")).toBeInTheDocument();
+  await actor.type(screen.getByLabelText(/Dollars/), "4030");
+  await actor.click(screen.getByRole("button", { name: "Envoyer" }));
+  const dialog = await screen.findByRole("dialog");
+  expect(dialog).toHaveTextContent("$4,030.00");
+  expect(dialog).toHaveTextContent("Vous pourrez encore corriger ce comptage");
+  expect(dialog).not.toHaveTextContent("demande l'accord d'un administrateur");
+  await actor.dblClick(within(dialog).getByRole("button", { name: "Confirmer et envoyer" }));
+  await waitFor(() => expect(screen.getByRole("region", { name: /Dernière clôture — mardi 22 décembre 2026/ })).toHaveTextContent("Excédent de caisse"));
+  expect(sent("POST", "/cash-closings")).toHaveLength(1);
+  expect(sent("POST", "/cash-closings")[0].body).toEqual({ physicalCashUSD: 4030, observations: "" });
+  expect(sent("POST", "/cash-closings")[0].headers.get("X-Idempotency-Key")).toMatch(/^[\w-]{16,}$/);
+  await waitFor(() => expect(screen.queryByRole("button", { name: "Compter la caisse" })).not.toBeInTheDocument());
+  expect(screen.queryByLabelText(/Dollars/)).not.toBeInTheDocument();
+});
+
+test("the administrator can leave the count, or redo a rejected one", async () => {
+  let state: object = today();
+  const api = adminApi(() => detail(full()), () => ({ closing: own() }));
+  handler = (method, path, body, headers) => (path === "/cash-closings/today" ? state : api(method, path, body, headers));
+  let actor = open("admin");
+  await actor.click(await screen.findByRole("button", { name: "Compter la caisse" }));
+  await actor.click(screen.getByRole("button", { name: "Annuler" }));
+  expect(screen.queryByLabelText(/Dollars/)).not.toBeInTheDocument();
+  expect(calls.some((call) => call.method === "POST")).toBe(false);
+  cleanup();
+  state = today({ closing: own({ status: "rejected", rejectionReason: "Recompter" }), canResubmit: true });
+  actor = open("admin");
+  await screen.findByRole("region", { name: "Le comptage d'aujourd'hui a été rejeté" });
+  await actor.click(screen.getByRole("button", { name: "Compter à nouveau" }));
+  expect(screen.getByLabelText(/Dollars/)).toHaveValue("");
+  await actor.type(screen.getByLabelText(/Dollars/), "4000");
+  await actor.click(screen.getByRole("button", { name: "Envoyer" }));
+  await actor.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Confirmer et envoyer" }));
+  await waitFor(() => expect(sent("POST", `/cash-closings/${ID}/resubmit`)[0].body).toEqual({ physicalCashUSD: 4000, observations: "" }));
+});
+
+test("a day already closed offers the administrator no second count", async () => {
+  const api = adminApi(() => detail(full()));
+  handler = (method, path, body, headers) => (path === "/cash-closings/today" ? today({ closing: own() }) : api(method, path, body, headers));
+  open("admin");
+  await screen.findByRole("region", { name: /Dernière clôture/ });
+  expect(sent("GET", "/cash-closings/today")).toHaveLength(1);
+  expect(screen.queryByRole("button", { name: /Compter/ })).not.toBeInTheDocument();
 });

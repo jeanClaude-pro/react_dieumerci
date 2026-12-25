@@ -10,6 +10,7 @@ import { closingApi, type ClosingRow, type FullClosing } from "../../cashClosing
 import { formatFC, formatUSD } from "../../i18n/format";
 import type { Pagination } from "../../types/inventory";
 import { KpiCard } from "../analytics/ReportParts";
+import AdminCount from "./AdminCount";
 import ClosingDetail from "./ClosingDetail";
 import { longDay, shortDay, signedUSD } from "../../cashClosing/format";
 import { OutcomeBadge, ReviewBadge, StatusBadge } from "./parts";
@@ -98,6 +99,8 @@ export default function AdminClosings() {
     <div className="page closing-page">
       <PageHeader eyebrow={t("nav.sections.reports")} icon={<Banknote aria-hidden="true" />} title={t("cashClosing.title")} description={t("cashClosing.subtitleAdmin")}
         actions={<button type="button" className="btn btn-secondary" onClick={reload} disabled={loading}><RefreshCw className={loading ? "animate-spin" : ""} aria-hidden="true" />{t("common.refresh")}</button>} />
+
+      <AdminCount version={refresh} onCounted={reload} />
 
       {latest && <LatestSummary closing={latest} onOpen={() => show(latest._id)} />}
 
