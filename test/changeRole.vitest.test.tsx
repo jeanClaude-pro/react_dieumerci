@@ -7,7 +7,7 @@ import AdminPanel from "../src/pages/admin/AdminPanel";
 import type { User } from "../src/types/auth";
 
 const me: User = { id: "a1", username: "Patron", email: "patron@shop.test", role: "admin" };
-const row = (id: string, username: string, role: string, extra = {}) => ({ _id: id, username, email: `${username.toLowerCase()}@shop.test`, role, isActive: true, permissions: [], actionPermissions: [], createdAt: "2026-01-01", ...extra });
+const row = (id: string, username: string, role: string, extra = {}) => ({ _id: id, username, email: `${username.toLowerCase()}@shop.test`, role, isActive: true, access: null, createdAt: "2026-01-01", ...extra });
 const sent: { url: string; body: unknown }[] = [];
 let answer: () => Response;
 beforeEach(() => {
@@ -16,7 +16,7 @@ beforeEach(() => {
   answer = () => Response.json(row("u1", "Awa", "inventory_manager"));
   vi.stubGlobal("fetch", vi.fn(async (url: string, init: RequestInit = {}) => {
     if (init.method === "PUT") { sent.push({ url, body: JSON.parse(String(init.body)) }); return answer(); }
-    if (url.endsWith("/users")) return Response.json([row("a1", "Patron", "admin"), row("u1", "Awa", "staff", { permissions: ["/entry"] })]);
+    if (url.endsWith("/users")) return Response.json([row("a1", "Patron", "admin"), row("u1", "Awa", "staff", { access: [{ module: "/entry", actions: [] }] })]);
     return Response.json({});
   }));
 });
@@ -37,7 +37,7 @@ test("another role is chosen, explained, confirmed, then shown", async () => {
   expect(dialog).toHaveTextContent("pourra tout voir et tout modifier");
   await actor.click(within(dialog).getByRole("radio", { name: /Responsable stock/ }));
   expect(dialog).toHaveTextContent("Awa sera déconnecté(e)");
-  expect(dialog).toHaveTextContent("remplacées par celles du nouveau rôle");
+  expect(dialog).toHaveTextContent("remplacés par ceux du nouveau rôle");
   expect(sent).toHaveLength(0); // choosing changes nothing
   await actor.dblClick(save);
   await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());

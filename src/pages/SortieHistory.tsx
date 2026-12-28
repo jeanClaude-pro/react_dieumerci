@@ -44,6 +44,8 @@ import {
 } from "lucide-react";
 import type { AppliedFilters, ExpenseHistoryEntry, ExpenseSummaryStats } from "../types/records";
 import { getVerifiedUserRaw } from "../lib/sessionManager";
+import { canDo } from "../access/access";
+import { useAuth } from "../hooks/useAuth";
 import PrintStatus from "../components/printing/PrintStatus";
 import { buildExpenseDocument } from "../printing/cashDocuments";
 import { usePrintJob } from "../printing/usePrintJob";
@@ -167,6 +169,7 @@ const getCurrentYear = (): number => {
 
 export default function SortieHistory() {
   const { t } = useTranslation();
+  const { user } = useAuth();
   const [expenses, setExpenses] = useState<ExpenseItem[]>([]);
   const [allExpenses, setAllExpenses] = useState<ExpenseItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -852,6 +855,7 @@ export default function SortieHistory() {
 
   // Check if user can edit this expense
   const canEditExpense = (expense: ExpenseItem): boolean => {
+    if (!canDo(user, "/sortiehistory", "edit")) return false;
     if (userPermissions.isAdmin || userPermissions.canEditAll) {
       return true; // Admin can edit any expense
     }
@@ -866,6 +870,7 @@ export default function SortieHistory() {
 
   // Check if user can delete this expense
   const canDeleteExpense = (expense: ExpenseItem): boolean => {
+    if (!canDo(user, "/sortiehistory", "delete")) return false;
     if (userPermissions.isAdmin || userPermissions.canDeleteAll) {
       return true; // Admin can delete any expense
     }
@@ -897,7 +902,7 @@ export default function SortieHistory() {
   );
   /** Print, or another chance: the same rule in the list and in the details. */
   const receiptButton = (expense: ExpenseItem, place: "list" | "details") => {
-    if (expense.status !== "validated") return null;
+    if (expense.status !== "validated" || !canDo(user, "/sortiehistory", "print")) return null;
     const { payout } = expense;
     const button = (label: string, short: string, Icon: typeof Printer, onClick: () => void, primary: boolean) => (
       <button type="button" aria-label={place === "list" ? label : undefined} title={label} disabled={printBusy} onClick={onClick} className={place === "list" ? "btn btn-ghost btn-sm" : `btn ${primary ? "btn-primary" : "btn-secondary"}`}>

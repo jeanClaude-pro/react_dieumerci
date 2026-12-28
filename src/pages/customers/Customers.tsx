@@ -1,7 +1,7 @@
 "use client";
 import ResponsiveTable from "../../components/ui/ResponsiveTable";
 import Dialog from "../../components/ui/Dialog";
-import { EmptyState, LoadingState, PermissionDenied } from "../../components/ui/States";
+import { EmptyState, LoadingState } from "../../components/ui/States";
 
 import type React from "react";
 import { formatDateGMT2, formatDateTimeGMT2 } from "../../utils/dateUtils";
@@ -12,7 +12,6 @@ import { useTranslation } from "react-i18next";
 import PageHeader from "../../components/ui/PageHeader";
 import { formatNumber, formatUSD } from "../../i18n/format";
 import { serverMessage } from "../../i18n/serverMessages";
-import { getVerifiedUserRaw } from "../../lib/sessionManager";
 import {
   CheckCircle,
   Users,
@@ -262,22 +261,6 @@ export default function Customers() {
     setSelectedCustomer(customer);
     setShowModal(true);
   };
-
-  // Admin-only: block non-admin users after all hooks and functions are defined
-  const isAdmin = (() => {
-    try {
-      const raw = getVerifiedUserRaw();
-      return raw ? JSON.parse(raw).role === "admin" : false;
-    } catch { return false; }
-  })();
-
-  if (!isAdmin) {
-    return (
-      <div className="page">
-        <PermissionDenied>{t("customers.adminOnly")}</PermissionDenied>
-      </div>
-    );
-  }
 
   const activeCount = customers.filter((c) => c.totalSpent > 0).length;
   const totalPurchases = customers.reduce((sum, customer) => sum + (customer.totalPurchases || 0), 0);

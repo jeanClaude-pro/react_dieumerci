@@ -73,6 +73,31 @@ test("Contrôle sortie shows the scanner alone, before and after a scan", async 
   expect(vi.mocked(fetch).mock.calls.some(([url]) => /board|\/live/.test(String(url)))).toBe(false);
 });
 
+test("a transfer slip is checked at the exit, at its own address, and refused at the cash desk", async () => {
+  const slip = { code: "APPROVED", message: "TRANSFERT CONFIRMÉ — SORTIE AUTORISÉE", receiptNumber: "TR-1", shopName: "Mitwaba", items: [{ name: "Sac", quantity: 4, unit: "pcs" }, { name: "Tissu", quantity: 2.5, unit: "kg" }] };
+  scan = () => Response.json(slip);
+  const { unmount } = show(<ReceiptScannerPage mode="verify" />, "inventory_manager");
+  await usb("trf:0123456789abcdef");
+  await screen.findByText("SORTIE AUTORISÉE");
+  expect(resultBox()).toHaveClass("is-ok");
+  for (const text of ["TR-1", "Mitwaba", "4 × Sac", "2.5 kg Tissu"]) expect(resultBox()).toHaveTextContent(text);
+  const [url, init] = vi.mocked(fetch).mock.calls.find(([, options]) => options?.method === "POST")!;
+  expect(String(url)).toMatch(/\/stock-transfers\/exit\/scan$/);
+  expect(JSON.parse(String(init!.body))).toEqual({ token: "TRF:0123456789ABCDEF" });
+  scan = () => Response.json({ ...slip, code: "ALREADY_VERIFIED", message: "DÉJÀ CONTRÔLÉ À LA SORTIE", verifiedBy: "Luc" }, { status: 409 });
+  await pass(5000);
+  await usb("TRF:0123456789ABCDEF");
+  await screen.findByText("NE LAISSEZ PAS SORTIR À NOUVEAU");
+  expect(resultBox()).toHaveClass("is-stop");
+  unmount();
+  const sent = vi.mocked(fetch).mock.calls.length;
+  show(<ReceiptScannerPage mode="approve" />, "cashier_supervisor");
+  await usb("TRF:0123456789ABCDEF");
+  await screen.findByText("BON DE TRANSFERT");
+  expect(resultBox()).toHaveClass("is-stop");
+  expect(vi.mocked(fetch).mock.calls).toHaveLength(sent);
+});
+
 test("a receipt already used is never green, and says what to do", async () => {
   scan = () => Response.json(saleReceipt({ code: "ALREADY_VERIFIED", message: "DÉJÀ CONTRÔLÉ À LA SORTIE", verifiedBy: "Luc", verifiedAt: "2026-12-23T10:00:00Z" }));
   const { unmount } = show(<ReceiptScannerPage mode="verify" />, "inventory_manager");

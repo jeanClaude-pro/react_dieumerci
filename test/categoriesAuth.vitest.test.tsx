@@ -2,6 +2,8 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import CategoriesDropdown from "../src/components/CategoriesDropdown";
 import Products from "../src/pages/products/products";
+import { AuthContext } from "../src/context/auth-context";
+import type { User } from "../src/types/auth";
 import { apiFetch, apiRequest } from "../src/lib/api";
 import { serverUrl } from "../src/utils/constants";
 
@@ -96,7 +98,7 @@ test("Products loads categories in add/edit dialogs and preserves product writes
     }
     return Response.json([]);
   });
-  render(<Products />);
+  render(<AuthContext.Provider value={{ user: verifiedUser.current as User, token: "t", loading: false, setAuth: vi.fn(), clearAuth: vi.fn(), logout: vi.fn() }}><Products /></AuthContext.Provider>);
   fireEvent.click(await screen.findByRole("button", { name: "Nouvel article" }));
   const addDialog = screen.getByRole("dialog");
   await within(addDialog).findByRole("option", { name: "Food" });

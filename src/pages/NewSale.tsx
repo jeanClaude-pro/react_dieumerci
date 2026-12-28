@@ -9,14 +9,13 @@ import { AlertTriangle, CheckCircle2, IdCard, Loader2, Lock, Minus, Package, Pac
 import { serverUrl } from "../utils/constants";
 import {
   canAddCartQuantity,
-  canSetPrices,
   createPriceSnapshot,
   getSaleFcTotal,
   type PriceSnapshot,
   type SaleCurrency,
 } from "../utils/salePricing";
 import { buildSaleCustomer, isSaleCustomerValid, receiptCustomerName } from "../utils/saleCustomer";
-import { isProductSellable } from "../utils/productAvailability";
+import { isProductSellable, stockHealth } from "../utils/productAvailability";
 import { useTranslation } from "react-i18next";
 import { formatFC, formatUSD } from "../i18n/format";
 import { tr } from "../i18n/translate";
@@ -28,13 +27,16 @@ import { requestReceiptToken } from "../printing/receiptAuthorization";
 import { createReceiptQr } from "../printing/receiptQr";
 import { buildSaleDocument, saleDocumentKinds, type SaleReceiptData } from "../printing/saleDocuments";
 import { usePrintJob } from "../printing/usePrintJob";
+import { canDo } from "../access/access";
 import StockTransferButton from "../stockTransfers/StockTransferButton";
 
 interface Product {
   _id: string;
   name: string;
   sku?: string;
-  stock: number;
+  /** Received by administrators only (the server keeps it from the others). */
+  stock?: number;
+  availability?: "in" | "low" | "out";
   price?: number;
   status?: "active" | "inactive";
 }
@@ -135,8 +137,9 @@ export default function NewSale() {
   // Get the current user from your auth context
   const { user: currentUser } = useAuth();
 
-  // Every role but staff types prices; the server applies the same rule.
-  const canEditPrice = canSetPrices(currentUser);
+  // Given by the administrator; the server applies the same rules.
+  const canEditPrice = canDo(currentUser, "/", "price");
+  const canSell = canDo(currentUser, "/", "sell");
 
   const [form, setForm] = useState({
     productId: "",
@@ -371,6 +374,8 @@ export default function NewSale() {
   const checkStockAfterAdd = (productId: string, quantityToAdd: number): boolean => {
     const productToCheck = products.find(p => p._id === productId);
     if (!productToCheck) return false;
+    // Not known to this user: the server checks when the sale is validated.
+    if (productToCheck.stock === undefined) return true;
 
     // Calculate current stock minus what's already in cart
     const currentCartQuantity = cart
@@ -446,15 +451,13 @@ export default function NewSale() {
     });
   }, [exchangeRate]);
 
-  // Stock information by role: admins see exact quantities, other roles a
-  // status only (unchanged thresholds).
+  // Administrators see the exact quantity; the others only whether there is some.
   const renderStockInfo = (product: Product): { label: string; tone: "success" | "warning" | "danger" } => {
-    if (product.stock === 0) {
-      return { label: isAdmin ? t("newSale.stockCount", { count: product.stock }) : t("newSale.stockOut"), tone: "danger" };
-    } else if (product.stock <= 5) { // You can adjust this threshold
-      return { label: isAdmin ? t("newSale.stockCount", { count: product.stock }) : t("newSale.stockLow"), tone: "warning" };
-    }
-    return { label: isAdmin ? t("newSale.stockCount", { count: product.stock }) : t("newSale.inStock"), tone: "success" };
+    if (isAdmin) return { label: t("newSale.stockCount", { count: product.stock ?? 0 }), tone: !product.stock ? "danger" : product.stock <= 5 ? "warning" : "success" };
+    const health = stockHealth(product);
+    if (health === "out") return { label: t("newSale.stockOut"), tone: "danger" };
+    if (health === "low") return { label: t("newSale.stockLow"), tone: "warning" };
+    return { label: t("newSale.inStock"), tone: "success" };
   };
 
   // Available-stock message for the selected article, by role.
@@ -467,7 +470,7 @@ export default function NewSale() {
         .filter(item => item.productId === product._id)
         .reduce((sum, item) => sum + item.quantity, 0);
       
-      const availableStock = product.stock - currentCartQuantity;
+      const availableStock = (product.stock ?? 0) - currentCartQuantity;
       
       return (
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-gray-600 num" aria-live="polite">
@@ -487,17 +490,11 @@ export default function NewSale() {
         </div>
       );
     } else {
-      // Staff sees status messages
-      const status =
-        product.stock === 0
-          ? { tone: "danger", text: t("newSale.outOfStock") }
-          : product.stock <= 5
-          ? { tone: "warning", text: t("newSale.stockLow") }
-          : quantity > 0 && !canAddToCart
-          ? { tone: "danger", text: t("newSale.qtyUnavailable") }
-          : quantity > 0
-          ? { tone: "success", text: t("newSale.stockEnough") }
-          : { tone: "success", text: t("newSale.inStock") };
+      // No figure, not even a hint that a quantity would fit: the answer comes with the sale.
+      const health = stockHealth(product);
+      const status = health === "out"
+        ? { tone: "danger", text: t("newSale.outOfStock") }
+        : health === "low" ? { tone: "warning", text: t("newSale.stockLow") } : { tone: "success", text: t("newSale.inStock") };
       const Icon = status.tone === "success" ? CheckCircle2 : status.tone === "warning" ? AlertTriangle : XCircle;
       return (
         <span className={`badge badge-${status.tone}`} aria-live="polite">
@@ -796,6 +793,8 @@ export default function NewSale() {
         actions={<><StockTransferButton onStockChanged={() => void refreshProducts()} /><ExchangeRateChip loading={loadingRate} rate={exchangeRate} /></>}
       />
 
+      {!canSell && <div className="alert alert-info" role="note"><Lock aria-hidden="true" /><span>{t("newSale.noSell")}</span></div>}
+
       {(message || error) && (
         <div ref={feedbackRef} className="grid gap-2 mb-4" style={{ scrollMarginTop: "1rem", scrollMarginBottom: "6rem" }}>
           {message && (
@@ -813,7 +812,7 @@ export default function NewSale() {
         </div>
       )}
 
-      <div className="pos-grid">
+      {canSell && <div className="pos-grid">
         <div className="pos-main">
         {/* 1 — Customer */}
         <section className="card pos-area-customer" aria-labelledby="pos-customer-title">
@@ -1153,7 +1152,7 @@ export default function NewSale() {
           </div>
           {submitButton("")}
         </div>
-      </div>
+      </div>}
     </div>
   );
 }

@@ -1,5 +1,5 @@
 /**
- * Centralizes 401 handling for authenticated API requests without requiring
+ * Centralizes 401 (session over) and 403 (access changed) handling for authenticated API requests without requiring
  * every page (most of which call `fetch` directly with a manual
  * `Authorization` header — see ReceiptScannerPage, SortieHistory,
  * feature pages to be rewritten to go through a shared request wrapper.
@@ -12,6 +12,7 @@
  * Import this module once (see main.tsx) before the app renders.
  */
 import { serverUrl } from "../utils/constants";
+import { SESSION_RECHECK_EVENT } from "../notifications/session";
 import { invalidateSession } from "./sessionManager";
 
 // /auth/session and /auth/logout handle their own 401 in AuthProvider.
@@ -35,6 +36,22 @@ function hasAuthorizationHeader(input: RequestInfo | URL, init?: RequestInit): b
   return false;
 }
 
+const RECHECK_PAUSE_MS = 30_000;
+let recheckedAt = -Infinity;
+
+/**
+ * The server refused a module or an action the screen offered: an
+ * administrator has just changed this user's access. The session is asked
+ * again so the menu and the buttons follow, without signing in anew.
+ */
+async function followAccessChange(response: Response, url: string): Promise<void> {
+  if (!url.startsWith(serverUrl) || Date.now() - recheckedAt < RECHECK_PAUSE_MS) return;
+  const answer = await response.clone().json().catch(() => null);
+  if (answer?.code !== "ACCESS_DENIED" || Date.now() - recheckedAt < RECHECK_PAUSE_MS) return;
+  recheckedAt = Date.now();
+  window.dispatchEvent(new Event(SESSION_RECHECK_EVENT));
+}
+
 let installed = false;
 
 export function installAuthFetchInterceptor(): void {
@@ -54,6 +71,8 @@ export function installAuthFetchInterceptor(): void {
       if (isOwnApi && !isExcluded && hasAuthorizationHeader(input, init)) {
         invalidateSession("unauthorized");
       }
+    } else if (response.status === 403) {
+      void followAccessChange(response, resolveUrl(input));
     }
 
     return response;

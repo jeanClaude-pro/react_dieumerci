@@ -77,7 +77,7 @@ test("Analytics displays the entry amount and count from the aggregation respons
     return Response.json({});
   });
   render(<MemoryRouter><Analytics /></MemoryRouter>);
-  fireEvent.change(screen.getByLabelText("Mot de passe administrateur"), { target: { value: "test" } });
+  fireEvent.change(screen.getByLabelText("Votre mot de passe"), { target: { value: "test" } });
   fireEvent.click(screen.getByRole("button", { name: "Accéder aux rapports" }));
   const count = await screen.findByText("2 entrées enregistrées");
   expect(count.closest("article")).toHaveTextContent("$125.50");

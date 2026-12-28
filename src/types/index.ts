@@ -7,7 +7,8 @@ export interface Product {
   /** Prix d'achat (USD). Only sent to the roles of the Articles page. */
   category: string;
   brand: string;
-  stock: number;
+  /** Received by administrators only. */
+  stock?: number;
   minStock: number;
   unit: string;
   weight: number;

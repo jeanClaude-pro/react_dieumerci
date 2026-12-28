@@ -17,6 +17,8 @@ import MobileNavigation from "./components/MobileNavigation";
 import { RequireAuth } from "./components/RequireAuth";
 import { AuthProvider } from "./context/AuthProvider";
 import { RequireRole } from "./components/RequireRole";
+import { RequireModule } from "./components/RequireModule";
+import { hasModule } from "./access/access";
 import { useAuth } from "./hooks/useAuth";
 import { LoadingState } from "./components/ui/States";
 import { useTranslation } from "react-i18next";
@@ -68,11 +70,11 @@ function AppLayout({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** The cashier supervisor's only report is the cash closing. */
+/** For some users the cash closing is the only report. */
 function ReportsRoute() {
   const { user } = useAuth();
-  if (user?.role === "cashier_supervisor") return <Navigate to="/reports/cash-closing" replace />;
-  return <RequireRole roles={["admin"]}><Analytics /></RequireRole>;
+  if (!hasModule(user, "/reports") && hasModule(user, "/reports/cash-closing")) return <Navigate to="/reports/cash-closing" replace />;
+  return <RequireModule module="/reports"><Analytics /></RequireModule>;
 }
 
 function LoginRoute() {
@@ -94,7 +96,7 @@ export default function App() {
                   path="/products"
                   element={
                     <RequireAuth>
-                      <Products />
+                      <RequireModule module="/products"><Products /></RequireModule>
                     </RequireAuth>
                   }
                 />
@@ -102,7 +104,7 @@ export default function App() {
                   path="/new-sale"
                   element={
                     <RequireAuth>
-                      <NewSale />
+                      <RequireModule module="/"><NewSale /></RequireModule>
                     </RequireAuth>
                   }
                 />
@@ -110,7 +112,7 @@ export default function App() {
                   path="/entry"
                   element={
                     <RequireAuth>
-                      <Entry />
+                      <RequireModule module="/entry"><Entry /></RequireModule>
                     </RequireAuth>
                   }
                 />
@@ -118,7 +120,7 @@ export default function App() {
                   path="/entryhistory"
                   element={
                     <RequireAuth>
-                      <EntryHistory />
+                      <RequireModule module="/entryhistory"><EntryHistory /></RequireModule>
                     </RequireAuth>
                   }
                 />
@@ -126,9 +128,7 @@ export default function App() {
                   path="/rate"
                   element={
                     <RequireAuth>
-                      <RequireRole roles={["admin", "manager"]}>
-                        <Rate />
-                      </RequireRole>
+                      <RequireModule module="/rate"><Rate /></RequireModule>
                     </RequireAuth>
                   }
                 />
@@ -136,7 +136,7 @@ export default function App() {
                   path="/sortie"
                   element={
                     <RequireAuth>
-                      <Sortie />
+                      <RequireModule module="/sortie"><Sortie /></RequireModule>
                     </RequireAuth>
                   }
                 />
@@ -144,7 +144,7 @@ export default function App() {
                   path="/sortiehistory"
                   element={
                     <RequireAuth>
-                      <SortieHistory />
+                      <RequireModule module="/sortiehistory"><SortieHistory /></RequireModule>
                     </RequireAuth>
                   }
                 />
@@ -160,7 +160,7 @@ export default function App() {
                   path="/sales"
                   element={
                     <RequireAuth>
-                      <SalesHistory />
+                      <RequireModule module="/sales"><SalesHistory /></RequireModule>
                     </RequireAuth>
                   }
                 />
@@ -175,15 +175,13 @@ export default function App() {
                 />
                 <Route
                   path="/reports/cash-closing"
-                  element={<RequireAuth><RequireRole roles={["admin", "cashier_supervisor"]}><CashClosing /></RequireRole></RequireAuth>}
+                  element={<RequireAuth><RequireModule module="/reports/cash-closing"><CashClosing /></RequireModule></RequireAuth>}
                 />
                 <Route
                   path="/customers"
                   element={
                     <RequireAuth>
-                      <RequireRole roles={["admin"]}>
-                        <Customers />
-                      </RequireRole>
+                      <RequireModule module="/customers"><Customers /></RequireModule>
                     </RequireAuth>
                   }
                 />
@@ -191,9 +189,7 @@ export default function App() {
                   path="/payment-approval"
                   element={
                     <RequireAuth>
-                      <RequireRole roles={["cashier_supervisor", "admin"]}>
-                        <ReceiptScannerPage key="approve" mode="approve" />
-                      </RequireRole>
+                      <RequireModule module="/payment-approval"><ReceiptScannerPage key="approve" mode="approve" /></RequireModule>
                     </RequireAuth>
                   }
                 />
@@ -201,9 +197,7 @@ export default function App() {
                   path="/payment-verification"
                   element={
                     <RequireAuth>
-                      <RequireRole roles={["inventory_manager", "admin"]}>
-                        <ReceiptScannerPage key="verify" mode="verify" />
-                      </RequireRole>
+                      <RequireModule module="/payment-verification"><ReceiptScannerPage key="verify" mode="verify" /></RequireModule>
                     </RequireAuth>
                   }
                 />
@@ -213,7 +207,7 @@ export default function App() {
                 />
                 <Route
                   path="/remboursements"
-                  element={<RequireAuth><RequireRole roles={["admin"]}><Remboursements /></RequireRole></RequireAuth>}
+                  element={<RequireAuth><RequireModule module="/remboursements"><Remboursements /></RequireModule></RequireAuth>}
                 />
                 <Route
                   path="/admin/sale-edit-approvals"

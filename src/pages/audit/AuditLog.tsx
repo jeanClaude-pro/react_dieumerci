@@ -3,6 +3,7 @@ import {
   AlertOctagon, AlertTriangle, CheckCircle2, ChevronRight, Eye, Filter, RefreshCw, Search, ShieldAlert, ShieldCheck, UserX, X,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { useSearchParams } from "react-router-dom";
 import type { TFunction } from "i18next";
 import PageHeader from "../../components/ui/PageHeader";
 import Dialog from "../../components/ui/Dialog";
@@ -160,6 +161,13 @@ function DetailDialog({ entry, onClose, onReviewed }: { entry: AuditEntry; onClo
   );
 }
 
+/** What the action was about, in a few words: "TR-… · Mitwaba · Sac × 4". Empty when the server noted nothing. */
+function subjectOf({ details }: AuditEntry): string {
+  const summary = (details?.summary ?? {}) as Record<string, unknown>;
+  return ["number", "saleNumber", "expenseId", "target", "product", "name", "shop", "items"]
+    .map((key) => summary[key]).filter((value): value is string => typeof value === "string" && value !== "").join(" · ").slice(0, 160);
+}
+
 export default function AuditLog() {
   const { t } = useTranslation();
   const [selection, setSelection] = useState(() => initialPeriodSelection("week"));
@@ -168,7 +176,18 @@ export default function AuditLog() {
   const [scope, setScope] = useState<"all" | "suspicious" | "critical">("all");
   const [category, setCategory] = useState("");
   const [outcome, setOutcome] = useState("");
-  const [userId, setUserId] = useState("");
+  const [params, setParams] = useSearchParams();
+  // /audit?user=<id>: everything one person did, opened from Administration.
+  const asked = params.get("user") ?? "";
+  const userId = /^[a-f0-9]{24}$/.test(asked) ? asked : "";
+  const setUserId = (id: string) => setParams((current) => { const next = new URLSearchParams(current); if (id) next.set("user", id); else next.delete("user"); return next; }, { replace: true });
+  const [people, setPeople] = useState<{ _id: string; username: string }[]>([]);
+  useEffect(() => {
+    const controller = new AbortController();
+    requestJson<{ _id: string; username: string }[]>("users", { signal: controller.signal })
+      .then((list) => setPeople([...list].sort((a, b) => a.username.localeCompare(b.username)))).catch(() => undefined); // the journal works without the list
+    return () => controller.abort();
+  }, []);
   const [unreviewed, setUnreviewed] = useState(false);
   const [searchDraft, setSearchDraft] = useState("");
   const [search, setSearch] = useState("");
@@ -218,7 +237,7 @@ export default function AuditLog() {
     setSelected(entry);
     setData((current) => current && { ...current, data: current.data.map((row) => (row._id === entry._id ? entry : row)) });
   };
-  const userName = summary?.topUsers.find((row) => row.userId === userId)?.userName;
+  const userName = people.find((person) => person._id === userId)?.username ?? summary?.topUsers.find((row) => row.userId === userId)?.userName;
 
   return (
     <div className="page audit-page">
@@ -243,6 +262,14 @@ export default function AuditLog() {
               <button key={option} type="button" role="radio" aria-checked={scope === option} onClick={() => setScope(option)}>{t(`audit.filters.${option}`)}</button>
             ))}
           </div>
+          <label className="audit-select">
+            <span className="sr-only">{t("audit.filters.person")}</span>
+            <select className="input" value={userId} onChange={(event) => setUserId(event.target.value)}>
+              <option value="">{t("audit.filters.everybody")}</option>
+              {userId && !people.some((person) => person._id === userId) && <option value={userId}>{userName || userId}</option>}
+              {people.map((person) => <option key={person._id} value={person._id}>{person.username}</option>)}
+            </select>
+          </label>
           <label className="audit-select">
             <span className="sr-only">{t("audit.filters.category")}</span>
             <select className="input" value={category} onChange={(event) => setCategory(event.target.value)}>
@@ -321,6 +348,7 @@ export default function AuditLog() {
                           {entry.userName || entry.userEmail || t("audit.anonymous")}
                           {entry.role && <small>· {roleLabel(t, entry.role)}</small>}
                         </span>
+                        {subjectOf(entry) && <span className="audit-row-subject">{subjectOf(entry)}</span>}
                         {entry.flags.length > 0 && (
                           <span className="audit-row-flags">
                             {entry.flags.slice(0, 3).map((flag) => <span key={flag} className={`audit-flag is-${entry.severity}`}>{flagLabel(t, flag)}</span>)}

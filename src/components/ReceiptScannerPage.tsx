@@ -37,7 +37,9 @@ interface ScanResult {
   verifiedBy?: string | null;
   verifiedAt?: string | null;
   customer?: string;
-  items?: { name: string; quantity: number }[];
+  /** Destination of a transfer slip. */
+  shopName?: string;
+  items?: { name: string; quantity: number; unit?: string }[];
 }
 
 // Long enough to compare the goods with the list; a new scan replaces it at once.
@@ -45,6 +47,8 @@ const RESULT_DISPLAY_MS = 20_000;
 // Shorter than any prefix: somebody typing, not a receipt.
 const SHORTEST_SCAN = 5;
 const EXPENSE_CODE = /^DEP:/i;
+/** A transfer slip (jean-server/utils/stockTransfers.js): "Contrôle sortie" only. */
+const TRANSFER_CODE = /^TRF:/i;
 const REFOCUS_DELAY_MS = 50;
 const BLUR_RECOVERY_DELAY_MS = 120;
 const BUFFER_INACTIVITY_MS = 400;
@@ -64,7 +68,7 @@ export default function ReceiptScannerPage({ mode }: { mode: ScannerMode }) {
   const tRef = useRef(t);
   tRef.current = t;
   const isAdmin = canUseCamera(user?.role);
-  const scansExpenses = mode === "approve" && canScanExpenses(user?.role);
+  const scansExpenses = mode === "approve" && canScanExpenses(user);
   const expenseRef = useRef<ExpenseScannerHandle>(null);
   const [kind, setKind] = useState<"sale" | "expense">("sale");
   const showsSale = !scansExpenses || kind === "sale";
@@ -90,7 +94,7 @@ export default function ReceiptScannerPage({ mode }: { mode: ScannerMode }) {
   const processingRef = useRef(false);
   const queueRef = useRef(createBoundedQueue<string>());
   const deduperRef = useRef(createScanDeduper(2500));
-  const captureBufferRef = useRef(createScannerCaptureBuffer(["EDM1:", "DEP:", "dep:"]));
+  const captureBufferRef = useRef(createScannerCaptureBuffer(["EDM1:", "DEP:", "dep:", "TRF:", "trf:"]));
   // Key of a scan still without an answer, kept for the same receipt scanned again.
   const unansweredRef = useRef<{ token: string; key: string } | null>(null);
   const resultBoxRef = useRef<HTMLElement>(null);
@@ -131,7 +135,13 @@ export default function ReceiptScannerPage({ mode }: { mode: ScannerMode }) {
 
   // ---- Network / queue processing --------------------------------------
 
-  const processOneToken = useCallback(async (token: string, myGeneration: number) => {
+  const processOneToken = useCallback(async (scanned: string, myGeneration: number) => {
+    const isTransfer = TRANSFER_CODE.test(scanned);
+    const token = isTransfer ? scanned.toUpperCase() : scanned;
+    if (isTransfer && mode === "approve") {
+      if (generationRef.current === myGeneration) setResult({ code: "INVALID", message: tRef.current("scanner.transferSlip"), detail: tRef.current("scanner.transferSlipHelp") });
+      return;
+    }
     if (EXPENSE_CODE.test(token)) {
       if (expenseRef.current) {
         setKind("expense");
@@ -144,7 +154,7 @@ export default function ReceiptScannerPage({ mode }: { mode: ScannerMode }) {
     }
     setKind("sale");
     expenseRef.current?.clear();
-    if (!isValidReceiptToken(token)) {
+    if (!isTransfer && !isValidReceiptToken(token)) {
       devLog("qr format check failed");
       if (generationRef.current === myGeneration) setResult({ code: "INVALID", message: tRef.current("scanner.invalid") });
       return;
@@ -176,6 +186,7 @@ export default function ReceiptScannerPage({ mode }: { mode: ScannerMode }) {
       scanKey: unansweredRef.current.key,
       serverUrl,
       mode,
+      ...(isTransfer ? { path: "/stock-transfers/exit/scan" } : {}),
       token,
       authToken,
       signal: abortControllerRef.current?.signal,
@@ -228,6 +239,7 @@ export default function ReceiptScannerPage({ mode }: { mode: ScannerMode }) {
           verifiedBy: data.verifiedBy,
           verifiedAt: data.verifiedAt,
           customer: data.customer,
+          shopName: data.shopName,
           items: Array.isArray(data.items) ? data.items : undefined,
         };
         // A server error is no answer: the same receipt keeps its key.
@@ -583,6 +595,7 @@ export default function ReceiptScannerPage({ mode }: { mode: ScannerMode }) {
               <dl>
                 {result.receiptNumber && <div><dt>{t("scanner.receipt")}</dt><dd className="mono">{result.receiptNumber}</dd></div>}
                 {typeof result.amount === "number" && <div><dt>{t("sortie.amount")}</dt><dd className="num">{formatUSD(result.amount)}</dd></div>}
+                {result.shopName && <div><dt>{t("scanner.shop")}</dt><dd>{result.shopName}</dd></div>}
                 {result.customer && <div><dt>{t("scanner.customer")}</dt><dd>{result.customer}</dd></div>}
                 {result.approvedBy && <div><dt>{t("scanner.confirmedBy")}</dt><dd>{result.approvedBy}{result.approvedAt && ` · ${formatDateTime(result.approvedAt)}`}</dd></div>}
                 {result.verifiedBy && <div><dt>{t("scanner.verifiedBy")}</dt><dd>{result.verifiedBy}{result.verifiedAt && ` · ${formatDateTime(result.verifiedAt)}`}</dd></div>}
@@ -590,7 +603,7 @@ export default function ReceiptScannerPage({ mode }: { mode: ScannerMode }) {
               {mode === "verify" && Boolean(result.items?.length) && (
                 <div className="scan-result-items">
                   <h3>{t("scanner.goods")}</h3>
-                  <ul>{result.items!.map((item, index) => <li key={index}><strong className="num">{item.quantity} ×</strong> {item.name}</li>)}</ul>
+                  <ul>{result.items!.map((item, index) => <li key={index}><strong className="num">{item.quantity} {item.unit && item.unit !== "pcs" ? item.unit : "×"}</strong> {item.name}</li>)}</ul>
                 </div>
               )}
             </div>

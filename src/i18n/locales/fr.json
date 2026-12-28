@@ -1,46 +1,9 @@
 {
   "admin": {
-    "actionCount_one": "{{count}} action",
-    "actionCount_other": "{{count}} actions",
-    "actions": {
-      "edit_receipts": {
-        "description": "Peut surcharger les prix et quantités dans le panier avant impression",
-        "label": "Modifier les reçus"
-      },
-      "reprint_receipts": {
-        "description": "Peut réimprimer les anciens reçus depuis l'historique des ventes",
-        "label": "Réimprimer les reçus"
-      }
-    },
     "activate": "Activer le compte",
     "activateLabel": "Compte désactivé — activer {{name}}",
     "byRole": "Par rôle",
     "cancelEdit": "Annuler la modification",
-    "cap": {
-      "adminPanel": "Panneau d'administration",
-      "allActions": "Toutes les actions ci-dessous",
-      "allPages": "Toutes les pages de l'application",
-      "cash": "Entrée / Sortie de caisse & historique",
-      "createSales": "Créer des ventes",
-      "customers": "Clients",
-      "editReceipts": "Modifier les reçus (prix, quantités)",
-      "editReceiptsIfAllowed": "Modifier les reçus (si permission accordée)",
-      "manageCustomers": "Gérer les clients",
-      "manageReservations": "Gérer les réservations",
-      "manageStock": "Gérer le stock (articles)",
-      "manageUsers": "Créer, modifier, supprimer des utilisateurs",
-      "pos": "Point de Vente (POS)",
-      "printAfterSale": "Impression du reçu après vente",
-      "receiptSettings": "Configurer les informations du reçu",
-      "recordCash": "Enregistrer entrées / sorties de caisse",
-      "reprint": "Réimprimer les reçus",
-      "reservations": "Réservation & historique",
-      "salesHistory": "Historique de Vente",
-      "salesOnly": "Créer des ventes uniquement",
-      "setRoles": "Définir les rôles et permissions",
-      "stock": "Articles / Stock",
-      "viewSales": "Consulter l'historique des ventes"
-    },
     "col": {
       "created": "Créé le",
       "role": "Rôle",
@@ -56,7 +19,7 @@
       "hidePassword": "Masquer le mot de passe",
       "password": "Mot de passe",
       "passwordPlaceholder": "8 à 128 caractères",
-      "rolePreview": "Pages accessibles avec le rôle « {{role}} » :",
+      "rolePreview": "Accès par défaut du rôle « {{role}} » :",
       "showPassword": "Afficher le mot de passe",
       "submit": "Créer l'utilisateur",
       "subtitle": "Définissez le compte et attribuez un rôle",
@@ -77,12 +40,12 @@
       "loadUsers": "Impossible de charger les utilisateurs",
       "passwordLength": "Le mot de passe doit comporter entre 8 et 128 caractères",
       "passwordMismatch": "Les mots de passe ne correspondent pas",
-      "permissions": "Échec de la sauvegarde des permissions",
       "role": "Échec de la mise à jour du rôle",
       "save": "Échec de la sauvegarde",
       "status": "Échec du changement de statut",
       "update": "Échec de la mise à jour",
-      "usernameEmpty": "Le nom d'utilisateur ne peut pas être vide"
+      "usernameEmpty": "Le nom d'utilisateur ne peut pas être vide",
+      "access": "Échec de l'enregistrement des accès"
     },
     "kpi": {
       "accounts": "Comptes",
@@ -90,7 +53,7 @@
       "disabled": "Désactivés"
     },
     "loadingUsers": "Chargement des utilisateurs…",
-    "managePermissions": "Gérer les permissions",
+    "managePermissions": "Choisir ses accès",
     "newUsernameFor": "Nouveau nom d'utilisateur pour {{name}}",
     "noUsers": "Aucun utilisateur trouvé",
     "ok": {
@@ -98,41 +61,10 @@
       "created": "Utilisateur « {{name}} » créé avec succès",
       "deactivated": "Compte désactivé",
       "deleted": "Utilisateur supprimé",
-      "permissions": "Permissions mises à jour avec succès",
-      "permissionsReset": "Permissions réinitialisées au rôle par défaut",
       "role": "Rôle mis à jour",
       "settings": "Réglages du reçu mis à jour avec succès",
-      "username": "Nom d'utilisateur mis à jour"
-    },
-    "pageCount_one": "{{count}} page",
-    "pageCount_other": "{{count}} pages",
-    "pages": {
-      "customers": "Clients",
-      "dashboard": "Tableau de bord",
-      "entry": "Entrée de caisse",
-      "entryhistory": "Historique d'Entrée",
-      "pos": "Point de Vente (POS)",
-      "products": "Articles / Stock",
-      "rate": "Taux d'échange",
-      "reports": "Rapports & Analytiques",
-      "sales": "Historique de Vente",
-      "sortie": "Sortie de caisse",
-      "sortiehistory": "Historique de Sortie"
-    },
-    "perm": {
-      "actions": "Permissions d'actions",
-      "actionsHint": "Ces droits s'appliquent indépendamment du rôle et des pages.",
-      "available": "Permissions d'actions disponibles",
-      "choose": "— Choisir un utilisateur —",
-      "custom": "Permissions personnalisées",
-      "customOff": "Cet utilisateur accède aux pages selon son rôle (par défaut)",
-      "customOn": "Les pages cochées ci-dessous remplacent les droits du rôle",
-      "empty": "Sélectionnez un utilisateur pour gérer ses permissions",
-      "pages": "Accès aux pages",
-      "reset": "Réinitialiser au rôle",
-      "selectUser": "Sélectionner un utilisateur",
-      "subtitle": "Pages accessibles et actions autorisées par utilisateur",
-      "title": "Gestion des permissions"
+      "username": "Nom d'utilisateur mis à jour",
+      "access": "Accès enregistrés"
     },
     "receipt": {
       "address": "Adresse",
@@ -148,11 +80,8 @@
     },
     "roleEditLabel": "Rôle : {{role}} — modifier",
     "roles": {
-      "actions": "Actions autorisées",
-      "pages": "Pages accessibles",
-      "routes": "Routes",
-      "subtitle": "Ce tableau décrit ce que chaque rôle peut faire dans l'application par défaut. Les permissions individuelles peuvent outrepasser ces valeurs.",
-      "title": "Rôles & droits par défaut"
+      "title": "Rôles et accès par défaut",
+      "subtitle": "Ce que chaque rôle ouvre tant que vous n'avez pas personnalisé les accès d'un utilisateur."
     },
     "saveUsername": "Enregistrer le nom d'utilisateur",
     "searchLabel": "Rechercher un utilisateur",
@@ -168,13 +97,14 @@
       "title": "Note de sécurité"
     },
     "signedInAs": "Connecté en tant que",
-    "subtitle": "Comptes, rôles, permissions et réglages des reçus.",
+    "subtitle": "Comptes, rôles, accès et réglages des reçus.",
     "tabs": {
       "create": "Créer un compte",
-      "permissions": "Permissions",
+      "permissions": "Accès",
       "receipt": "Réglages reçu",
       "roles": "Rôles & droits",
-      "users": "Utilisateurs"
+      "users": "Utilisateurs",
+      "shops": "Boutiques"
     },
     "title": "Administration",
     "reset": {
@@ -199,12 +129,84 @@
         "manager": "Ventes, caisse, stock et taux du jour",
         "inventory_manager": "Ventes, stock, contrôle de sortie et demandes de transfert",
         "cashier_supervisor": "Ventes, validation des paiements et clôture de caisse",
-        "staff": "Aucune page par défaut : à autoriser dans « Permissions »"
+        "staff": "Aucun module par défaut : à choisir dans « Accès »"
       },
       "adminWarning": "Cette personne pourra tout voir et tout modifier.",
       "signedOut": "{{name}} sera déconnecté(e) et retrouvera son nouvel accès en se reconnectant.",
-      "customLost": "Les pages et actions accordées une par une seront remplacées par celles du nouveau rôle."
-    }
+      "customLost": "Les accès choisis un par un seront remplacés par ceux du nouveau rôle."
+    },
+    "access": {
+      "title": "Accès aux modules",
+      "subtitle": "Choisissez, pour chaque utilisateur, les modules qu'il ouvre et ce qu'il peut y faire",
+      "selectUser": "Utilisateur",
+      "choose": "— Choisir un utilisateur —",
+      "empty": "Sélectionnez un utilisateur pour choisir ses accès",
+      "mode": "Origine des accès",
+      "byRole": "Selon le rôle ({{role}})",
+      "byRoleHint": "Les accès du rôle, cochés ci-dessous",
+      "custom": "Personnalisé",
+      "customHint": "Seulement ce que vous cochez ci-dessous",
+      "actionsOf": "Actions dans {{module}}",
+      "reserved": "Administration, Tableau de bord, Approbation des modifications et Journal d'audit restent réservés à l'administrateur. De même : voir les quantités en stock, valider une dépense, approuver une demande, annuler une vente, corriger un article ou son stock.",
+      "closingWarning": "Cette personne comptera la caisse et verra aussi les rapports, qui affichent la trésorerie nette. Le comptage ne sera plus à l'aveugle.",
+      "nothing": "{{name}} n'aura accès à aucun module.",
+      "unsaved": "Modifications non enregistrées",
+      "atOnce": "Un changement s'applique tout de suite, sans déconnecter la personne.",
+      "adminHasAll": "{{name}} est administrateur et a toujours accès à tout. Pour limiter ses accès, changez d'abord son rôle.",
+      "everything": "Tout",
+      "modulesCount_one": "{{count}} module choisi",
+      "modulesCount_other": "{{count}} modules choisis",
+      "noModule": "Aucun module par défaut : à choisir dans « Accès ».",
+      "modules": {
+        "pos": "Ouvrir l'écran de vente",
+        "entry": "Enregistrer l'argent reçu",
+        "sortie": "Enregistrer une dépense, à valider ensuite par l'administrateur",
+        "taux": "Voir le taux du jour et son historique",
+        "sales": "Voir les ventes du jour",
+        "entryhistory": "Voir les entrées du jour",
+        "historicsortie": "Voir les sorties du jour",
+        "products": "Voir les articles et leur disponibilité",
+        "customers": "Voir les clients et leurs achats",
+        "payment-approval": "Scanner le reçu d'une vente payée",
+        "payment-verification": "Scanner le reçu ou le bon de transfert quand la marchandise sort",
+        "reports": "Voir le chiffre d'affaires et la trésorerie, toutes périodes",
+        "cash-closing": "Compter la caisse et l'envoyer à l'administrateur",
+        "remboursements": "Voir les créanciers et ce qui leur est dû"
+      },
+      "actions": {
+        "pos": {
+          "sell": "Enregistrer une vente",
+          "price": "Modifier le prix",
+          "transfer": "Demander un transfert de stock"
+        },
+        "taux": {
+          "propose": "Proposer un nouveau taux (avec approbation)"
+        },
+        "sales": {
+          "edit": "Modifier une vente (avec approbation)",
+          "print": "Réimprimer un reçu"
+        },
+        "historicsortie": {
+          "edit": "Modifier ses sorties en attente (avec approbation)",
+          "delete": "Supprimer ses sorties en attente (avec approbation)",
+          "print": "Imprimer le reçu d'une sortie"
+        },
+        "products": {
+          "create": "Ajouter un article",
+          "restock": "Enregistrer une livraison"
+        },
+        "payment-approval": {
+          "expenses": "Remettre l'argent d'une sortie (scan du reçu)"
+        },
+        "remboursements": {
+          "create": "Ajouter un créancier",
+          "loan": "Enregistrer un emprunt"
+        }
+      },
+      "adminRole": "Tous les modules, sans approbation, et ce qui lui est réservé : comptes et accès, approbations, journal d'audit, validation des dépenses et des clôtures. Seule exception : l'argent d'une sortie est remis par une autre personne."
+    },
+    "activity": "Ses actions",
+    "activityOf": "Voir les actions de {{name}}"
   },
   "approvals": {
     "approve": "Approuver et appliquer",
@@ -337,6 +339,7 @@
       "sale_void": "Annulation d'une vente",
       "settings_receipt_update": "Modification des paramètres du reçu",
       "stock_movement": "Mouvement de stock manuel",
+      "user_access_change": "Changement des accès d'un compte",
       "user_actions_change": "Changement des actions autorisées d'un compte",
       "user_create": "Création d'un compte utilisateur",
       "user_revoke_sessions": "Sessions fermées par un administrateur",
@@ -377,8 +380,10 @@
       "transfer_request": "Demande de transfert de stock",
       "transfer_decision": "Décision sur un transfert de stock",
       "transfer_cancel": "Annulation d'une demande de transfert",
-      "shop_create": "Ajout d'un magasin",
-      "shop_update": "Modification d'un magasin"
+      "shop_create": "Ajout d'une boutique",
+      "shop_update": "Modification d'une boutique",
+      "transfer_receipt_print": "Impression d'un bon de transfert",
+      "transfer_exit_confirm": "Contrôle de sortie d'un transfert"
     },
     "anonymous": "Non connecté",
     "categories": {
@@ -431,7 +436,9 @@
       "searchPlaceholder": "Utilisateur, action, adresse IP…",
       "suspicious": "À vérifier",
       "unreviewed": "Alertes non revues seulement",
-      "user": "Utilisateur : {{name}}"
+      "user": "Utilisateur : {{name}}",
+      "person": "Utilisateur",
+      "everybody": "Tous les utilisateurs"
     },
     "flags": {
       "ACCESS_DENIED": {
@@ -633,7 +640,6 @@
     "addSubmit": "Ajouter le client",
     "addTitle": "Ajouter un nouveau client",
     "added": "Client ajouté.",
-    "adminOnly": "Cette section est réservée aux administrateurs.",
     "col": {
       "contact": "Contact",
       "customer": "Client",
@@ -776,7 +782,7 @@
       "returned": "{{qty}} sont revenus (ventes annulées).",
       "sold": "Vous en avez vendu {{qty}}.",
       "toRestock": "À réapprovisionner",
-      "transferred": "{{qty}} sont partis vers un autre magasin."
+      "transferred": "{{qty}} sont partis vers une autre boutique."
     },
     "subtitle": "Contrôle opérationnel du stock : ce qui est entré, ce qui est sorti et ce qui demande votre attention.",
     "title": "Tableau de bord",
@@ -1023,7 +1029,7 @@
       "returns": "Retours",
       "returnsHint": "Ventes antérieures annulées ou réduites",
       "transfers": "Transferts",
-      "transfersHint": "Envoyés à un autre magasin"
+      "transfersHint": "Envoyés à une autre boutique"
     },
     "card": {
       "beforeTracking": "Période antérieure au suivi de cet article",
@@ -1082,7 +1088,7 @@
       "sale_delete": "Retour (vente supprimée)",
       "sale_edit": "Modification de vente",
       "sale_void": "Retour (vente annulée)",
-      "transfer_out": "Transfert vers un autre magasin"
+      "transfer_out": "Transfert vers une autre boutique"
     },
     "notReconstructible": "Non reconstructible",
     "opening": "Stock au début",
@@ -1315,7 +1321,8 @@
     "unitPrice": "Prix unitaire",
     "walkIn": "De passage",
     "walkInHint": "Aucun téléphone requis. Le nom figure sur le reçu ; aucune fiche client n'est créée.",
-    "walkInName": "Client de passage"
+    "walkInName": "Client de passage",
+    "noSell": "Vous n'avez pas le droit d'enregistrer une vente. Demandez-le à l'administrateur si nécessaire."
   },
   "notifications": {
     "title": "Notifications",
@@ -1933,7 +1940,6 @@
     "validatedBy": "Validé par"
   },
   "reports": {
-    "adminOnly": "Cette section est réservée aux administrateurs.",
     "bridge": {
       "entries": "Entrées d'argent",
       "entriesHelp": "Dépôts, prêts reçus et autres revenus",
@@ -2015,7 +2021,7 @@
     "errorTitle": "Impossible de charger les rapports",
     "gate": {
       "body": "Saisissez votre mot de passe pour accéder aux rapports.",
-      "label": "Mot de passe administrateur",
+      "label": "Votre mot de passe",
       "placeholder": "Votre mot de passe",
       "submit": "Accéder aux rapports",
       "title": "Vérification requise",
@@ -2322,7 +2328,7 @@
     "usbInput": "Entrée du lecteur QR USB",
     "verifiedAt": "Contrôle sortie",
     "verifiedBy": "Sortie contrôlée par",
-    "verifySubtitle": "Scannez le reçu avant de laisser sortir la marchandise. Un reçu payé ne sort qu'une seule fois.",
+    "verifySubtitle": "Scannez le reçu ou le bon de transfert avant de laisser sortir la marchandise. Chacun ne sert qu'une seule fois.",
     "verifyTitle": "Contrôle sortie",
     "alreadyOut": "NE LAISSEZ PAS SORTIR À NOUVEAU",
     "alreadyPaid": "N'encaissez pas une deuxième fois.",
@@ -2335,13 +2341,16 @@
     "saleReceipts": "Reçus de vente",
     "expenseReceipts": "Reçus de dépense",
     "eitherPaper": "Le reçu du client ou la souche : un seul des deux suffit.",
-    "saleTitle": "Paiement d'une vente"
+    "saleTitle": "Paiement d'une vente",
+    "transferSlip": "BON DE TRANSFERT",
+    "transferSlipHelp": "Il se scanne dans « Contrôle sortie », pas ici.",
+    "shop": "Boutique de destination"
   },
   "server": {
     "accesLimiteAuxDonneesDuJour": "Accès limité aux données du jour.",
     "accesRefuse": "ACCÈS REFUSÉ",
     "accesRefuseReserveAuxAdministrateurs": "Accès refusé. Réservé aux administrateurs.",
-    "accesRefuseVotreRoleNePermetPasCette": "Accès refusé : votre rôle ne permet pas cette opération.",
+    "accesRefuseVotreRoleNePermetPasCette": "Accès refusé : vos accès ne permettent pas cette opération.",
     "accesReserveAuxAdministrateurs": "Accès réservé aux administrateurs.",
     "accessDenied": "Accès refusé",
     "accessDeniedAdminRoleRequired": "Accès refusé. Rôle administrateur requis.",
@@ -2512,7 +2521,7 @@
       "startAfterEnd": "La date de début doit précéder la date de fin",
       "stockChanged": "Le stock a changé pendant la modification (actuel : {{stock}}). Actualisez puis réessayez.",
       "approvalNotApplied": "La modification n'a pas pu être appliquée : {{detail}}",
-      "transferInsufficient": "Stock insuffisant pour {{name}} : {{available}} disponible(s)",
+      "transferInsufficient": "Stock insuffisant pour {{name}}. Réduisez la quantité demandée.",
       "transferRefused": "Transfert impossible, stock insuffisant : {{list}}",
       "transferUnavailable": "{{name}} n'est plus disponible. Actualisez la liste."
     },
@@ -2657,18 +2666,27 @@
     "hiredOnInvalid": "Date d'engagement invalide",
     "emergencyPhoneInvalid": "Numéro de la personne à prévenir invalide",
     "closingInDollars": "La clôture de caisse se fait en dollars uniquement",
-    "shopNameInvalid": "Le nom du magasin doit comporter entre 2 et 80 caractères",
-    "shopExists": "Un magasin porte déjà ce nom",
-    "shopNotFound": "Magasin introuvable",
+    "shopNameInvalid": "Le nom de la boutique doit comporter entre 2 et 80 caractères",
+    "shopExists": "Une boutique porte déjà ce nom",
+    "shopNotFound": "Boutique introuvable",
     "transferNoItems": "Ajoutez au moins un article",
     "transferTooMany": "Une demande contient 100 articles au plus",
     "quantiteInvalide": "Quantité invalide",
-    "transferNoShop": "Choisissez le magasin de destination",
-    "shopUnavailable": "Ce magasin n'est plus disponible. Choisissez-en un autre.",
+    "transferNoShop": "Choisissez la boutique de destination",
+    "shopUnavailable": "Cette boutique n'est plus disponible. Choisissez-en une autre.",
     "transferNotFound": "Demande de transfert introuvable",
     "transferStockChanged": "Le stock vient de changer. Actualisez puis réessayez.",
     "transferFailed": "L'opération de transfert a échoué",
-    "transferDuplicate": "Un article est présent deux fois dans la demande"
+    "transferDuplicate": "Un article est présent deux fois dans la demande",
+    "accessInvalid": "Accès demandé invalide. Actualisez la page puis réessayez.",
+    "adminHasAll": "Un administrateur a toujours accès à tout. Changez d'abord son rôle.",
+    "transferPending": "Votre demande précédente attend encore la décision de l'administrateur. Vous pourrez en faire une autre ensuite.",
+    "slipNotApproved": "Le bon s'imprime après la confirmation de l'administrateur",
+    "slipNoControl": "Ce transfert a été confirmé avant le contrôle à la sortie",
+    "slipAlreadyOut": "Cette marchandise est déjà sortie : le bon ne peut plus être imprimé",
+    "slipInvalid": "Ce code n'est pas un bon de transfert",
+    "slipUnknown": "BON DE TRANSFERT INTROUVABLE",
+    "slipExitAllowed": "TRANSFERT CONFIRMÉ — SORTIE AUTORISÉE"
   },
   "sortie": {
     "amount": "Montant",
@@ -3253,13 +3271,13 @@
   },
   "transfers": {
     "title": "Transfert de stock",
-    "subtitle": "Demandez l'envoi d'articles à un autre magasin. Un administrateur confirme ou refuse.",
+    "subtitle": "Demandez l'envoi d'articles à une autre boutique. Un administrateur confirme ou refuse.",
     "subtitleAdmin": "Le stock ne diminue que lorsque vous confirmez la demande.",
     "pendingCount_one": "{{count}} demande en attente",
     "pendingCount_other": "{{count}} demandes en attente",
     "tabs": {
       "requests": "Demandes",
-      "shops": "Magasins",
+      "shops": "Boutiques",
       "new": "Nouvelle demande",
       "mine": "Mes demandes"
     },
@@ -3285,58 +3303,84 @@
       "cancelled": "Annulé par {{name}}, {{at}}"
     },
     "shortAdmin": "Le stock ne suffit plus : refusez la demande, ou réapprovisionnez l'article d'abord.",
-    "short": "Le stock a baissé depuis votre demande et ne suffit plus. Vous pouvez l'annuler et en faire une autre.",
     "approve": "Confirmer le transfert",
     "reject": "Refuser",
-    "cancel": "Annuler ma demande",
     "done": {
       "approved": "Transfert confirmé, le stock a été mis à jour",
-      "rejected": "Demande refusée, le stock ne change pas",
-      "cancelled": "Demande annulée"
+      "rejected": "Demande refusée, le stock ne change pas"
     },
     "filter": {
       "pending": "En attente",
-      "all": "Toutes"
+      "all": "Toutes",
+      "toControl": "À sortir"
     },
     "empty": "Aucune demande de transfert",
     "emptyPending": "Aucune demande en attente",
     "form": {
-      "shop": "Magasin de destination",
-      "chooseShop": "Choisir un magasin…",
-      "noShop": "Aucun magasin n'est encore défini. Demandez à un administrateur de l'ajouter ici, dans « Magasins ».",
+      "shop": "Boutique de destination",
+      "chooseShop": "Choisir une boutique…",
+      "noShop": "Aucune boutique n'est encore définie. Demandez à un administrateur de l'ajouter dans Administration, « Boutiques ».",
       "products": "Articles disponibles",
       "search": "Rechercher un article",
       "noProduct": "Aucun article disponible ne correspond.",
       "add": "Ajouter {{name}}",
-      "available": "{{quantity}} {{unit}} disponibles",
-      "alreadyAsked": "{{quantity}} déjà demandés",
       "more_one": "{{count}} autre article : précisez la recherche.",
       "more_other": "{{count}} autres articles : précisez la recherche.",
       "chosen_one": "{{count}} article à transférer",
       "chosen_other": "{{count}} articles à transférer",
       "quantityOf": "Quantité de {{name}}",
       "remove": "Retirer {{name}}",
-      "after": "Stock : {{from}} → {{to}} {{unit}}",
-      "tooMuch": "Pas assez de stock : {{available}} {{unit}} au plus",
       "wholeOnly": "Entrez un nombre entier supérieur à 0",
       "badQuantity": "Entrez une quantité supérieure à 0",
       "gone": "Cet article n'est plus disponible",
-      "explain": "Le stock ne change pas tant qu'un administrateur n'a pas confirmé.",
+      "explain": "Vérifiez bien : une fois envoyée, la demande est bloquée jusqu'à la réponse de l'administrateur. Le stock ne change qu'à sa confirmation.",
       "send": "Envoyer la demande",
-      "sent": "Demande envoyée à l'administrateur"
+      "sent": "Demande envoyée à l'administrateur",
+      "inStock": "En stock"
     },
     "shops": {
-      "name": "Nom du magasin",
+      "name": "Nom de la boutique",
       "add": "Ajouter",
-      "added": "Magasin ajouté",
-      "saved": "Magasin mis à jour",
-      "empty": "Aucun magasin",
-      "emptyHelp": "Ajoutez le premier magasin qui peut recevoir du stock.",
-      "closed": "Désactivé",
+      "added": "Boutique ajoutée",
+      "saved": "Boutique mise à jour",
+      "empty": "Aucune boutique",
+      "emptyHelp": "Ajoutez la première boutique qui peut recevoir du stock.",
+      "closed": "Désactivée",
       "close": "Désactiver",
       "reopen": "Réactiver",
       "rename": "Renommer {{name}}",
-      "help": "Un magasin désactivé n'est plus proposé. Ses anciens transferts restent dans l'historique."
-    }
+      "help": "Une boutique désactivée n'est plus proposée. Ses anciens transferts restent dans l'historique.",
+      "title": "Boutiques qui reçoivent du stock",
+      "intro": "Seules ces boutiques sont proposées dans « Transfert de stock »."
+    },
+    "waiting": {
+      "title": "Votre demande est en attente",
+      "body": "Vous ne pouvez rien faire de plus tant que l'administrateur n'a pas répondu.",
+      "see": "Voir ma demande"
+    },
+    "exit": {
+      "to_print": "Bon à imprimer",
+      "printed": "À contrôler à la sortie",
+      "out": "Sorti",
+      "print": "Imprimer le bon",
+      "printAgain": "Réimprimer le bon",
+      "explain": "La marchandise sort avec ce bon, scanné une seule fois dans « Contrôle sortie ».",
+      "printedBy": "Bon imprimé par {{name}}, {{at}}",
+      "outBy": "Sortie contrôlée par {{name}}, {{at}}"
+    },
+    "slip": {
+      "title": "Bon de transfert",
+      "heading": "BON DE TRANSFERT",
+      "number": "BON N°",
+      "to": "VERS",
+      "items": "ARTICLES TRANSFÉRÉS",
+      "requestedBy": "Demandé par",
+      "approvedBy": "Confirmé par",
+      "scan": "À SCANNER AU CONTRÔLE SORTIE",
+      "once": "Valable une seule fois",
+      "qrAlt": "QR code du transfert",
+      "copy": "Copie n° {{number}}"
+    },
+    "emptyToControl": "Aucun transfert confirmé n'attend sa sortie"
   }
 }

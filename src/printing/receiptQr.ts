@@ -6,6 +6,8 @@ import { PrintError } from "./printErrors";
 const RECEIPT_TOKEN = /^EDM1:[A-Za-z0-9_-]{43}$/;
 /** Code of an expense receipt (jean-server/utils/expenseReceipts.js): 20 characters. */
 const EXPENSE_CODE = /^DEP:[0-9A-HJKMNP-TV-Z]{16}$/;
+/** Code of a transfer slip (jean-server/utils/stockTransfers.js). */
+const TRANSFER_CODE = /^TRF:[0-9A-HJKMNP-TV-Z]{16}$/;
 /**
  * Every code uses the same QR format (33 modules, 41 with the blank border), so
  * all of them print at the same size with modules of the same width.
@@ -58,6 +60,13 @@ export async function createExpenseQr(code: string | null | undefined): Promise<
   if (!code) throw new PrintError("qr-missing", "The expense has no receipt code.");
   if (!EXPENSE_CODE.test(code)) throw new PrintError("qr-invalid", "The expense code is malformed.");
   // Shorter than a sale's: the room left makes it readable even when damaged.
+  return renderQr(code, "H");
+}
+
+/** QR of a transfer slip: read in "Contrôle sortie" only. */
+export async function createTransferQr(code: string | null | undefined): Promise<QrImage> {
+  if (!code) throw new PrintError("qr-missing", "The transfer has no code.");
+  if (!TRANSFER_CODE.test(code)) throw new PrintError("qr-invalid", "The transfer code is malformed.");
   return renderQr(code, "H");
 }
 

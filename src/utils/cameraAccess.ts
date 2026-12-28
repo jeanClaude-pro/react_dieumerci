@@ -4,14 +4,16 @@
 // input method (physical scanner or camera) produced the token. This module
 // only decides whether the camera UI/API may be used at all, on either
 // "Validation paiement" or "Contrôle paiement" — deliberately admin-only.
-import type { Role } from "../types/auth";
+import { canDo } from "../access/access.ts";
+import type { Role, User } from "../types/auth";
 
 /**
- * Who confirms that the money of an expense was handed over. Same rule as
+ * Who confirms that the money of an expense was handed over: never the
+ * administrator, who validates the expense. Same rule as
  * POST /expenses/payout/scan on the server, which is the one that decides.
  */
-export function canScanExpenses(role: Role | null | undefined): boolean {
-  return role === "cashier_supervisor";
+export function canScanExpenses(user: Pick<User, "role" | "access"> | null | undefined): boolean {
+  return user?.role !== "admin" && canDo(user, "/payment-approval", "expenses");
 }
 
 export function canUseCamera(role: Role | null | undefined): boolean {

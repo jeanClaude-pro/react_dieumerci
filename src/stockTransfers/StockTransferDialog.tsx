@@ -1,15 +1,18 @@
 import { useState } from "react";
-import { ArrowRightLeft, ClipboardList, PackagePlus, Store, X } from "lucide-react";
+import { ArrowRightLeft, ClipboardList, Clock3, PackagePlus, Store, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import Dialog from "../components/ui/Dialog";
+import { EmptyState } from "../components/ui/States";
 import RequestForm from "./RequestForm";
 import ShopList from "./ShopList";
 import TransferRequests from "./TransferRequests";
 
 type Tab = "new" | "list" | "shops";
 
-export default function StockTransferDialog({ isAdmin, focused, version, onClose, onChanged }: {
+export default function StockTransferDialog({ isAdmin, waiting, focused, version, onClose, onChanged }: {
   isAdmin: boolean;
+  /** The user's own request waits for a decision: nothing more can be asked until then. */
+  waiting: boolean;
   focused: string | null;
   /** Grows when requests changed, here or elsewhere. */
   version: number;
@@ -37,7 +40,13 @@ export default function StockTransferDialog({ isAdmin, focused, version, onClose
           </div>
         </div>
         {/* Hidden, not removed: a request being written survives a look at the list. */}
-        {!isAdmin && <div hidden={tab !== "new"} className="transfer-tab"><RequestForm version={version} onSent={() => { onChanged(false); setTab("list"); }} /></div>}
+        {!isAdmin && <div hidden={tab !== "new" || waiting} className="transfer-tab"><RequestForm version={version} onSent={() => { onChanged(false); setTab("list"); }} /></div>}
+        {tab === "new" && waiting && (
+          <div className="dialog-body transfer-tab">
+            <EmptyState title={t("transfers.waiting.title")} icon={<Clock3 aria-hidden="true" />}>{t("transfers.waiting.body")}</EmptyState>
+            <button type="button" className="btn btn-secondary justify-self-center" onClick={() => setTab("list")}><ClipboardList aria-hidden="true" />{t("transfers.waiting.see")}</button>
+          </div>
+        )}
         {tab === "list" && <div className="dialog-body transfer-tab"><TransferRequests isAdmin={isAdmin} focused={focused} version={version} onChanged={onChanged} /></div>}
         {tab === "shops" && <div className="dialog-body transfer-tab"><ShopList /></div>}
       </div>

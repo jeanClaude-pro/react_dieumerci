@@ -6,8 +6,10 @@
 import { tr } from "../i18n/translate.ts";
 
 export interface StockFields {
-  stock: number;
+  /** Received by administrators only; the others get `availability`. */
+  stock?: number;
   minStock?: number;
+  availability?: StockHealth | "in";
   status?: "active" | "inactive" | string;
 }
 
@@ -15,11 +17,12 @@ export type StockHealth = "out" | "low" | "ok";
 
 /** Sellable = manually active AND at least one piece. Status never flips automatically. */
 export function isProductSellable(product: StockFields | null | undefined): boolean {
-  return product?.status === "active" && Number(product?.stock) > 0;
+  return product?.status === "active" && stockHealth(product) !== "out";
 }
 
 /** 0 pieces = out; 1..minStock = low (inclusive); no minimum = never low. */
 export function stockHealth(product: StockFields): StockHealth {
+  if (product.stock === undefined && product.availability) return product.availability === "in" ? "ok" : product.availability;
   const stock = Number(product.stock) || 0;
   const minStock = Number(product.minStock) || 0;
   if (stock <= 0) return "out";

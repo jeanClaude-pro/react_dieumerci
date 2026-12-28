@@ -16,11 +16,8 @@ import StockCardDialog from "../../components/inventory/StockCardDialog";
 import StockMovementDialog from "../../components/inventory/StockMovementDialog";
 import { isProductSellable, stockHealth } from "../../utils/productAvailability";
 import { formatNumber } from "../../i18n/format";
-import { getVerifiedUserRaw } from "../../lib/sessionManager";
-
-interface StoredUser {
-  role?: string;
-}
+import { canDo } from "../../access/access";
+import { useAuth } from "../../hooks/useAuth";
 
 type StatusFilter = "all" | "available" | "low" | "out" | "inactive";
 
@@ -35,15 +32,6 @@ const EMPTY_FORM: Partial<Product> = {
   weight: 0,
   status: "active",
 };
-
-function readUser(): StoredUser | null {
-  try {
-    const raw = getVerifiedUserRaw();
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
-}
 
 export default function Products() {
   const { t } = useTranslation();
@@ -60,10 +48,13 @@ export default function Products() {
   const [movementProduct, setMovementProduct] = useState<Product | null>(null);
   const [formData, setFormData] = useState<Partial<Product>>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
-  const [currentUser] = useState<StoredUser | null>(readUser);
+  const { user } = useAuth();
 
-  // Display only: the server refuses every product write from a non-admin.
-  const isAdmin = currentUser?.role === "admin";
+  // Display only: the server checks each of these rights again. Changing or
+  // correcting an existing article stays with administrators.
+  const isAdmin = user?.role === "admin";
+  const canCreate = canDo(user, "/products", "create");
+  const canRestock = canDo(user, "/products", "restock");
   const authHeaders = () => ({ Authorization: `Bearer ${localStorage.getItem("token") || ""}` });
 
   const fetchProducts = async () => {
@@ -213,7 +204,7 @@ export default function Products() {
     if (isAdmin) {
       return <span className={`num ${health === "ok" ? "" : health === "out" ? "text-loss" : "stock-low"}`}><strong>{formatNumber(product.stock, 3)}</strong> {product.unit}</span>;
     }
-    // Other roles see availability, not exact quantities (unchanged rule).
+    // The others see availability, not exact quantities.
     return health === "out"
       ? <span className="badge badge-danger">{t("products.stock.out")}</span>
       : health === "low" ? <span className="badge badge-warning">{t("products.stock.low")}</span>
@@ -229,11 +220,11 @@ export default function Products() {
         icon={<Package aria-hidden="true" />}
         title={t("products.title")}
         description={t("products.subtitle")}
-        actions={isAdmin ? (
+        actions={canCreate ? (
           <button type="button" onClick={() => { setFormData(EMPTY_FORM); setShowAddModal(true); }} className="btn btn-primary">
             <Plus aria-hidden="true" />{t("products.add")}
           </button>
-        ) : (
+        ) : !canRestock && (
           <span className="badge"><Eye aria-hidden="true" />{t("products.readOnly")}</span>
         )}
       />
@@ -306,17 +297,19 @@ export default function Products() {
                         <Eye aria-hidden="true" /><span className="ui-action-label">{t("common.details")}</span>
                       </button>
                       {isAdmin && (
-                        <>
-                          <button type="button" aria-label={t("products.actions.cardAria", { name: product.name })} title={t("products.actions.card")} onClick={() => setStockCardProduct(product)} className="btn btn-ghost btn-sm">
-                            <ClipboardList aria-hidden="true" /><span className="ui-action-label">{t("products.actions.card")}</span>
-                          </button>
-                          <button type="button" aria-label={t("products.actions.movementAria", { name: product.name })} title={t("products.actions.movement")} onClick={() => setMovementProduct(product)} className="btn btn-ghost btn-sm">
-                            <ArrowDownUp aria-hidden="true" /><span className="ui-action-label">{t("products.actions.movement")}</span>
-                          </button>
-                          <button type="button" aria-label={t("products.actions.editAria", { name: product.name })} title={t("common.edit")} onClick={() => openEditModal(product)} className="btn btn-ghost btn-sm">
-                            <Edit aria-hidden="true" /><span className="ui-action-label">{t("common.edit")}</span>
-                          </button>
-                        </>
+                        <button type="button" aria-label={t("products.actions.cardAria", { name: product.name })} title={t("products.actions.card")} onClick={() => setStockCardProduct(product)} className="btn btn-ghost btn-sm">
+                          <ClipboardList aria-hidden="true" /><span className="ui-action-label">{t("products.actions.card")}</span>
+                        </button>
+                      )}
+                      {canRestock && (
+                        <button type="button" aria-label={t("products.actions.movementAria", { name: product.name })} title={t("products.actions.movement")} onClick={() => setMovementProduct(product)} className="btn btn-ghost btn-sm">
+                          <ArrowDownUp aria-hidden="true" /><span className="ui-action-label">{t("products.actions.movement")}</span>
+                        </button>
+                      )}
+                      {isAdmin && (
+                        <button type="button" aria-label={t("products.actions.editAria", { name: product.name })} title={t("common.edit")} onClick={() => openEditModal(product)} className="btn btn-ghost btn-sm">
+                          <Edit aria-hidden="true" /><span className="ui-action-label">{t("common.edit")}</span>
+                        </button>
                       )}
                     </div>
                   </td>
@@ -327,7 +320,7 @@ export default function Products() {
         )}
       </section>
 
-      {(showAddModal || showEditModal) && isAdmin && (
+      {((showAddModal && canCreate) || (showEditModal && isAdmin)) && (
         <Dialog label={showEditModal ? t("products.form.editTitle") : t("products.form.addTitle")} onClose={closeForm}>
           <div className="dialog-panel product-form-panel">
             <header className="dialog-head">
@@ -425,9 +418,9 @@ export default function Products() {
                 <button type="button" className="btn btn-secondary" onClick={() => { setShowViewModal(false); setStockCardProduct(selectedProduct); }}>
                   <ClipboardList aria-hidden="true" />{t("products.actions.card")}
                 </button>
-                <button type="button" className="btn btn-primary" onClick={() => { setShowViewModal(false); openEditModal(selectedProduct); }}>
+                {isAdmin && <button type="button" className="btn btn-primary" onClick={() => { setShowViewModal(false); openEditModal(selectedProduct); }}>
                   <Edit aria-hidden="true" />{t("products.view.edit")}
-                </button>
+                </button>}
               </footer>
             )}
           </div>
@@ -438,9 +431,10 @@ export default function Products() {
         <StockCardDialog productId={stockCardProduct._id} productName={stockCardProduct.name} onClose={() => setStockCardProduct(null)} />
       )}
 
-      {movementProduct && isAdmin && (
+      {movementProduct && canRestock && (
         <StockMovementDialog
           product={movementProduct}
+          canAdjust={isAdmin}
           onClose={() => setMovementProduct(null)}
           onSaved={(updated) => {
             setProducts((previous) => previous.map((product) => (product._id === updated._id ? updated : product)));

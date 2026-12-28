@@ -6,14 +6,21 @@ import i18n from "./index";
  * Generated from jean-server routes (see /server.* keys).
  */
 const EXACT: Record<string, string> = {
-  "Le nom du magasin doit comporter entre 2 et 80 caractères": "shopNameInvalid",
-  "Un magasin porte déjà ce nom": "shopExists",
-  "Magasin introuvable": "shopNotFound",
+  "Le nom de la boutique doit comporter entre 2 et 80 caractères": "shopNameInvalid",
+  "Une boutique porte déjà ce nom": "shopExists",
+  "Boutique introuvable": "shopNotFound",
   "Ajoutez au moins un article": "transferNoItems",
   "Une demande contient 100 articles au plus": "transferTooMany",
   "Quantité invalide": "quantiteInvalide",
-  "Choisissez le magasin de destination": "transferNoShop",
-  "Ce magasin n'est plus disponible. Choisissez-en un autre.": "shopUnavailable",
+  "Votre demande précédente attend encore la décision de l'administrateur. Vous pourrez en faire une autre ensuite.": "transferPending",
+  "Le bon s'imprime après la confirmation de l'administrateur": "slipNotApproved",
+  "Ce transfert a été confirmé avant le contrôle à la sortie": "slipNoControl",
+  "Cette marchandise est déjà sortie : le bon ne peut plus être imprimé": "slipAlreadyOut",
+  "Ce code n'est pas un bon de transfert": "slipInvalid",
+  "BON DE TRANSFERT INTROUVABLE": "slipUnknown",
+  "TRANSFERT CONFIRMÉ — SORTIE AUTORISÉE": "slipExitAllowed",
+  "Choisissez la boutique de destination": "transferNoShop",
+  "Cette boutique n'est plus disponible. Choisissez-en une autre.": "shopUnavailable",
   "Demande de transfert introuvable": "transferNotFound",
   "Le stock vient de changer. Actualisez puis réessayez.": "transferStockChanged",
   "L'opération de transfert a échoué": "transferFailed",
@@ -33,6 +40,8 @@ const EXACT: Record<string, string> = {
   "ERREUR SERVEUR": "scanServerError",
   "ERREUR DE LECTURE": "scanReadError",
   "ACCÈS REFUSÉ": "accesRefuse",
+  "Accès demandé invalide": "accessInvalid",
+  "Un administrateur a toujours accès à tout. Changez d'abord son rôle.": "adminHasAll",
   "Access denied": "accessDenied",
   "Access denied. Admin role required.": "accessDeniedAdminRoleRequired",
   "Access denied. Only administrators can delete entries.": "accessDeniedOnlyAdministratorsCanDeleteEntries",
@@ -326,7 +335,7 @@ const EXACT: Record<string, string> = {
 };
 
 const PATTERNS: [RegExp, string][] = [
-  [/^Stock insuffisant pour (?<name>.+) : (?<available>[\d.]+) disponible\(s\)$/, "transferInsufficient"],
+  [/^Stock insuffisant pour (?<name>.+)\. Réduisez la quantité demandée\.$/, "transferInsufficient"],
   [/^Transfert impossible, stock insuffisant : (?<list>.+)$/s, "transferRefused"],
   [/^(?<name>.+) n'est plus disponible\. Actualisez la liste\.$/, "transferUnavailable"],
   [/^Stock insuffisant pour (?<name>.+)\. Actualisez les produits puis réessayez\.$/, "insufficientFor"],

@@ -40,8 +40,8 @@ Deployment: `netlify.toml` redirects every route to `index.html` (single-page ap
 
 ```
 src/
-  App.tsx                    routes, lazy pages, role guards (RequireAuth / RequireRole)
-  config/navigation.ts       menu, roles per page (mirrors the server access policy)
+  App.tsx                    routes, lazy pages, guards (RequireAuth / RequireModule / RequireRole)
+  config/navigation.ts       menu (who sees what: src/access, a copy of the server catalogue)
   i18n/                      translations (see §6)
   styles/system.css          design system: Forest Green + Ivory + Charcoal tokens and shared patterns
   index.css                  Tailwind 4 theme and base components (cards, buttons, tables, dialogs)
@@ -70,7 +70,7 @@ classes instead of literal colours so both themes stay readable.
 
 | Screen | Who | Notes |
 |---|---|---|
-| New sale (`/new-sale`) | sales roles | Cart in USD or FC, walk-in or registered customer, receipt + stub with QR. **Transfert de stock** (`src/stockTransfers/`): the stock manager asks to send stock to another shop, the administrator confirms or refuses and defines the shops |
+| New sale (`/new-sale`) | sales roles | Cart in USD or FC, walk-in or registered customer, receipt + stub with QR. **Transfert de stock** (`src/stockTransfers/`): the stock manager asks to send stock to another shop, one request at a time; the administrator confirms or refuses; the printed slip is scanned once in "Contrôle sortie". Shops are defined in Administration, « Boutiques ». Only administrators see stock quantities |
 | Payment approval / exit control | supervisors | Scan the receipt QR (USB reader or camera) |
 | Sales, entries, expenses history | sales roles | Search, period picker, reprint, edit with reason, admin summaries |
 | Products (`/products`) | admin, manager, stock | Catalogue, stock levels and availability (no prices: every price is typed at the till) |
@@ -78,9 +78,9 @@ classes instead of literal colours so both themes stay readable.
 | Reports (`/reports`) | admin (password re-check) | Trend chart from zero (revenue, money in, validated expenses, net cash) with peak / lowest / average marks, any calendar month, KPIs, “(sales + money in) − validated expenses = net cash”, best products and customers, PDF report |
 | Audit log (`/audit`) | admin | Every user action; suspicious ones in red, with the reason and a review note |
 | Exchange rate (`/rate`) | admin, manager | Warns when the new rate moves 10 % or more |
-| Administration (`/admin`) | admin | Accounts, roles, page and action permissions, receipt settings |
+| Administration (`/admin`) | admin | Accounts, roles, modules and actions of each user (`src/access/AccessEditor.tsx`), receipt settings |
 
-The menu only hides what a role cannot use. **The server checks every request again** — a user who forces a URL
+The menu only hides what the user was not given. **The server checks every request again** — a user who forces a URL
 or calls the API directly is refused and the attempt is recorded in the audit log.
 
 There is no home page: `/` opens the first module the account may use.

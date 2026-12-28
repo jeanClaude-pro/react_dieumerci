@@ -3,6 +3,8 @@ import { serverUrl } from "../utils/constants";
 import { Info, Landmark, Plus } from "lucide-react";
 import PageHeader from "../components/ui/PageHeader";
 import { EmptyState } from "../components/ui/States";
+import { canDo } from "../access/access";
+import { useAuth } from "../hooks/useAuth";
 import type { CreditorHistory } from "../types/records";
 import { useTranslation } from "react-i18next";
 import { formatDate, formatUSD } from "../i18n/format";
@@ -14,6 +16,7 @@ const money = (n: number) => formatUSD(n || 0);
 
 export default function Remboursements() {
   const { t } = useTranslation();
+  const { user } = useAuth();
   const [creditors, setCreditors] = useState<Creditor[]>([]);
   const [selected, setSelected] = useState("");
   const [history, setHistory] = useState<CreditorHistory | null>(null);
@@ -31,7 +34,7 @@ export default function Remboursements() {
     <PageHeader eyebrow={t("nav.sections.steering")} icon={<Landmark aria-hidden="true" />} title={t("debts.title")} description={t("debts.subtitle")} />
     {message && <div className="alert alert-info" role="status"><Info aria-hidden="true" /><span>{message}</span></div>}
 
-    <form onSubmit={createCreditor} className="card">
+    {canDo(user, "/remboursements", "create") && <form onSubmit={createCreditor} className="card">
       <div className="card-header"><h2 className="section-title">{t("debts.newCreditor")}</h2></div>
       <div className="card-body grid sm:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
         <div className="field">
@@ -52,7 +55,7 @@ export default function Remboursements() {
         </div>
         <button className="btn btn-primary"><Plus aria-hidden="true" />{t("debts.add")}</button>
       </div>
-    </form>
+    </form>}
 
     <div className="grid lg:grid-cols-3 gap-5 items-start">
       <section className="card overflow-hidden" aria-labelledby="creditors-title">
@@ -66,7 +69,7 @@ export default function Remboursements() {
       </section>
       <div className="lg:col-span-2 space-y-5">
         {!selected && <div className="card"><EmptyState title={t("debts.selectCreditor")} icon={<Landmark aria-hidden="true" />}>{t("debts.selectCreditorHint")}</EmptyState></div>}
-        {selected && <form onSubmit={addLoan} className="card">
+        {selected && canDo(user, "/remboursements", "loan") && <form onSubmit={addLoan} className="card">
           <div className="card-header"><h2 className="section-title">{t("debts.newLoan")}</h2></div>
           <div className="card-body grid sm:grid-cols-2 lg:grid-cols-3 gap-4 items-end">
             <div className="field">

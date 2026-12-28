@@ -2,19 +2,21 @@ import { useCallback, useEffect, useState } from "react";
 import { ArrowRightLeft } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
+import { canDo } from "../access/access";
 import { useAuth } from "../hooks/useAuth";
 import { useLiveRefresh } from "../lib/live";
 import { transferApi } from "./api";
 import StockTransferDialog from "./StockTransferDialog";
 
 /**
- * "Transfert de stock" in New sale. The stock manager asks for stock to be
- * sent to another shop; the administrator sees how many requests wait and
- * decides. Other roles see nothing, and the server refuses them.
+ * "Transfert de stock" in New sale. Whoever has this action (the stock
+ * manager by default) asks for stock to be sent to another shop; the
+ * administrator sees how many requests wait and decides. The others see
+ * nothing, and the server refuses them.
  */
 export default function StockTransferButton({ onStockChanged }: { onStockChanged: () => void }) {
   const { user } = useAuth();
-  if (user?.role !== "admin" && user?.role !== "inventory_manager") return null;
+  if (!user || !canDo(user, "/", "transfer")) return null;
   return <TransferEntry isAdmin={user.role === "admin"} onStockChanged={onStockChanged} />;
 }
 
@@ -45,7 +47,7 @@ function TransferEntry({ isAdmin, onStockChanged }: { isAdmin: boolean; onStockC
       <ArrowRightLeft aria-hidden="true" />{t("transfers.title")}
       {pending > 0 && <span className="transfer-count" aria-label={t("transfers.pendingCount", { count: pending })}>{pending}</span>}
     </button>
-    {(opened || focused) && <StockTransferDialog isAdmin={isAdmin} focused={focused} version={version} onClose={close}
+    {(opened || focused) && <StockTransferDialog isAdmin={isAdmin} waiting={!isAdmin && pending > 0} focused={focused} version={version} onClose={close}
       onChanged={(stockMoved) => { setVersion((value) => value + 1); void count(); if (stockMoved) onStockChanged(); }} />}
   </>;
 }

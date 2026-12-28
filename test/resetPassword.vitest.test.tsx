@@ -85,7 +85,7 @@ test("the administrator's own button opens their account, and no page can be gra
   await actor.click(screen.getByRole("button", { name: "Changer le mot de passe de Patron" }));
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   expect(await screen.findByLabelText("Mot de passe actuel")).toBeInTheDocument();
-  await actor.click(screen.getByRole("tab", { name: /Permissions/ }));
+  await actor.click(screen.getByRole("tab", { name: /Accès/ }));
   await actor.selectOptions(screen.getByRole("combobox"), "u1");
   expect(screen.queryByText(/Accès à « Mon compte »/)).not.toBeInTheDocument();
 });

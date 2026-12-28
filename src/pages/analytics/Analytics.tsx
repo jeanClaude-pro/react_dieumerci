@@ -6,7 +6,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { useFitTrendToScreen } from "../../hooks/useFitTrendToScreen";
 import PageHeader from "../../components/ui/PageHeader";
-import { ErrorState, LoadingState, PermissionDenied } from "../../components/ui/States";
+import { ErrorState, LoadingState } from "../../components/ui/States";
 import PeriodPicker from "../../components/inventory/PeriodPicker";
 import FinancialTrend from "../../components/finance/FinancialTrend";
 import { initialPeriodSelection, usePeriodRange } from "../../hooks/usePeriodRange";
@@ -203,7 +203,8 @@ export default function Analytics() {
   const [countedFailed, setCountedFailed] = useState(false);
   const countedFor = useRef("");
   useEffect(() => {
-    if (!accessVerified || !range) return;
+    // The counted cash is compared by administrators only.
+    if (!accessVerified || !range || !isAdmin) return;
     let current = true;
     const period = `${range.from}|${range.to}`;
     if (countedFor.current !== period) setCounted(null);
@@ -216,7 +217,7 @@ export default function Analytics() {
       })
       .catch(() => { if (current) setCountedFailed(true); });
     return () => { current = false; };
-  }, [accessVerified, range, refreshKey]);
+  }, [accessVerified, range, refreshKey, isAdmin]);
 
   const handleAccess = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -272,10 +273,6 @@ export default function Analytics() {
     })),
     [analytics, t]
   );
-
-  if (!isAdmin) {
-    return <div className="page"><PermissionDenied>{t("reports.adminOnly")}</PermissionDenied></div>;
-  }
 
   if (!accessVerified) {
     return (
@@ -361,7 +358,7 @@ export default function Analytics() {
         )}
       </div>
 
-      {range && <CashCheck counted={counted} failed={countedFailed} oneDay={range.from === range.to ? range.from : null}
+      {range && isAdmin && <CashCheck counted={counted} failed={countedFailed} oneDay={range.from === range.to ? range.from : null}
         today={range.from === range.to && range.to === presetRange("today").to} onRetry={() => setRefreshKey((value) => value + 1)} />}
 
       {error && !analytics ? (

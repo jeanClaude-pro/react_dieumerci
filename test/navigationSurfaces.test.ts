@@ -9,7 +9,8 @@ import {
 } from "../src/config/navigation.ts";
 import type { Role, User } from "../src/types/auth.ts";
 
-const user = (role: Role, permissions: string[] = []): User => ({ id: role, username: role, email: `${role}@example.com`, role, permissions });
+/** `modules`: chosen by an administrator; without it the role decides. */
+const user = (role: Role, modules?: string[]): User => ({ id: role, username: role, email: `${role}@example.com`, role, access: modules?.map((module) => ({ module, actions: [] })) });
 const allItems = navigationSections.flatMap((section) => section.items);
 const ids = (u: User) => getAccessibleSections(u).flatMap((section) => section.items).map((item) => item.id);
 
@@ -45,7 +46,7 @@ test("restricted modules stay hidden from roles that cannot open them", () => {
   assert.ok(!ids(user("manager")).includes("payment-approval"));
 });
 
-test("the new sale launcher keeps the historical '/' permission key", () => {
+test("the new sale launcher keeps the historical '/' module name", () => {
   const pos = allItems.find((item) => item.id === "pos")!;
   assert.equal(pos.path, "/new-sale");
   assert.equal(canAccessNavigationItem(pos, user("manager", ["/"])), true);

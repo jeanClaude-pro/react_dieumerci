@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 import { LoadingState } from "../components/ui/States";
 import { createAttemptKey } from "../lib/attemptKey";
-import { formatQuantity } from "../utils/inventoryFormat";
 import { parseQuantity, transferApi, type Shop, type TransferProduct } from "./api";
 
 const VISIBLE = 8;
@@ -12,7 +11,7 @@ const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toL
 
 interface Line { productId: string; name: string; quantity: string }
 
-/** The stock manager chooses a shop and available articles; the server checks everything again. */
+/** A shop and available articles. Whether the stock covers the quantity, the server alone knows and says. */
 export default function RequestForm({ version, onSent }: { version: number; onSent: () => void }) {
   const { t } = useTranslation();
   const [products, setProducts] = useState<TransferProduct[] | null>(null);
@@ -44,13 +43,11 @@ export default function RequestForm({ version, onSent }: { version: number; onSe
   const checked = lines.map((line) => {
     const product = byId.get(line.productId);
     const quantity = parseQuantity(line.quantity, product?.whole ?? true);
-    const available = product?.available ?? 0;
     const problem = !product ? t("transfers.form.gone")
       : line.quantity === "" ? ""
       : quantity === null ? t(product.whole ? "transfers.form.wholeOnly" : "transfers.form.badQuantity")
-      : quantity > available ? t("transfers.form.tooMuch", { available: formatQuantity(available), unit: product.unit })
       : "";
-    return { ...line, product, amount: quantity, available, problem, ready: Boolean(product) && quantity !== null && quantity <= available };
+    return { ...line, product, amount: quantity, problem, ready: Boolean(product) && quantity !== null };
   });
   const chosenShop = shops.some((shop) => shop._id === shopId) ? shopId : "";
   const ready = chosenShop !== "" && checked.length > 0 && checked.every((line) => line.ready);
@@ -101,8 +98,7 @@ export default function RequestForm({ version, onSent }: { version: number; onSe
               <li key={product._id}>
                 <button type="button" onClick={() => setLines((current) => [...current, { productId: product._id, name: product.name, quantity: "" }])} aria-label={t("transfers.form.add", { name: product.name })}>
                   <span><strong>{product.name}</strong>{product.category && <small>{product.category}</small>}</span>
-                  <span className="num">{t("transfers.form.available", { quantity: formatQuantity(product.available), unit: product.unit })}
-                    {product.pending > 0 && <small>{t("transfers.form.alreadyAsked", { quantity: formatQuantity(product.pending) })}</small>}</span>
+                  <span>{t("transfers.form.inStock")}</span>
                   <Plus aria-hidden="true" />
                 </button>
               </li>
@@ -117,9 +113,7 @@ export default function RequestForm({ version, onSent }: { version: number; onSe
             {checked.map((line) => (
               <li key={line.productId}>
                 <div className="transfer-line-name"><strong>{line.name}</strong>
-                  {line.product && <small className="num">{line.ready
-                    ? t("transfers.form.after", { from: formatQuantity(line.product.stock), to: formatQuantity(line.product.stock - line.amount!), unit: line.product.unit })
-                    : t("transfers.form.available", { quantity: formatQuantity(line.available), unit: line.product.unit })}</small>}
+                  {line.product && <small>{line.product.unit}</small>}
                   {line.problem && <small className="field-error" role="alert">{line.problem}</small>}
                 </div>
                 <input className="input num" type="text" inputMode={line.product?.whole === false ? "decimal" : "numeric"} autoComplete="off" autoFocus={line.quantity === ""} placeholder="0" value={line.quantity} disabled={sending}

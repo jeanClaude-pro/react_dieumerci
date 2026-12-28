@@ -1,46 +1,9 @@
 {
   "admin": {
-    "actionCount_one": "{{count}} action",
-    "actionCount_other": "{{count}} actions",
-    "actions": {
-      "edit_receipts": {
-        "description": "Can override prices and quantities in the cart before printing",
-        "label": "Edit receipts"
-      },
-      "reprint_receipts": {
-        "description": "Can reprint old receipts from the sales history",
-        "label": "Reprint receipts"
-      }
-    },
     "activate": "Activate the account",
     "activateLabel": "Disabled account — activate {{name}}",
     "byRole": "By role",
     "cancelEdit": "Cancel the change",
-    "cap": {
-      "adminPanel": "Administration panel",
-      "allActions": "All the actions below",
-      "allPages": "All pages of the application",
-      "cash": "Cash in / out & history",
-      "createSales": "Create sales",
-      "customers": "Customers",
-      "editReceipts": "Edit receipts (prices, quantities)",
-      "editReceiptsIfAllowed": "Edit receipts (if permission granted)",
-      "manageCustomers": "Manage customers",
-      "manageReservations": "Manage reservations",
-      "manageStock": "Manage stock (items)",
-      "manageUsers": "Create, edit and delete users",
-      "pos": "Point of sale (POS)",
-      "printAfterSale": "Print the receipt after a sale",
-      "receiptSettings": "Configure the receipt details",
-      "recordCash": "Record cash in / out",
-      "reprint": "Reprint receipts",
-      "reservations": "Reservations & history",
-      "salesHistory": "Sales history",
-      "salesOnly": "Create sales only",
-      "setRoles": "Set roles and permissions",
-      "stock": "Items / Stock",
-      "viewSales": "View the sales history"
-    },
     "col": {
       "created": "Created",
       "role": "Role",
@@ -56,7 +19,7 @@
       "hidePassword": "Hide the password",
       "password": "Password",
       "passwordPlaceholder": "8 to 128 characters",
-      "rolePreview": "Pages available with the “{{role}}” role:",
+      "rolePreview": "Modules available with the “{{role}}” role:",
       "showPassword": "Show the password",
       "submit": "Create the user",
       "subtitle": "Set up the account and assign a role",
@@ -77,12 +40,12 @@
       "loadUsers": "Could not load the users",
       "passwordLength": "The password must be 8 to 128 characters long",
       "passwordMismatch": "The passwords do not match",
-      "permissions": "Saving permissions failed",
       "role": "Role update failed",
       "save": "Saving failed",
       "status": "Status change failed",
       "update": "Update failed",
-      "usernameEmpty": "The username cannot be empty"
+      "usernameEmpty": "The username cannot be empty",
+      "access": "The access could not be saved"
     },
     "kpi": {
       "accounts": "Accounts",
@@ -90,7 +53,7 @@
       "disabled": "Disabled"
     },
     "loadingUsers": "Loading users…",
-    "managePermissions": "Manage permissions",
+    "managePermissions": "Choose their access",
     "newUsernameFor": "New username for {{name}}",
     "noUsers": "No user found",
     "ok": {
@@ -98,41 +61,10 @@
       "created": "User “{{name}}” created",
       "deactivated": "Account deactivated",
       "deleted": "User deleted",
-      "permissions": "Permissions updated",
-      "permissionsReset": "Permissions reset to the role default",
       "role": "Role updated",
       "settings": "Receipt settings updated",
-      "username": "Username updated"
-    },
-    "pageCount_one": "{{count}} page",
-    "pageCount_other": "{{count}} pages",
-    "pages": {
-      "customers": "Customers",
-      "dashboard": "Dashboard",
-      "entry": "Cash entry",
-      "entryhistory": "Entry history",
-      "pos": "Point of sale (POS)",
-      "products": "Items / Stock",
-      "rate": "Exchange rate",
-      "reports": "Reports & analytics",
-      "sales": "Sales history",
-      "sortie": "Cash expense",
-      "sortiehistory": "Expense history"
-    },
-    "perm": {
-      "actions": "Action permissions",
-      "actionsHint": "These rights apply regardless of role and pages.",
-      "available": "Available action permissions",
-      "choose": "— Choose a user —",
-      "custom": "Custom permissions",
-      "customOff": "This user accesses pages according to their role (default)",
-      "customOn": "The pages ticked below replace the role's rights",
-      "empty": "Select a user to manage their permissions",
-      "pages": "Page access",
-      "reset": "Reset to the role",
-      "selectUser": "Select a user",
-      "subtitle": "Pages and actions allowed per user",
-      "title": "Permission management"
+      "username": "Username updated",
+      "access": "Access saved"
     },
     "receipt": {
       "address": "Address",
@@ -148,11 +80,8 @@
     },
     "roleEditLabel": "Role: {{role}} — edit",
     "roles": {
-      "actions": "Allowed actions",
-      "pages": "Available pages",
-      "routes": "Routes",
-      "subtitle": "This table shows what each role can do in the application by default. Individual permissions can override these values.",
-      "title": "Default roles & rights"
+      "title": "Roles and default access",
+      "subtitle": "What each role opens until you customise a user's access."
     },
     "saveUsername": "Save the username",
     "searchLabel": "Search a user",
@@ -168,13 +97,14 @@
       "title": "Security note"
     },
     "signedInAs": "Signed in as",
-    "subtitle": "Accounts, roles, permissions and receipt settings.",
+    "subtitle": "Accounts, roles, access and receipt settings.",
     "tabs": {
       "create": "Create an account",
-      "permissions": "Permissions",
+      "permissions": "Access",
       "receipt": "Receipt settings",
       "roles": "Roles & rights",
-      "users": "Users"
+      "users": "Users",
+      "shops": "Shops"
     },
     "title": "Administration",
     "reset": {
@@ -199,12 +129,84 @@
         "manager": "Sales, cash, stock and exchange rate",
         "inventory_manager": "Sales, stock, exit control and transfer requests",
         "cashier_supervisor": "Sales, payment validation and cash closing",
-        "staff": "No page by default: to be granted under “Permissions”"
+        "staff": "No module by default: choose them under “Access”"
       },
       "adminWarning": "This person will be able to see and change everything.",
       "signedOut": "{{name}} will be signed out and gets the new access when signing in again.",
-      "customLost": "The pages and actions granted one by one are replaced by those of the new role."
-    }
+      "customLost": "The access chosen one by one will be replaced by that of the new role."
+    },
+    "access": {
+      "title": "Module access",
+      "subtitle": "Choose, for each user, the modules they can open and what they can do there",
+      "selectUser": "User",
+      "choose": "— Choose a user —",
+      "empty": "Select a user to choose their access",
+      "mode": "Where the access comes from",
+      "byRole": "By role ({{role}})",
+      "byRoleHint": "The role's access, ticked below",
+      "custom": "Custom",
+      "customHint": "Only what you tick below",
+      "actionsOf": "Actions in {{module}}",
+      "reserved": "Administration, Dashboard, Edit approvals and the Audit log stay with administrators. So do: seeing stock quantities, validating an expense, approving a request, voiding a sale, correcting an item or its stock.",
+      "closingWarning": "This person will count the cash and also see the reports, which show the net cash. The count will no longer be blind.",
+      "nothing": "{{name}} will not have access to any module.",
+      "unsaved": "Unsaved changes",
+      "atOnce": "A change applies right away, without signing the person out.",
+      "adminHasAll": "{{name}} is an administrator and always has access to everything. To limit their access, change their role first.",
+      "everything": "Everything",
+      "modulesCount_one": "{{count}} module chosen",
+      "modulesCount_other": "{{count}} modules chosen",
+      "noModule": "No module by default: choose them under “Access”.",
+      "modules": {
+        "pos": "Open the sales screen",
+        "entry": "Record money received",
+        "sortie": "Record an expense, then validated by the administrator",
+        "taux": "See today's rate and its history",
+        "sales": "See today's sales",
+        "entryhistory": "See today's cash-ins",
+        "historicsortie": "See today's cash-outs",
+        "products": "See the items and their availability",
+        "customers": "See the customers and their purchases",
+        "payment-approval": "Scan the receipt of a paid sale",
+        "payment-verification": "Scan the receipt or the transfer slip when the goods leave",
+        "reports": "See revenue and cash, for every period",
+        "cash-closing": "Count the cash and send it to the administrator",
+        "remboursements": "See the creditors and what is owed to them"
+      },
+      "actions": {
+        "pos": {
+          "sell": "Record a sale",
+          "price": "Change the price",
+          "transfer": "Request a stock transfer"
+        },
+        "taux": {
+          "propose": "Propose a new rate (with approval)"
+        },
+        "sales": {
+          "edit": "Edit a sale (with approval)",
+          "print": "Reprint a receipt"
+        },
+        "historicsortie": {
+          "edit": "Edit their pending cash-outs (with approval)",
+          "delete": "Delete their pending cash-outs (with approval)",
+          "print": "Print the receipt of a cash-out"
+        },
+        "products": {
+          "create": "Add an item",
+          "restock": "Record a delivery"
+        },
+        "payment-approval": {
+          "expenses": "Hand over the money of a cash-out (receipt scan)"
+        },
+        "remboursements": {
+          "create": "Add a creditor",
+          "loan": "Record a loan"
+        }
+      },
+      "adminRole": "Every module, without approval, and what is reserved to them: accounts and access, approvals, audit log, validation of expenses and closings. The only exception: the money of a cash-out is handed over by another person."
+    },
+    "activity": "Their actions",
+    "activityOf": "See the actions of {{name}}"
   },
   "approvals": {
     "approve": "Approve and apply",
@@ -337,6 +339,7 @@
       "sale_void": "Sale voided",
       "settings_receipt_update": "Receipt settings changed",
       "stock_movement": "Manual stock movement",
+      "user_access_change": "Account access changed",
       "user_actions_change": "Account allowed actions changed",
       "user_create": "User account created",
       "user_revoke_sessions": "Sessions ended by an administrator",
@@ -378,7 +381,9 @@
       "transfer_decision": "Stock transfer decision",
       "transfer_cancel": "Stock transfer request cancelled",
       "shop_create": "Shop added",
-      "shop_update": "Shop updated"
+      "shop_update": "Shop updated",
+      "transfer_receipt_print": "Transfer slip printed",
+      "transfer_exit_confirm": "Exit check of a transfer"
     },
     "anonymous": "Not signed in",
     "categories": {
@@ -431,7 +436,9 @@
       "searchPlaceholder": "User, action, IP address…",
       "suspicious": "To check",
       "unreviewed": "Unreviewed alerts only",
-      "user": "User: {{name}}"
+      "user": "User: {{name}}",
+      "person": "User",
+      "everybody": "All users"
     },
     "flags": {
       "ACCESS_DENIED": {
@@ -633,7 +640,6 @@
     "addSubmit": "Add the customer",
     "addTitle": "Add a new customer",
     "added": "Customer added.",
-    "adminOnly": "This section is for administrators only.",
     "col": {
       "contact": "Contact",
       "customer": "Customer",
@@ -1315,7 +1321,8 @@
     "unitPrice": "Unit price",
     "walkIn": "Walk-in",
     "walkInHint": "No phone needed. The name is printed on the receipt; no customer record is created.",
-    "walkInName": "Walk-in customer"
+    "walkInName": "Walk-in customer",
+    "noSell": "You are not allowed to record a sale. Ask the administrator if you need to."
   },
   "notifications": {
     "title": "Notifications",
@@ -1933,7 +1940,6 @@
     "validatedBy": "Validated by"
   },
   "reports": {
-    "adminOnly": "This section is reserved for administrators.",
     "bridge": {
       "entries": "Money in",
       "entriesHelp": "Deposits, loans received and other income",
@@ -2015,7 +2021,7 @@
     "errorTitle": "Could not load the reports",
     "gate": {
       "body": "Enter your password to open the reports.",
-      "label": "Administrator password",
+      "label": "Your password",
       "placeholder": "Your password",
       "submit": "Open the reports",
       "title": "Verification required",
@@ -2322,7 +2328,7 @@
     "usbInput": "USB QR reader input",
     "verifiedAt": "Exit check",
     "verifiedBy": "Exit checked by",
-    "verifySubtitle": "Scan the receipt before letting the goods out. A paid receipt goes out only once.",
+    "verifySubtitle": "Scan the receipt or the transfer slip before letting the goods out. Each works only once.",
     "verifyTitle": "Exit control",
     "alreadyOut": "DO NOT LET IT OUT AGAIN",
     "alreadyPaid": "Do not collect the money twice.",
@@ -2335,13 +2341,16 @@
     "saleReceipts": "Sale receipts",
     "expenseReceipts": "Expense receipts",
     "eitherPaper": "The customer receipt or the stub: either one is enough.",
-    "saleTitle": "Payment of a sale"
+    "saleTitle": "Payment of a sale",
+    "transferSlip": "TRANSFER SLIP",
+    "transferSlipHelp": "It is scanned under “Exit check”, not here.",
+    "shop": "Destination shop"
   },
   "server": {
     "accesLimiteAuxDonneesDuJour": "Access is limited to today's data.",
     "accesRefuse": "ACCESS DENIED",
     "accesRefuseReserveAuxAdministrateurs": "Access denied. Administrators only.",
-    "accesRefuseVotreRoleNePermetPasCette": "Access denied: your role does not allow this operation.",
+    "accesRefuseVotreRoleNePermetPasCette": "Access denied: your access does not allow this operation.",
     "accesReserveAuxAdministrateurs": "Administrators only.",
     "accessDenied": "Access denied",
     "accessDeniedAdminRoleRequired": "Access denied. Administrator role required.",
@@ -2512,7 +2521,7 @@
       "startAfterEnd": "The start date must be before the end date",
       "stockChanged": "Stock changed during the edit (now {{stock}}). Refresh and try again.",
       "approvalNotApplied": "The change could not be applied: {{detail}}",
-      "transferInsufficient": "Not enough stock for {{name}}: {{available}} available",
+      "transferInsufficient": "Not enough stock for {{name}}. Reduce the quantity.",
       "transferRefused": "Transfer impossible, not enough stock: {{list}}",
       "transferUnavailable": "{{name}} is no longer available. Refresh the list."
     },
@@ -2668,7 +2677,16 @@
     "transferNotFound": "Transfer request not found",
     "transferStockChanged": "The stock has just changed. Refresh, then try again.",
     "transferFailed": "The transfer operation failed",
-    "transferDuplicate": "An article appears twice in the request"
+    "transferDuplicate": "An article appears twice in the request",
+    "accessInvalid": "The requested access is not valid. Refresh the page and try again.",
+    "adminHasAll": "An administrator always has access to everything. Change their role first.",
+    "transferPending": "Your previous request still waits for the administrator's decision. You can make another one afterwards.",
+    "slipNotApproved": "The slip is printed once the administrator has confirmed",
+    "slipNoControl": "This transfer was confirmed before the exit check existed",
+    "slipAlreadyOut": "These goods have already left: the slip can no longer be printed",
+    "slipInvalid": "This code is not a transfer slip",
+    "slipUnknown": "TRANSFER SLIP NOT FOUND",
+    "slipExitAllowed": "TRANSFER CONFIRMED — EXIT ALLOWED"
   },
   "sortie": {
     "amount": "Amount",
@@ -3285,45 +3303,40 @@
       "cancelled": "Cancelled by {{name}}, {{at}}"
     },
     "shortAdmin": "The stock is no longer enough: refuse the request, or restock the article first.",
-    "short": "The stock went down since your request and is no longer enough. You can cancel it and make another one.",
     "approve": "Confirm the transfer",
     "reject": "Refuse",
-    "cancel": "Cancel my request",
     "done": {
       "approved": "Transfer confirmed, the stock is up to date",
-      "rejected": "Request refused, the stock does not change",
-      "cancelled": "Request cancelled"
+      "rejected": "Request refused, the stock does not change"
     },
     "filter": {
       "pending": "Waiting",
-      "all": "All"
+      "all": "All",
+      "toControl": "To leave"
     },
     "empty": "No transfer request",
     "emptyPending": "No request waiting",
     "form": {
       "shop": "Destination shop",
       "chooseShop": "Choose a shop…",
-      "noShop": "No shop is defined yet. Ask an administrator to add it here, under “Shops”.",
+      "noShop": "No shop is defined yet. Ask an administrator to add it in Administration, “Shops”.",
       "products": "Available articles",
       "search": "Search an article",
       "noProduct": "No available article matches.",
       "add": "Add {{name}}",
-      "available": "{{quantity}} {{unit}} available",
-      "alreadyAsked": "{{quantity}} already asked for",
       "more_one": "{{count}} more article: refine the search.",
       "more_other": "{{count}} more articles: refine the search.",
       "chosen_one": "{{count}} article to transfer",
       "chosen_other": "{{count}} articles to transfer",
       "quantityOf": "Quantity of {{name}}",
       "remove": "Remove {{name}}",
-      "after": "Stock: {{from}} → {{to}} {{unit}}",
-      "tooMuch": "Not enough stock: {{available}} {{unit}} at most",
       "wholeOnly": "Enter a whole number above 0",
       "badQuantity": "Enter a quantity above 0",
       "gone": "This article is no longer available",
-      "explain": "The stock does not change until an administrator confirms.",
+      "explain": "Check carefully: once sent, the request is locked until the administrator answers. The stock only changes when they confirm.",
       "send": "Send the request",
-      "sent": "Request sent to the administrator"
+      "sent": "Request sent to the administrator",
+      "inStock": "In stock"
     },
     "shops": {
       "name": "Shop name",
@@ -3336,7 +3349,38 @@
       "close": "Disable",
       "reopen": "Enable",
       "rename": "Rename {{name}}",
-      "help": "A disabled shop is no longer offered. Its earlier transfers stay in the history."
-    }
+      "help": "A disabled shop is no longer offered. Its earlier transfers stay in the history.",
+      "title": "Shops that receive stock",
+      "intro": "Only these shops are offered under “Stock transfer”."
+    },
+    "waiting": {
+      "title": "Your request is waiting",
+      "body": "You cannot do anything more until the administrator answers.",
+      "see": "See my request"
+    },
+    "exit": {
+      "to_print": "Slip to print",
+      "printed": "To check at the exit",
+      "out": "Left",
+      "print": "Print the slip",
+      "printAgain": "Print the slip again",
+      "explain": "The goods leave with this slip, scanned once under “Exit check”.",
+      "printedBy": "Slip printed by {{name}}, {{at}}",
+      "outBy": "Exit checked by {{name}}, {{at}}"
+    },
+    "slip": {
+      "title": "Transfer slip",
+      "heading": "TRANSFER SLIP",
+      "number": "SLIP NO.",
+      "to": "TO",
+      "items": "ITEMS TRANSFERRED",
+      "requestedBy": "Requested by",
+      "approvedBy": "Confirmed by",
+      "scan": "SCAN AT THE EXIT CHECK",
+      "once": "Valid once",
+      "qrAlt": "Transfer QR code",
+      "copy": "Copy no. {{number}}"
+    },
+    "emptyToControl": "No confirmed transfer is waiting to leave"
   }
 }

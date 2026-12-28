@@ -8,6 +8,7 @@ import { serverUrl } from "../utils/constants";
 import { formatNumber } from "../i18n/format";
 import { serverMessage } from "../i18n/serverMessages";
 import MyChangeRequests from "../components/approvals/MyChangeRequests";
+import { canDo } from "../access/access";
 import { useAuth } from "../hooks/useAuth";
 import { announceApprovalChange, isPendingApproval } from "../approvals/changeRequests";
 
@@ -166,7 +167,7 @@ export default function Rate() {
           )}
         </section>
 
-        <section className="card rate-form" aria-labelledby="rate-form-title">
+        {canDo(user, "/rate", "propose") && <section className="card rate-form" aria-labelledby="rate-form-title">
           <header className="card-header"><h2 id="rate-form-title" className="section-title">{t("rate.updateTitle")}</h2></header>
           <form onSubmit={handleSubmit} className="card-body rate-form-body">
             <label className="field">
@@ -193,7 +194,7 @@ export default function Rate() {
               {submitting ? t("rate.updating") : needsApproval ? t("approvals.sendRequest") : t("rate.submit")}
             </button>
           </form>
-        </section>
+        </section>}
 
         <section className="card rate-history" aria-labelledby="rate-history-title">
           <header className="card-header">

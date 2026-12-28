@@ -22,6 +22,8 @@ export type ReceiptScanOutcome =
 export interface PerformReceiptScanOptions {
   serverUrl: string;
   mode: ScannerMode;
+  /** Another scan address than the sales' (a transfer slip at the exit). */
+  path?: string;
   token: string;
   authToken: string;
   /** Same key for the same scan until it is answered: a retry is never a second use. */
@@ -50,7 +52,7 @@ export async function performReceiptScan(options: PerformReceiptScanOptions): Pr
   }, timeoutMs);
 
   try {
-    const response = await fetchImpl(`${options.serverUrl}/sales/receipt/${options.mode}`, {
+    const response = await fetchImpl(`${options.serverUrl}${options.path ?? `/sales/receipt/${options.mode}`}`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

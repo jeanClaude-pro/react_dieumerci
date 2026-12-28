@@ -46,10 +46,11 @@ test("custom ranges must be ordered, well-formed and not start in the future", (
   assert.match(describePeriod({ from: "2026-09-01", to: "2026-09-28" }), /^Du .* au /);
 });
 
-const user = (role: Role, permissions: string[] = []): User => ({ id: role, username: role, email: `${role}@example.com`, role, permissions });
+/** `modules`: chosen by an administrator; without it the role decides. */
+const user = (role: Role, modules?: string[]): User => ({ id: role, username: role, email: `${role}@example.com`, role, access: modules?.map((module) => ({ module, actions: [] })) });
 const dashboard = navigationSections.flatMap((section) => section.items).find((item) => item.path === "/dashboard")!;
 
-test("the Dashboard is admin-only in every navigation surface, even with custom grants", () => {
+test("the Dashboard shows stock figures: administrators only, even with an old grant", () => {
   assert.ok(dashboard);
   assert.equal(canAccessNavigationItem(dashboard, user("admin")), true);
   for (const role of ["manager", "inventory_manager", "cashier_supervisor", "staff"] as Role[]) {

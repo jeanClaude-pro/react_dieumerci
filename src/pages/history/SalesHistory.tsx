@@ -6,6 +6,7 @@ import PeriodPicker from "../../components/inventory/PeriodPicker";
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useAuth } from "../../hooks/useAuth";
+import { canDo } from "../../access/access";
 import { formatDateTimeGMT2 } from "../../utils/dateUtils";
 import { useTranslation } from "react-i18next";
 import { useLiveRefresh } from "../../lib/live";
@@ -282,11 +283,10 @@ export default function SalesHistory() {
   const [loadingProducts, setLoadingProducts] = useState(false);
 
   // User state for role checking
-  const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
-  // Reprinting an existing receipt is available to every authenticated user.
-  // This flag is intentionally independent from all edit/void/override rights.
-  const canReprintSale = (sale: Sale) => Boolean(currentUser) && sale.saleEditApproval?.status !== "pending";
+  // Actions given by the administrator. The server checks them again.
+  const canReprintSale = (sale: Sale) => canDo(sessionUser, "/sales", "print") && sale.saleEditApproval?.status !== "pending";
+  const canEditSales = canDo(sessionUser, "/sales", "edit");
 
   // Timeframe state - Updated to match backend query parameters
   const [timeframeType, setTimeframeType] = useState<
@@ -406,7 +406,6 @@ export default function SalesHistory() {
       const storedUser = getVerifiedUserRaw();
       if (storedUser) {
         const userData = JSON.parse(storedUser);
-        setCurrentUser(userData);
         setIsAdmin(userData.role === "admin");
         return;
       }
@@ -421,7 +420,6 @@ export default function SalesHistory() {
 
       if (res.ok) {
         const userData = await res.json();
-        setCurrentUser(userData);
         setIsAdmin(userData.role === "admin");
       }
     } catch (error) {
@@ -1551,9 +1549,9 @@ export default function SalesHistory() {
                           )}
                           {!showEditedSales && (
                             <>
-                              <button type="button" aria-label={t("salesHistory.editSale")} title={t("salesHistory.editSale")} onClick={() => openEditModal(sale)} disabled={editLocked(sale)} className="btn btn-ghost btn-sm">
+                              {canEditSales && <button type="button" aria-label={t("salesHistory.editSale")} title={t("salesHistory.editSale")} onClick={() => openEditModal(sale)} disabled={editLocked(sale)} className="btn btn-ghost btn-sm">
                                 <Edit aria-hidden="true" /><span className="ui-action-label">{t("common.edit")}</span>
-                              </button>
+                              </button>}
                               {canReprintSale(sale) && (
                                 <>
                                   <button type="button" aria-label={t("salesHistory.downloadPdf")} title={t("salesHistory.downloadPdf")} onClick={() => generateReceiptPDF(sale)} className="btn btn-ghost btn-sm">
@@ -1564,9 +1562,9 @@ export default function SalesHistory() {
                                   </button>
                                 </>
                               )}
-                              <button type="button" aria-label={t("salesHistory.voidSale")} title={t("salesHistory.voidSale")} onClick={() => handleVoidSale(sale)} disabled={sale.status === "voided" || sale.saleEditApproval?.status === "pending"} className="btn btn-ghost btn-sm text-red-600">
+                              {isAdmin && <button type="button" aria-label={t("salesHistory.voidSale")} title={t("salesHistory.voidSale")} onClick={() => handleVoidSale(sale)} disabled={sale.status === "voided" || sale.saleEditApproval?.status === "pending"} className="btn btn-ghost btn-sm text-red-600">
                                 <Trash2 aria-hidden="true" /><span className="ui-action-label">{t("salesHistory.void")}</span>
-                              </button>
+                              </button>}
                             </>
                           )}
                         </div>
@@ -1668,7 +1666,7 @@ export default function SalesHistory() {
             <PrintStatus state={printState} />
             <footer className="dialog-foot flex-wrap">
               <button type="button" onClick={() => setShowModal(false)} className="btn btn-ghost">{t("common.close")}</button>
-              <button type="button" onClick={() => openEditModal(selectedSale)} disabled={editLocked(selectedSale)} className="btn btn-secondary"><Edit aria-hidden="true" />{t("salesHistory.editSale")}</button>
+              {canEditSales && <button type="button" onClick={() => openEditModal(selectedSale)} disabled={editLocked(selectedSale)} className="btn btn-secondary"><Edit aria-hidden="true" />{t("salesHistory.editSale")}</button>}
               {canReprintSale(selectedSale) && <button type="button" onClick={() => generateReceiptPDF(selectedSale)} className="btn btn-secondary"><Download aria-hidden="true" />{t("entryHistory.downloadPdf")}</button>}
               {canReprintSale(selectedSale) && <SalePrintButtons disabled={printBusy} onPrint={(selection) => void printSale(selectedSale, selection)} />}
             </footer>

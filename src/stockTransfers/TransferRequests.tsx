@@ -1,12 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AlertTriangle, Ban, Check, CheckCircle2, ClipboardList, Clock3, Store, X, XCircle } from "lucide-react";
+import { AlertTriangle, Ban, Check, CheckCircle2, ClipboardList, Clock3, PackageCheck, PackageOpen, Printer, Store, X, XCircle } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 import Pager from "../components/inventory/Pager";
 import { EmptyState, ErrorState, LoadingState } from "../components/ui/States";
 import { formatDateTime } from "../i18n/format";
 import { formatQuantity } from "../utils/inventoryFormat";
-import { transferApi, type Transfer, type TransferList, type TransferStatus } from "./api";
+import PrintStatus from "../components/printing/PrintStatus";
+import { request } from "../lib/request";
+import type { ShopIdentity } from "../printing/receiptParts";
+import { createTransferQr } from "../printing/receiptQr";
+import { buildTransferDocument } from "../printing/transferDocument";
+import { usePrintJob } from "../printing/usePrintJob";
+import { transferApi, type Transfer, type TransferExit, type TransferList, type TransferStatus } from "./api";
 
 const STATUS = {
   pending: ["badge-warning", Clock3], approved: ["badge-success", CheckCircle2], rejected: ["badge-danger", XCircle], cancelled: ["", Ban],
@@ -18,44 +24,55 @@ function StatusBadge({ status }: { status: TransferStatus }) {
   return <span className={`badge ${tone}`}><Icon className="w-3.5 h-3.5" aria-hidden="true" />{t(`transfers.status.${status}`)}</span>;
 }
 
-function TransferCard({ transfer, isAdmin, focused, busy, error, onDecide, onCancel }: {
+const EXIT = { to_print: ["badge-warning", Printer], printed: ["badge-info", PackageOpen], out: ["badge-success", PackageCheck] } as const;
+
+function ExitBadge({ status }: { status: TransferExit["status"] }) {
+  const { t } = useTranslation();
+  const [tone, Icon] = EXIT[status];
+  return <span className={`badge ${tone}`}><Icon className="w-3.5 h-3.5" aria-hidden="true" />{t(`transfers.exit.${status}`)}</span>;
+}
+
+function TransferCard({ transfer, isAdmin, focused, busy, error, onDecide, onPrint }: {
   transfer: Transfer;
   isAdmin: boolean;
   focused: boolean;
   busy: boolean;
   error: string;
   onDecide: (decision: "approved" | "rejected", note: string) => void;
-  onCancel: () => void;
+  onPrint: () => void;
 }) {
   const { t } = useTranslation();
   const [note, setNote] = useState("");
   const ref = useRef<HTMLElement>(null);
   useEffect(() => { if (focused) ref.current?.scrollIntoView?.({ block: "start" }); }, [focused]);
   const pending = transfer.status === "pending";
-  const short = pending && transfer.items.some((item) => item.quantity > (item.currentStock ?? 0));
+  const { exit } = transfer;
+  const short = isAdmin && pending && transfer.items.some((item) => item.quantity > (item.currentStock ?? 0));
   return (
     <article ref={ref} className={`transfer-card ${focused ? "is-focused" : ""}`} aria-label={`${transfer.number} — ${transfer.shopName}`}>
       <header>
         <div><h3><Store aria-hidden="true" />{transfer.shopName}</h3>
           <p>{transfer.number} · {t("transfers.askedBy", { name: transfer.requestedByName, at: formatDateTime(transfer.requestedAt) })}</p></div>
-        <StatusBadge status={transfer.status} />
+        <div className="transfer-badges"><StatusBadge status={transfer.status} />{exit && <ExitBadge status={exit.status} />}</div>
       </header>
       <table className="closing-table">
         <thead><tr><th scope="col">{t("transfers.col.product")}</th><th scope="col" className="num">{t("transfers.col.quantity")}</th>
-          {(pending || transfer.status === "approved") && <th scope="col" className="num">{t(pending ? "transfers.col.stockAfter" : "transfers.col.stock")}</th>}</tr></thead>
+          {isAdmin && (pending || transfer.status === "approved") && <th scope="col" className="num">{t(pending ? "transfers.col.stockAfter" : "transfers.col.stock")}</th>}</tr></thead>
         <tbody>{transfer.items.map((item) => {
-          const missing = pending && item.quantity > (item.currentStock ?? 0);
+          const missing = isAdmin && pending && item.quantity > (item.currentStock ?? 0);
           return <tr key={item.product} className={missing ? "is-missing" : ""}>
             <th scope="row">{item.name}</th>
             <td className="num">{formatQuantity(item.quantity)} {item.unit}</td>
-            {pending && <td className="num">{missing ? t("transfers.onlyLeft", { quantity: formatQuantity(item.currentStock ?? 0) }) : `${formatQuantity(item.currentStock)} → ${formatQuantity((item.currentStock ?? 0) - item.quantity)}`}</td>}
-            {transfer.status === "approved" && <td className="num">{formatQuantity(item.stockBefore)} → {formatQuantity(item.stockAfter)}</td>}
+            {isAdmin && pending && <td className="num">{missing ? t("transfers.onlyLeft", { quantity: formatQuantity(item.currentStock ?? 0) }) : `${formatQuantity(item.currentStock)} → ${formatQuantity((item.currentStock ?? 0) - item.quantity)}`}</td>}
+            {isAdmin && transfer.status === "approved" && <td className="num">{formatQuantity(item.stockBefore)} → {formatQuantity(item.stockAfter)}</td>}
           </tr>;
         })}</tbody>
       </table>
       {transfer.note && <p className="closing-note">“{transfer.note}”</p>}
       {!pending && transfer.reviewedByName && <p className="transfer-review">{t(`transfers.reviewed.${transfer.status}`, { name: transfer.reviewedByName, at: formatDateTime(transfer.reviewedAt) })}{transfer.reviewNote && <em> “{transfer.reviewNote}”</em>}</p>}
-      {short && <p className="alert alert-warning"><AlertTriangle aria-hidden="true" /><span>{t(isAdmin ? "transfers.shortAdmin" : "transfers.short")}</span></p>}
+      {exit?.status === "out" && <p className="transfer-review">{t("transfers.exit.outBy", { name: exit.outByName, at: formatDateTime(exit.outAt) })}</p>}
+      {exit?.status === "printed" && <p className="transfer-review">{t("transfers.exit.printedBy", { name: exit.printedByName, at: formatDateTime(exit.printedAt) })}</p>}
+      {short && <p className="alert alert-warning"><AlertTriangle aria-hidden="true" /><span>{t("transfers.shortAdmin")}</span></p>}
       {error && <div className="alert alert-danger" role="alert"><AlertTriangle aria-hidden="true" /><span>{error}</span></div>}
       {pending && isAdmin && <>
         <label className="field"><span className="field-label">{t("transfers.reviewNote")} <span className="opt">{t("common.optional")}</span></span>
@@ -65,21 +82,35 @@ function TransferCard({ transfer, isAdmin, focused, busy, error, onDecide, onCan
           <button type="button" className="btn btn-primary" disabled={busy || short} onClick={() => onDecide("approved", note.trim())}><Check aria-hidden="true" />{t("transfers.approve")}</button>
         </footer>
       </>}
-      {pending && !isAdmin && <footer><button type="button" className="btn btn-ghost" disabled={busy} onClick={onCancel}><Ban aria-hidden="true" />{t("transfers.cancel")}</button></footer>}
+      {pending && !isAdmin && <p className="field-hint">{t("transfers.waiting.body")}</p>}
+      {exit && exit.status !== "out" && <>
+        <p className="field-hint">{t("transfers.exit.explain")}</p>
+        <footer><button type="button" className={`btn ${exit.status === "to_print" ? "btn-primary" : "btn-secondary"}`} disabled={busy} onClick={onPrint}><Printer aria-hidden="true" />{t(exit.status === "to_print" ? "transfers.exit.print" : "transfers.exit.printAgain")}</button></footer>
+      </>}
     </article>
   );
 }
 
+type Filter = "pending" | "to_control" | "";
+
+const DEFAULT_SHOP: ShopIdentity = {
+  shopName: "ETS. DIEU MERCI",
+  shopAddress: "Av Manono Coin Munama N°39, C. Kenya, Lubumbashi",
+  shopNumber: "+243 977 771 421 / +243 853 549 102",
+  shopRegistration: "RCCM: 14-A-017885",
+};
+
 /** Every request for an administrator, their own for the stock manager. */
 export default function TransferRequests({ isAdmin, focused, version, onChanged }: { isAdmin: boolean; focused: string | null; version: number; onChanged: (stockMoved: boolean) => void }) {
   const { t } = useTranslation();
-  const [status, setStatus] = useState<"pending" | "">(isAdmin && !focused ? "pending" : "");
+  const [status, setStatus] = useState<Filter>(isAdmin && !focused ? "pending" : "");
   const [page, setPage] = useState(1);
   const [list, setList] = useState<TransferList | null>(null);
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [refusal, setRefusal] = useState<{ id: string; message: string } | null>(null);
   const sequence = useRef(0);
+  const { state: printState, busy: printing, run } = usePrintJob();
 
   const load = useCallback(async () => {
     const current = ++sequence.current;
@@ -102,6 +133,8 @@ export default function TransferRequests({ isAdmin, focused, version, onChanged 
       setList((current) => current && { ...current, data: status ? current.data.filter((row) => row._id !== saved._id) : current.data.map((row) => (row._id === saved._id ? saved : row)) });
       toast.success(done);
       onChanged(stockMoved);
+      // Confirmed: next comes its slip, under "À contrôler".
+      if (saved.status === "approved") filter("to_control");
     } catch (reason) {
       setRefusal({ id: transfer._id, message: (reason as Error).message });
       void load(); // decided elsewhere, or the stock moved: show it as it is now
@@ -110,20 +143,33 @@ export default function TransferRequests({ isAdmin, focused, version, onChanged 
     }
   };
 
-  const filter = (value: "pending" | "") => { setPage(1); setList(null); setStatus(value); };
+  /** The server gives the code and journals every copy. */
+  const print = (transfer: Transfer) => run(`transfer:${transfer._id}`, async () => {
+    const [{ data: printed, code }, shop] = await Promise.all([
+      transferApi.slip(transfer._id),
+      request<Partial<ShopIdentity>>("GET", "/settings/receipt").then((answer) => answer.data).catch(() => ({}) as Partial<ShopIdentity>),
+    ]);
+    setList((current) => current && { ...current, data: current.data.map((row) => (row._id === printed._id ? { ...row, exit: printed.exit } : row)) });
+    const known = Object.fromEntries(Object.entries(shop).filter(([, value]) => value));
+    return buildTransferDocument(t, { ...DEFAULT_SHOP, ...known }, printed, await createTransferQr(code));
+  });
+
+  const filter = (value: Filter) => { setPage(1); setList(null); setStatus(value); };
   return (
     <div className="grid gap-3">
       {isAdmin && <div className="segmented segmented-sm" role="radiogroup" aria-label={t("common.status")}>
         <button type="button" role="radio" aria-checked={status === "pending"} onClick={() => filter("pending")}>{t("transfers.filter.pending")}</button>
+        <button type="button" role="radio" aria-checked={status === "to_control"} onClick={() => filter("to_control")}>{t("transfers.filter.toControl")}{Boolean(list?.toControlCount) && <span className="transfer-count">{list!.toControlCount}</span>}</button>
         <button type="button" role="radio" aria-checked={status === ""} onClick={() => filter("")}>{t("transfers.filter.all")}</button>
       </div>}
+      <PrintStatus state={printState} />
       {error && !list ? <ErrorState action={<button type="button" className="btn btn-primary" onClick={() => void load()}>{t("common.retry")}</button>}>{error}</ErrorState>
         : !list ? <LoadingState />
-        : list.data.length === 0 ? <EmptyState title={t(status ? "transfers.emptyPending" : "transfers.empty")} icon={<ClipboardList aria-hidden="true" />} />
+        : list.data.length === 0 ? <EmptyState title={t(status === "pending" ? "transfers.emptyPending" : status ? "transfers.emptyToControl" : "transfers.empty")} icon={<ClipboardList aria-hidden="true" />} />
         : list.data.map((transfer) => (
-          <TransferCard key={transfer._id} transfer={transfer} isAdmin={isAdmin} focused={focused === transfer._id} busy={busyId !== null} error={refusal?.id === transfer._id ? refusal.message : ""}
+          <TransferCard key={transfer._id} transfer={transfer} isAdmin={isAdmin} focused={focused === transfer._id} busy={busyId !== null || printing} error={refusal?.id === transfer._id ? refusal.message : ""}
             onDecide={(decision, note) => void act(transfer, () => transferApi.decide(transfer._id, decision, note), t(`transfers.done.${decision}`), decision === "approved")}
-            onCancel={() => void act(transfer, () => transferApi.cancel(transfer._id), t("transfers.done.cancelled"), false)} />
+            onPrint={() => void print(transfer)} />
         ))}
       {list && list.pagination.totalPages > 1 && <Pager pagination={list.pagination} onPage={setPage} />}
     </div>

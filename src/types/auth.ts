@@ -5,6 +5,12 @@ export type Role =
   | "cashier_supervisor"
   | "staff";
 
+/** One module (named by its page) and what may be done in it. */
+export interface ModuleAccess {
+  module: string;
+  actions: string[];
+}
+
 export interface User {
   id: string;
   username: string;
@@ -13,8 +19,8 @@ export interface User {
   phone?: string | null;
   role: Role;
   isActive?: boolean;
-  permissions?: string[];
-  actionPermissions?: string[];
+  /** Modules this user may open and actions in each, as the server decided. */
+  access?: ModuleAccess[];
   createdAt?: string;
   updatedAt?: string;
 }
