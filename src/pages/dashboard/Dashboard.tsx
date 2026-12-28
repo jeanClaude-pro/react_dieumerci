@@ -278,6 +278,7 @@ export default function Dashboard() {
                       <div><dt>{t("dashboard.activity.sales")}</dt><dd className="num">{formatQuantity(data.transactions.sales)}</dd></div>
                       <div><dt>{t("dashboard.activity.voids")}</dt><dd className="num">{formatQuantity((activity.sale_void ?? 0) + (activity.sale_delete ?? 0))}</dd></div>
                       <div><dt>{t("dashboard.activity.restocks")}</dt><dd className="num">{formatQuantity(activity.restock ?? 0)}</dd></div>
+                      <div><dt>{t("dashboard.activity.transfers")}</dt><dd className="num">{formatQuantity(activity.transfer_out ?? 0)}</dd></div>
                       <div><dt>{t("dashboard.activity.corrections")}</dt><dd className="num">{formatQuantity((activity.adjustment ?? 0) + (activity.product_delete ?? 0))}</dd></div>
                     </dl>
                     <p className="dash-footnote">{t("dashboard.activity.footnote")}</p>

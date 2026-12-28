@@ -14,6 +14,6 @@ export function countedCashCells(t: TFunction, counted: CountedCash | null) {
   const gap = { label: t("reports.cash.gap"), value: signedUSD(totals.gapUSD).replace("−", "-"), note: t(`cashClosing.outcome.${outcomeOf(totals.gapUSD)}`) };
   const day = counted.from === counted.to ? days[0] : null;
   return day
-    ? [{ label: t("reports.cash.expected"), value: formatUSD(day.expectedUSD), note }, { label: t("reports.cash.counted"), value: formatUSD(day.countedUSD), note: day.declaredByName }, gap]
+    ? [{ label: t("reports.cash.counted"), value: formatUSD(day.countedUSD), note: day.declaredByName }, { label: t("reports.kpi.netCash"), value: formatUSD(day.netCashUSD), note }, gap]
     : [{ label: t("reports.cash.shortages"), value: signedUSD(totals.shortageUSD).replace("−", "-"), note }, { label: t("reports.cash.surpluses"), value: signedUSD(totals.surplusUSD), note }, gap];
 }

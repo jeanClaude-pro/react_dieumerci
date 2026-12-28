@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import NewSale from "../src/pages/NewSale";
 import Sortie from "../src/pages/Sortie";
 import { AuthContext } from "../src/context/auth-context";
@@ -21,7 +22,7 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); localStorage.clear(); vi.unstubAllGlobals(); });
 const show = (page: React.ReactNode, role: Role, actionPermissions: string[] = []) => render(
-  <AuthContext.Provider value={{ user: { id: "u", username: "x", email: "x@x.t", role, actionPermissions }, token: "t", loading: false, setAuth: vi.fn(), clearAuth: vi.fn(), logout: vi.fn() }}>{page}</AuthContext.Provider>);
+  <AuthContext.Provider value={{ user: { id: "u", username: "x", email: "x@x.t", role, actionPermissions }, token: "t", loading: false, setAuth: vi.fn(), clearAuth: vi.fn(), logout: vi.fn() }}><MemoryRouter>{page}</MemoryRouter></AuthContext.Provider>);
 
 test.each<[Role, string[], boolean]>([
   ["admin", [], true], ["manager", [], true], ["inventory_manager", [], true], ["cashier_supervisor", [], true], ["staff", [], false], ["staff", ["edit_receipts"], true],

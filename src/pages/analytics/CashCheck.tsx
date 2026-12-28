@@ -25,12 +25,11 @@ function OneDay({ day }: { day: CountedDay }) {
   const { t } = useTranslation();
   const Icon = ICONS[day.outcome];
   const steps: [string, number][] = [
-    ["opening", day.openingUSD], ["otherMethods", day.otherMethodsUSD], ["timing", day.timingUSD], ["rate", day.rateUSD],
+    ["opening", day.openingUSD], ["otherMethods", day.otherMethodsUSD], ["timing", day.timingUSD], ["rate", day.rateUSD], ["unexplained", day.unexplainedUSD],
   ];
   const shown = steps.filter(([, value]) => value !== 0);
   const rejected = day.status === "rejected";
-  const side = day.versusNetUSD > 0 ? "above" : day.versusNetUSD < 0 ? "below" : "equal";
-  const explained = Math.round((day.versusNetUSD - day.gapUSD) * 100) / 100;
+  const unexplained = outcomeOf(day.unexplainedUSD);
   return (
     <div className="cash-check-body">
       <div className={`cash-verdict is-${rejected ? "waiting" : day.outcome}`} role="status">
@@ -41,22 +40,21 @@ function OneDay({ day }: { day: CountedDay }) {
         <div className="closing-badges"><StatusBadge closing={day} />{day.reviewRequired && <ReviewBadge />}</div>
       </div>
       <div className="cash-steps">
-        <p className="cash-versus">
-          <strong className="num">{t(`reports.cash.versus.${side}`, { amount: formatUSD(Math.abs(day.versusNetUSD)) })}</strong>
-          {explained !== 0 && <span className="num">{t(day.gapUSD === 0 ? "reports.cash.versus.normal" : "reports.cash.versus.partly", { explained: signedUSD(explained), gap: signedUSD(day.gapUSD) })}</span>}
-        </p>
         <dl>
-          <div className="is-key"><dt>{t("reports.kpi.netCash")}</dt><dd className="num">{formatUSD(day.netCashUSD)}</dd></div>
-          {shown.map(([key, value]) => (
-            <div key={key}><dt>{t(`reports.cash.step.${key}`)}<small>{t(`reports.cash.step.${key}Help`)}</small></dt><dd className="num">{signedUSD(value)}</dd></div>
-          ))}
-          <div className="is-key"><dt>{t("reports.cash.expected")}</dt><dd className="num">{formatUSD(day.expectedUSD)}</dd></div>
           <div className="is-key"><dt>{t("reports.cash.counted")}{day.counted.fc > 0 && <small className="num">{formatUSD(day.counted.usd)} + {formatFC(day.counted.fc)}</small>}</dt><dd className="num">{formatUSD(day.countedUSD)}</dd></div>
-          <div className={`is-gap is-${day.outcome}`}><dt>{t("reports.cash.gap")}</dt><dd className="num">{signedUSD(day.gapUSD)}</dd></div>
+          <div className="is-key"><dt><span aria-hidden="true">− </span>{t("reports.kpi.netCash")}</dt><dd className="num">{formatUSD(day.netCashUSD)}</dd></div>
+          <div className={`is-gap is-${day.outcome}`}><dt><span aria-hidden="true">= </span>{t("reports.cash.gap")}</dt><dd className="num">{signedUSD(day.gapUSD)}</dd></div>
         </dl>
-        {day.outcome !== "balanced" && <p className="cash-causes"><strong>{t("reports.cash.toCheck")}</strong> {t(`reports.cash.causes.${day.outcome}`)}</p>}
-        {day.outcome === "surplus" && day.awaitingPayment.count > 0 && <p className="alert alert-info num">{t("reports.cash.awaiting", { count: day.awaitingPayment.count, amount: formatUSD(day.awaitingPayment.usd) })}</p>}
-        {!day.openingKnown && day.outcome === "surplus" && <p className="alert alert-info">{t("cashClosing.openingUnknown")}</p>}
+        {shown.length > 0 && <div className="cash-why">
+          <h3>{t("reports.cash.why")}</h3>
+          <dl>{shown.map(([key, value]) => (
+            <div key={key} className={key === "unexplained" ? `is-key is-gap-line is-${unexplained}` : ""}><dt>{t(`reports.cash.step.${key}`)}<small>{t(`reports.cash.step.${key}Help`)}</small></dt><dd className="num">{signedUSD(value)}</dd></div>
+          ))}</dl>
+        </div>}
+        {unexplained === "balanced" ? day.gapUSD !== 0 && <p className="cash-causes">{t("reports.cash.allExplained")}</p>
+          : <p className="cash-causes"><strong>{t("reports.cash.toCheck")}</strong> {t(`reports.cash.causes.${unexplained}`)}</p>}
+        {unexplained === "surplus" && day.awaitingPayment.count > 0 && <p className="alert alert-info num">{t("reports.cash.awaiting", { count: day.awaitingPayment.count, amount: formatUSD(day.awaitingPayment.usd) })}</p>}
+        {!day.openingKnown && unexplained === "surplus" && <p className="alert alert-info">{t("cashClosing.openingUnknown")}</p>}
         {(["toHandOver", "earlierHandedOver"] as const).map((key) => day[key].count > 0 && (
           <div key={key} className="alert alert-info" role="note"><HandCoins aria-hidden="true" /><span>
             <strong className="num">{t(`cashClosing.handover.${key}`, { count: day[key].count, amount: formatUSD(day[key].usd) })}</strong> {t(`cashClosing.handover.${key}Help`)}

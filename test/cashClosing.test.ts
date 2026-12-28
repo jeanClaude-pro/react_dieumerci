@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { businessDay, displayStatus, hidesCurrencyGap, inDollars, parseCash } from "../src/cashClosing/logic.ts";
+import { businessDay, displayStatus, inDollars, parseCash } from "../src/cashClosing/logic.ts";
 import { checkPassword, passwordStrength } from "../src/account/passwordRules.ts";
 
 test("amounts are read as people type them, and nothing doubtful is accepted", () => {
@@ -15,12 +15,6 @@ test("an earlier closing with francs reads as one amount in dollars", () => {
   assert.equal(inDollars(2500, 4200000, 2800), 4000);
   assert.equal(inDollars(12.5, 0, null), 12.5);
   assert.equal(inDollars(0, 1000, 2800), 0.36);
-});
-
-test("a balanced total with opposite currency gaps is pointed out", () => {
-  assert.equal(hidesCurrencyGap({ outcome: "balanced", nativeDiscrepancyUSD: 100, nativeDiscrepancyFC: -280000 }), true);
-  assert.equal(hidesCurrencyGap({ outcome: "balanced", nativeDiscrepancyUSD: 0, nativeDiscrepancyFC: 0 }), false);
-  assert.equal(hidesCurrencyGap({ outcome: "shortage", nativeDiscrepancyUSD: -5, nativeDiscrepancyFC: 0 }), false);
 });
 
 test("status and day do not depend on the device", () => {

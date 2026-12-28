@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Banknote, CircleArrowDown, CornerDownRight, Eye, RefreshCw, Scale, ShieldCheck, Vault, WalletCards } from "lucide-react";
+import { Banknote, CircleArrowDown, CornerDownRight, Eye, RefreshCw, ShieldCheck, Vault, WalletCards } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 import PageHeader from "../../components/ui/PageHeader";
@@ -27,11 +27,10 @@ function LatestSummary({ closing, onOpen }: { closing: FullClosing; onOpen: () =
         <button type="button" className="btn btn-primary btn-sm" onClick={onOpen}><Eye aria-hidden="true" />{t("cashClosing.examine")}</button>
       </div>
       <div className="kpi-grid">
-        <KpiCard icon={<CircleArrowDown />} label={t("cashClosing.opening")} value={formatUSD(closing.breakdown.opening.usd)} hint={t(closing.breakdown.openingKnown ? "cashClosing.hint.opening" : "cashClosing.hint.openingUnknown")} />
-        <KpiCard icon={<WalletCards />} label={t("cashClosing.netCash")} value={formatUSD(closing.theoreticalNetCashUSD)} hint={t("cashClosing.hint.netCash")} />
-        <KpiCard icon={<Scale />} label={t("cashClosing.expected")} value={formatUSD(closing.expectedPhysicalCashUSD)} hint={t("cashClosing.hint.expected")} />
         <KpiCard tone="accent" icon={<Banknote />} label={t("cashClosing.declared")} value={formatUSD(closing.normalizedPhysicalCashUSD)} hint={closing.physicalCashFC ? `${formatUSD(closing.physicalCashUSD)} + ${formatFC(closing.physicalCashFC)}` : t("cashClosing.hint.declared")} />
+        <KpiCard icon={<WalletCards />} label={t("cashClosing.netCash")} value={formatUSD(closing.theoreticalNetCashUSD)} hint={t("cashClosing.hint.netCash")} />
         <KpiCard tone={tone} icon={<Vault />} label={t("cashClosing.discrepancy")} value={signedUSD(closing.discrepancyUSD)} extra={<OutcomeBadge outcome={closing.outcome} />} hint={t("cashClosing.hint.discrepancy")} />
+        <KpiCard icon={<CircleArrowDown />} label={t("cashClosing.opening")} value={formatUSD(closing.breakdown.opening.usd)} hint={t(closing.breakdown.openingKnown ? "cashClosing.hint.opening" : "cashClosing.hint.openingUnknown")} />
         <KpiCard icon={<ShieldCheck />} label={t("cashClosing.validationStatus")} value={<StatusBadge closing={{ status: closing.status }} />} extra={closing.reviewRequired ? <ReviewBadge /> : undefined} hint={closing.declaredByName} />
         <KpiCard icon={<CornerDownRight />} label={t("cashClosing.carryStatus")} value={<span className="closing-kpi-text">{t(`cashClosing.carry.${closing.carryForwardStatus}`)}</span>}
           hint={closing.carryForwardBusinessDate ? longDay(closing.carryForwardBusinessDate) : t("cashClosing.hint.carry")} />
@@ -120,14 +119,14 @@ export default function AdminClosings() {
           : rows.length === 0 ? <EmptyState title={t(filtered ? "cashClosing.emptyFiltered" : "cashClosing.empty")} icon={<Banknote aria-hidden="true" />}>{filtered ? undefined : t("cashClosing.emptyHint")}</EmptyState>
           : <div aria-busy={loading} className={loading ? "is-refreshing" : ""}><ResponsiveTable stack="lg" className="report-table">
             <thead><tr>
-              <th>{t("cashClosing.businessDate")}</th><th>{t("cashClosing.col.supervisor")}</th><th className="is-num">{t("cashClosing.col.expected")}</th><th className="is-num">{t("cashClosing.col.declared")}</th>
+              <th>{t("cashClosing.businessDate")}</th><th>{t("cashClosing.col.supervisor")}</th><th className="is-num">{t("cashClosing.netCash")}</th><th className="is-num">{t("cashClosing.col.declared")}</th>
               <th className="is-num">{t("cashClosing.col.discrepancy")}</th><th>{t("cashClosing.validationStatus")}</th><th>{t("cashClosing.col.carry")}</th><th className="is-actions">{t("common.actions")}</th>
             </tr></thead>
             <tbody>{rows.map((row) => (
               <tr key={row._id}>
                 <td className="whitespace-nowrap"><strong>{shortDay(row.businessDate)}</strong></td>
                 <td>{row.declaredByName}</td>
-                <td className="num is-num">{formatUSD(row.expectedPhysicalCashUSD)}</td>
+                <td className="num is-num">{formatUSD(row.theoreticalNetCashUSD)}</td>
                 <td className="num is-num">{formatUSD(row.normalizedPhysicalCashUSD)}</td>
                 <td className="num is-num"><div className="closing-gap"><strong>{signedUSD(row.discrepancyUSD)}</strong><OutcomeBadge outcome={row.outcome} /></div></td>
                 <td><div className="closing-badges"><StatusBadge closing={{ status: row.status }} />{row.reviewRequired && <ReviewBadge />}</div></td>

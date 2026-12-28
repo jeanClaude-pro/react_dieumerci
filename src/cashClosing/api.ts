@@ -41,8 +41,11 @@ export interface ClosingRow {
   physicalCashFC: number;
   normalizedPhysicalCashUSD: number;
   normalizedPhysicalCashFC: number;
+  /** "Trésorerie nette" of the reports for that day, frozen at the count. */
+  theoreticalNetCashUSD: number;
   expectedPhysicalCashUSD: number;
   expectedPhysicalCashFC: number;
+  /** The closing: counted cash − net cash. */
   discrepancyUSD: number;
   discrepancyFC: number;
   nativeDiscrepancyUSD: number;
@@ -62,7 +65,6 @@ export interface CashLine { count: number; usd: number; nativeUSD: number; nativ
 
 export interface FullClosing extends ClosingRow {
   observations: string;
-  theoreticalNetCashUSD: number;
   theoreticalNetCashFC: number;
   expectedNativeUSD: number;
   expectedNativeFC: number;
@@ -138,7 +140,7 @@ export interface CountedDay {
   outcome: Outcome;
   netCashUSD: number;
   openingKnown: boolean;
-  /** Steps from the net cash to the expected cash; they add up to the cent. */
+  /** Where the closing comes from, to the cent: opening, other methods, timing, rate, unexplained. */
   openingUSD: number;
   otherMethodsUSD: number;
   timingUSD: number;
@@ -146,9 +148,10 @@ export interface CountedDay {
   expectedUSD: number;
   countedUSD: number;
   counted: { usd: number; fc: number };
-  /** Counted − net cash: positive when the cash is above it. */
-  versusNetUSD: number;
+  /** The closing: counted cash − net cash. */
   gapUSD: number;
+  /** What no recorded operation explains: counted − expected in the drawer. */
+  unexplainedUSD: number;
   awaitingPayment: { count: number; usd: number };
   toHandOver: { count: number; usd: number };
   earlierHandedOver: { count: number; usd: number };
@@ -158,7 +161,7 @@ export interface CountedDay {
 export interface CountedCash {
   from: string;
   to: string;
-  totals: { days: number; balancedDays: number; rejectedDays: number; reviewDays: number; netCashUSD: number; shortageUSD: number; surplusUSD: number; gapUSD: number };
+  totals: { days: number; balancedDays: number; rejectedDays: number; reviewDays: number; netCashUSD: number; shortageUSD: number; surplusUSD: number; gapUSD: number; unexplainedUSD: number };
   truncated: boolean;
   days: CountedDay[];
 }

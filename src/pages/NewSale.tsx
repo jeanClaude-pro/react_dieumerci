@@ -28,6 +28,7 @@ import { requestReceiptToken } from "../printing/receiptAuthorization";
 import { createReceiptQr } from "../printing/receiptQr";
 import { buildSaleDocument, saleDocumentKinds, type SaleReceiptData } from "../printing/saleDocuments";
 import { usePrintJob } from "../printing/usePrintJob";
+import StockTransferButton from "../stockTransfers/StockTransferButton";
 
 interface Product {
   _id: string;
@@ -253,6 +254,13 @@ export default function NewSale() {
       cancelled = true;
     };
   }, []);
+
+  // A transfer to another shop took stock out: show what is left, quietly.
+  const refreshProducts = async () => {
+    try {
+      setProducts(await fetchSellableProducts());
+    } catch { /* the server checks the stock of every sale anyway */ }
+  };
 
   const product = useMemo(
     () => products.find((p) => p._id === form.productId),
@@ -785,7 +793,7 @@ export default function NewSale() {
         icon={<ShoppingCart aria-hidden="true" />}
         title={t("newSale.title")}
         description={t("newSale.subtitle")}
-        actions={<ExchangeRateChip loading={loadingRate} rate={exchangeRate} />}
+        actions={<><StockTransferButton onStockChanged={() => void refreshProducts()} /><ExchangeRateChip loading={loadingRate} rate={exchangeRate} /></>}
       />
 
       {(message || error) && (

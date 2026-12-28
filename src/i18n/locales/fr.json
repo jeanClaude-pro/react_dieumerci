@@ -16,7 +16,6 @@
     "activateLabel": "Compte désactivé — activer {{name}}",
     "byRole": "Par rôle",
     "cancelEdit": "Annuler la modification",
-    "cancelRole": "Annuler le changement de rôle",
     "cap": {
       "adminPanel": "Panneau d'administration",
       "allActions": "Toutes les actions ci-dessous",
@@ -148,7 +147,6 @@
       "title": "Réglages du reçu"
     },
     "roleEditLabel": "Rôle : {{role}} — modifier",
-    "roleOf": "Rôle de {{name}}",
     "roles": {
       "actions": "Actions autorisées",
       "pages": "Pages accessibles",
@@ -190,6 +188,22 @@
       "submit": "Changer le mot de passe",
       "done": "Mot de passe de {{name}} changé. L'ancien ne fonctionne plus.",
       "network": "Pas de réponse du serveur. Le mot de passe a peut-être été changé : vérifiez avant de recommencer."
+    },
+    "changeRole": {
+      "title": "Changer le rôle",
+      "current": "{{name}} — actuellement {{role}}",
+      "new": "Nouveau rôle",
+      "confirm": "Enregistrer le rôle",
+      "help": {
+        "admin": "Accès à tout : comptes, rapports, validations",
+        "manager": "Ventes, caisse, stock et taux du jour",
+        "inventory_manager": "Ventes, stock, contrôle de sortie et demandes de transfert",
+        "cashier_supervisor": "Ventes, validation des paiements et clôture de caisse",
+        "staff": "Aucune page par défaut : à autoriser dans « Permissions »"
+      },
+      "adminWarning": "Cette personne pourra tout voir et tout modifier.",
+      "signedOut": "{{name}} sera déconnecté(e) et retrouvera son nouvel accès en se reconnectant.",
+      "customLost": "Les pages et actions accordées une par une seront remplacées par celles du nouveau rôle."
     }
   },
   "approvals": {
@@ -359,7 +373,12 @@
       "expense_receipt_print": "Reçu de dépense imprimé",
       "expense_payout_confirm": "Argent d'une dépense remis",
       "expense_receipt_reopen": "Autre chance pour un reçu de dépense",
-      "user_details_change": "Informations personnelles d'un compte"
+      "user_details_change": "Informations personnelles d'un compte",
+      "transfer_request": "Demande de transfert de stock",
+      "transfer_decision": "Décision sur un transfert de stock",
+      "transfer_cancel": "Annulation d'une demande de transfert",
+      "shop_create": "Ajout d'un magasin",
+      "shop_update": "Modification d'un magasin"
     },
     "anonymous": "Non connecté",
     "categories": {
@@ -504,8 +523,8 @@
         "help": "Trop d'essais erronés : le changement de mot de passe est suspendu pendant 15 minutes au plus."
       },
       "CASH_DISCREPANCY": {
-        "label": "Écart de caisse",
-        "help": "La caisse comptée est différente de la caisse théorique."
+        "label": "Clôture différente de zéro",
+        "help": "La caisse comptée est différente de la trésorerie nette."
       }
     },
     "flagsPanel": {
@@ -668,7 +687,8 @@
       "footnote": "Nombre d'opérations de stock sur la période. Les montants restent dans Rapports & analytique.",
       "restocks": "Réappro.",
       "sales": "Ventes",
-      "voids": "Annulations"
+      "voids": "Annulations",
+      "transfers": "Transferts"
     },
     "allAboveMin": "Tous les articles actifs sont au-dessus de leur minimum.",
     "attentionSubtitle": "Ruptures puis stocks les plus bas par rapport au minimum",
@@ -677,7 +697,7 @@
     "becameOut_other": "{{count}} articles tombés en rupture sur la période",
     "beforeTrackingBody": "Aucun mouvement fiable n'est disponible pour cette période.",
     "beforeTrackingTitle": "Période antérieure au suivi du stock",
-    "bridgeFormula": "Début + entrées + retours − sorties ± corrections = fin",
+    "bridgeFormula": "Début + entrées + retours − sorties − transferts ± corrections = fin",
     "bridgeTitle": "Bilan du stock",
     "categorySubtitle_one": "Pièces en stock maintenant · {{count}} article compté à la pièce",
     "categorySubtitle_other": "Pièces en stock maintenant · {{count}} articles comptés à la pièce",
@@ -735,7 +755,8 @@
       "subtitle": "Pour chaque article vendu : avec combien de pièces il a commencé la période, ce qui est entré, ce qui est sorti et ce qui reste. Les ventes annulées sur la période sont neutralisées.",
       "table": "Tableau",
       "title": "Mouvements par article vendu",
-      "viewLabel": "Affichage"
+      "viewLabel": "Affichage",
+      "transferred": "Transféré"
     },
     "story": {
       "correctedDown": "Une correction en a retiré {{qty}}.",
@@ -754,7 +775,8 @@
       "received": "Vous en avez reçu {{qty}}.",
       "returned": "{{qty}} sont revenus (ventes annulées).",
       "sold": "Vous en avez vendu {{qty}}.",
-      "toRestock": "À réapprovisionner"
+      "toRestock": "À réapprovisionner",
+      "transferred": "{{qty}} sont partis vers un autre magasin."
     },
     "subtitle": "Contrôle opérationnel du stock : ce qui est entré, ce qui est sorti et ce qui demande votre attention.",
     "title": "Tableau de bord",
@@ -999,7 +1021,9 @@
       "restock": "Entrées en stock",
       "restockHint": "Réapprovisionnements",
       "returns": "Retours",
-      "returnsHint": "Ventes antérieures annulées ou réduites"
+      "returnsHint": "Ventes antérieures annulées ou réduites",
+      "transfers": "Transferts",
+      "transfersHint": "Envoyés à un autre magasin"
     },
     "card": {
       "beforeTracking": "Période antérieure au suivi de cet article",
@@ -1057,7 +1081,8 @@
       "sale": "Sortie (vente)",
       "sale_delete": "Retour (vente supprimée)",
       "sale_edit": "Modification de vente",
-      "sale_void": "Retour (vente annulée)"
+      "sale_void": "Retour (vente annulée)",
+      "transfer_out": "Transfert vers un autre magasin"
     },
     "notReconstructible": "Non reconstructible",
     "opening": "Stock au début",
@@ -1363,8 +1388,8 @@
       "payment": "à la caisse",
       "exit": "à la sortie",
       "unknown": "—",
-      "cash_shortage": "Manquant de {{amount}}",
-      "cash_surplus": "Excédent de {{amount}}"
+      "cash_shortage": "{{amount}} en dessous de la trésorerie nette",
+      "cash_surplus": "{{amount}} au-dessus de la trésorerie nette"
     },
     "push": {
       "title": "Notifications sur cet appareil",
@@ -1556,6 +1581,12 @@
         "requested": {
           "title": "Modification à approuver",
           "body": "{{requestedBy}} demande : {{action}} ({{reference}})."
+        }
+      },
+      "stock": {
+        "transfer_requested": {
+          "title": "Transfert de stock à approuver",
+          "body": "{{requestedBy}} demande un transfert vers {{shopName}} ({{count}} article(s))."
         }
       }
     }
@@ -2057,12 +2088,12 @@
       "withdrawn": "Caisse retirée"
     },
     "cash": {
-      "title": "Contrôle de la caisse",
-      "help": "L'argent compté en fin de journée, comparé à la trésorerie nette.",
+      "title": "Clôture de caisse",
+      "help": "Caisse physique comptée − trésorerie nette du rapport.",
       "verdict": {
-        "balanced": "La caisse est juste",
-        "shortage": "Il manque de l'argent en caisse",
-        "surplus": "Il y a de l'argent en trop"
+        "balanced": "La caisse est égale à la trésorerie nette",
+        "shortage": "La caisse est en dessous de la trésorerie nette",
+        "surplus": "La caisse est au-dessus de la trésorerie nette"
       },
       "countedBy": "Comptée par {{name}} à {{time}}",
       "step": {
@@ -2073,41 +2104,37 @@
         "timing": "Ventes non encaissées ce jour",
         "timingHelp": "Paiement pas encore confirmé, ou confirmé un autre jour",
         "rate": "Effet du taux de change",
-        "rateHelp": "Francs évalués au taux de la clôture"
+        "rateHelp": "Francs évalués au taux de la clôture",
+        "unexplained": "Reste inexpliqué",
+        "unexplainedHelp": "Aucune opération enregistrée ne l'explique"
       },
-      "expected": "Attendu en caisse",
-      "counted": "Compté en caisse",
-      "gap": "Différence",
-      "shortages": "Manquants",
-      "surpluses": "En trop",
-      "balancedDays": "Journées justes",
+      "counted": "Caisse physique comptée",
+      "gap": "Clôture de caisse",
+      "shortages": "En dessous",
+      "surpluses": "Au-dessus",
+      "balancedDays": "Journées égales",
       "daysCounted_one": "{{count}} journée comptée",
       "daysCounted_other": "{{count}} journées comptées",
       "periodTitle_one": "{{count}} journée comptée",
       "periodTitle_other": "{{count}} journées comptées",
       "dayLine": "Nette {{net}} · Compté {{counted}}",
       "showDays": "Voir les {{count}} journées",
-      "tag": "Caisse : {{amount}}",
+      "tag": "Clôture : {{amount}}",
       "waiting": "La caisse n'est pas encore comptée",
       "waitingHelp": "La comparaison s'affichera ici dès que la caisse sera comptée.",
       "none": "Aucune caisse comptée pour cette période",
       "rejected": "Comptage rejeté, à refaire",
       "changed": "Des ventes, entrées ou dépenses ont changé après le comptage. Examinez la clôture pour mettre la comparaison à jour.",
       "error": "La comparaison n'a pas pu être chargée.",
-      "versus": {
-        "above": "La caisse comptée dépasse la trésorerie nette de {{amount}}.",
-        "below": "La caisse comptée est inférieure à la trésorerie nette de {{amount}}.",
-        "equal": "La caisse comptée est égale à la trésorerie nette.",
-        "normal": "C'est normal : les lignes ci-dessous l'expliquent entièrement.",
-        "partly": "Les lignes ci-dessous expliquent {{explained}}. Différence réelle : {{gap}}."
-      },
       "toCheck": "À vérifier :",
       "causes": {
         "surplus": "une vente ou une entrée d'argent non enregistrée, une dépense dont l'argent n'a pas encore été remis, ou une erreur de comptage.",
         "shortage": "une dépense non enregistrée, une vente confirmée sans que l'argent soit encaissé, ou une erreur de comptage."
       },
-      "awaiting_one": "{{count}} vente en espèces attend la confirmation du paiement ({{amount}}). Si l'argent est déjà en caisse, cela peut expliquer l'excédent.",
-      "awaiting_other": "{{count}} ventes en espèces attendent la confirmation du paiement ({{amount}}). Si l'argent est déjà en caisse, cela peut expliquer l'excédent."
+      "awaiting_one": "{{count}} vente en espèces attend la confirmation du paiement ({{amount}}). Si l'argent est déjà en caisse, cela peut l'expliquer.",
+      "awaiting_other": "{{count}} ventes en espèces attendent la confirmation du paiement ({{amount}}). Si l'argent est déjà en caisse, cela peut l'expliquer.",
+      "why": "D'où vient cette différence",
+      "allExplained": "Les opérations enregistrées expliquent toute la différence."
     }
   },
   "roles": {
@@ -2484,7 +2511,10 @@
       "productNotFoundId": "Article introuvable : {{id}}",
       "startAfterEnd": "La date de début doit précéder la date de fin",
       "stockChanged": "Le stock a changé pendant la modification (actuel : {{stock}}). Actualisez puis réessayez.",
-      "approvalNotApplied": "La modification n'a pas pu être appliquée : {{detail}}"
+      "approvalNotApplied": "La modification n'a pas pu être appliquée : {{detail}}",
+      "transferInsufficient": "Stock insuffisant pour {{name}} : {{available}} disponible(s)",
+      "transferRefused": "Transfert impossible, stock insuffisant : {{list}}",
+      "transferUnavailable": "{{name}} n'est plus disponible. Actualisez la liste."
     },
     "periodeTropLonguePourCetteGranularite": "Période trop longue pour ce regroupement",
     "permissionsMustBeAnArray": "Les permissions doivent être une liste",
@@ -2626,7 +2656,19 @@
     "birthDateInvalid": "Date de naissance invalide",
     "hiredOnInvalid": "Date d'engagement invalide",
     "emergencyPhoneInvalid": "Numéro de la personne à prévenir invalide",
-    "closingInDollars": "La clôture de caisse se fait en dollars uniquement"
+    "closingInDollars": "La clôture de caisse se fait en dollars uniquement",
+    "shopNameInvalid": "Le nom du magasin doit comporter entre 2 et 80 caractères",
+    "shopExists": "Un magasin porte déjà ce nom",
+    "shopNotFound": "Magasin introuvable",
+    "transferNoItems": "Ajoutez au moins un article",
+    "transferTooMany": "Une demande contient 100 articles au plus",
+    "quantiteInvalide": "Quantité invalide",
+    "transferNoShop": "Choisissez le magasin de destination",
+    "shopUnavailable": "Ce magasin n'est plus disponible. Choisissez-en un autre.",
+    "transferNotFound": "Demande de transfert introuvable",
+    "transferStockChanged": "Le stock vient de changer. Actualisez puis réessayez.",
+    "transferFailed": "L'opération de transfert a échoué",
+    "transferDuplicate": "Un article est présent deux fois dans la demande"
   },
   "sortie": {
     "amount": "Montant",
@@ -2955,9 +2997,9 @@
       "withdrawn": "Retirée"
     },
     "outcome": {
-      "balanced": "Caisse équilibrée",
-      "shortage": "Manquant de caisse",
-      "surplus": "Excédent de caisse"
+      "balanced": "Égale à la nette",
+      "shortage": "Sous la nette",
+      "surplus": "Au-dessus de la nette"
     },
     "carry": {
       "none": "Pas encore possible",
@@ -2970,18 +3012,18 @@
     "netCash": "Trésorerie nette",
     "expected": "Caisse physique théorique",
     "declared": "Caisse physique déclarée",
-    "discrepancy": "Écart de caisse",
+    "discrepancy": "Clôture de caisse",
     "opening": "Caisse d'ouverture",
     "validationStatus": "Validation",
     "carryStatus": "Destination de la caisse",
     "hint": {
       "opening": "Argent reporté dans la caisse de ce jour.",
       "openingUnknown": "Aucune caisse reportée sur ce jour.",
-      "netCash": "Ventes + entrées − dépenses, tous modes de paiement.",
+      "netCash": "Celle du rapport du jour : ventes + entrées − dépenses.",
       "expected": "Ouverture + espèces reçues − espèces dépensées.",
       "carry": "Se décide après la validation.",
       "declared": "Total compté, en dollars.",
-      "discrepancy": "Compté − théorique."
+      "discrepancy": "Caisse physique − trésorerie nette."
     },
     "latest": "Dernière clôture — {{date}}",
     "examine": "Examiner",
@@ -2995,8 +3037,8 @@
       "label": "Tri",
       "date_desc": "Plus récentes",
       "date_asc": "Plus anciennes",
-      "discrepancy_asc": "Plus gros manquants",
-      "discrepancy_desc": "Plus gros excédents"
+      "discrepancy_asc": "Clôture la plus basse",
+      "discrepancy_desc": "Clôture la plus haute"
     },
     "detail": {
       "title": "Rapprochement de caisse",
@@ -3014,8 +3056,7 @@
       "nonCashEntries": "Entrées hors espèces",
       "nonCashExpenses": "Dépenses hors espèces"
     },
-    "currencyGap": "Le total est équilibré, mais les montants par devise diffèrent : vérifiez les échanges de devises.",
-    "openingUnknown": "Aucune caisse n'a été reportée sur ce jour : l'argent déjà présent apparaît comme un excédent.",
+    "openingUnknown": "Aucune caisse n'a été reportée sur ce jour : l'argent déjà présent le matin apparaît comme inexpliqué.",
     "rateValuation": "Effet du taux de change",
     "revision": "Révision {{number}}",
     "system": "Système",
@@ -3024,13 +3065,13 @@
     "reason": "Motif",
     "validate": "Valider",
     "validateTitle": "Valider la clôture",
-    "validateBody": "Vous confirmez la caisse physique déclarée. L'écart reste enregistré tel quel.",
+    "validateBody": "Vous confirmez la caisse physique déclarée. La clôture reste enregistrée telle quelle.",
     "reject": "Rejeter",
     "rejectTitle": "Rejeter la clôture",
     "rejectBody": "La personne qui a compté verra votre motif, et la caisse devra être comptée à nouveau.",
     "reconcile": "Réviser le rapprochement",
     "reconcileTitle": "Réviser le rapprochement",
-    "reconcileBody": "La caisse théorique est recalculée avec les opérations actuelles, au taux de la clôture. La caisse déclarée ne change pas et les anciens chiffres restent dans l'historique.",
+    "reconcileBody": "La trésorerie nette et la caisse théorique sont recalculées avec les opérations actuelles. La caisse déclarée ne change pas et les anciens chiffres restent dans l'historique.",
     "atSubmission": "À la clôture",
     "now": "Maintenant",
     "correct": "Corriger le comptage",
@@ -3038,7 +3079,7 @@
     "correctBody": "La première déclaration reste dans l'historique et la clôture devra être validée à nouveau.",
     "adjust": "Ajuster l'ouverture",
     "adjustTitle": "Ajuster la caisse d'ouverture reportée",
-    "adjustBody": "Les entrées d'origine sont conservées et marquées « Remplacée ». La clôture et son écart ne changent pas.",
+    "adjustBody": "Les entrées d'origine sont conservées et marquées « Remplacée ». La clôture ne change pas.",
     "adminCorrectionPending": "Le superviseur demande une correction : décidez-la d'abord dans",
     "carriedInfo": "Reportée en ouverture du {{date}} par {{name}}, le {{at}}",
     "carriedEmpty": "Caisse vide : aucune entrée n'a été créée.",
@@ -3071,13 +3112,12 @@
       "expectedPhysicalCashUSD": "Caisse théorique",
       "expectedNativeUSD": "Théorique USD",
       "theoreticalNetCashUSD": "Trésorerie nette",
-      "discrepancyUSD": "Écart"
+      "discrepancyUSD": "Clôture"
     },
     "col": {
       "supervisor": "Comptée par",
-      "expected": "Théorique",
       "declared": "Déclarée",
-      "discrepancy": "Écart",
+      "discrepancy": "Clôture",
       "carry": "Destination"
     },
     "addNote": "Ajouter une note",
@@ -3105,10 +3145,10 @@
     "handover": {
       "toHandOver_one": "{{count}} dépense validée non remise : {{amount}}.",
       "toHandOver_other": "{{count}} dépenses validées non remises : {{amount}}.",
-      "toHandOverHelp": "Cet argent était encore en caisse : il apparaît comme un excédent.",
+      "toHandOverHelp": "Cet argent était encore en caisse : il augmente le montant compté.",
       "earlierHandedOver_one": "{{count}} dépense d'un jour précédent remise ce jour : {{amount}}.",
       "earlierHandedOver_other": "{{count}} dépenses de jours précédents remises ce jour : {{amount}}.",
-      "earlierHandedOverHelp": "Cet argent est sorti de la caisse : il apparaît comme un manquant."
+      "earlierHandedOverHelp": "Cet argent est sorti de la caisse ce jour-là : il diminue le montant compté."
     },
     "receiptsToScan_one": "{{count}} reçu de dépense imprimé n'est pas encore scanné.",
     "receiptsToScan_other": "{{count}} reçus de dépense imprimés ne sont pas encore scannés.",
@@ -3118,7 +3158,9 @@
       "open": "La caisse d'aujourd'hui n'est pas encore comptée",
       "rejected": "Le comptage d'aujourd'hui a été rejeté",
       "count": "Compter la caisse"
-    }
+    },
+    "netCashDetail": "Ventes {{sales}} + entrées {{entries}} − dépenses {{expenses}}",
+    "unexplained": "Reste inexpliqué (compté − théorique)"
   },
   "phone": {
     "label": "Numéro de téléphone",
@@ -3208,5 +3250,93 @@
     "seconds_one": "{{count}} seconde",
     "seconds_other": "{{count}} secondes",
     "stay": "Rester connecté"
+  },
+  "transfers": {
+    "title": "Transfert de stock",
+    "subtitle": "Demandez l'envoi d'articles à un autre magasin. Un administrateur confirme ou refuse.",
+    "subtitleAdmin": "Le stock ne diminue que lorsque vous confirmez la demande.",
+    "pendingCount_one": "{{count}} demande en attente",
+    "pendingCount_other": "{{count}} demandes en attente",
+    "tabs": {
+      "requests": "Demandes",
+      "shops": "Magasins",
+      "new": "Nouvelle demande",
+      "mine": "Mes demandes"
+    },
+    "note": "Note",
+    "reviewNote": "Réponse au demandeur",
+    "askedBy": "demandé par {{name}}, {{at}}",
+    "status": {
+      "pending": "En attente",
+      "approved": "Confirmé",
+      "rejected": "Refusé",
+      "cancelled": "Annulé"
+    },
+    "col": {
+      "product": "Article",
+      "quantity": "Quantité",
+      "stockAfter": "Stock après transfert",
+      "stock": "Stock"
+    },
+    "onlyLeft": "Il reste {{quantity}}",
+    "reviewed": {
+      "approved": "Confirmé par {{name}}, {{at}}",
+      "rejected": "Refusé par {{name}}, {{at}}",
+      "cancelled": "Annulé par {{name}}, {{at}}"
+    },
+    "shortAdmin": "Le stock ne suffit plus : refusez la demande, ou réapprovisionnez l'article d'abord.",
+    "short": "Le stock a baissé depuis votre demande et ne suffit plus. Vous pouvez l'annuler et en faire une autre.",
+    "approve": "Confirmer le transfert",
+    "reject": "Refuser",
+    "cancel": "Annuler ma demande",
+    "done": {
+      "approved": "Transfert confirmé, le stock a été mis à jour",
+      "rejected": "Demande refusée, le stock ne change pas",
+      "cancelled": "Demande annulée"
+    },
+    "filter": {
+      "pending": "En attente",
+      "all": "Toutes"
+    },
+    "empty": "Aucune demande de transfert",
+    "emptyPending": "Aucune demande en attente",
+    "form": {
+      "shop": "Magasin de destination",
+      "chooseShop": "Choisir un magasin…",
+      "noShop": "Aucun magasin n'est encore défini. Demandez à un administrateur de l'ajouter ici, dans « Magasins ».",
+      "products": "Articles disponibles",
+      "search": "Rechercher un article",
+      "noProduct": "Aucun article disponible ne correspond.",
+      "add": "Ajouter {{name}}",
+      "available": "{{quantity}} {{unit}} disponibles",
+      "alreadyAsked": "{{quantity}} déjà demandés",
+      "more_one": "{{count}} autre article : précisez la recherche.",
+      "more_other": "{{count}} autres articles : précisez la recherche.",
+      "chosen_one": "{{count}} article à transférer",
+      "chosen_other": "{{count}} articles à transférer",
+      "quantityOf": "Quantité de {{name}}",
+      "remove": "Retirer {{name}}",
+      "after": "Stock : {{from}} → {{to}} {{unit}}",
+      "tooMuch": "Pas assez de stock : {{available}} {{unit}} au plus",
+      "wholeOnly": "Entrez un nombre entier supérieur à 0",
+      "badQuantity": "Entrez une quantité supérieure à 0",
+      "gone": "Cet article n'est plus disponible",
+      "explain": "Le stock ne change pas tant qu'un administrateur n'a pas confirmé.",
+      "send": "Envoyer la demande",
+      "sent": "Demande envoyée à l'administrateur"
+    },
+    "shops": {
+      "name": "Nom du magasin",
+      "add": "Ajouter",
+      "added": "Magasin ajouté",
+      "saved": "Magasin mis à jour",
+      "empty": "Aucun magasin",
+      "emptyHelp": "Ajoutez le premier magasin qui peut recevoir du stock.",
+      "closed": "Désactivé",
+      "close": "Désactiver",
+      "reopen": "Réactiver",
+      "rename": "Renommer {{name}}",
+      "help": "Un magasin désactivé n'est plus proposé. Ses anciens transferts restent dans l'historique."
+    }
   }
 }

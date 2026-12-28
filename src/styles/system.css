@@ -1037,10 +1037,7 @@ html[data-color-scheme="dark"] .scan-result.is-stop { background: #3a1214; color
 .cash-verdict-facts dd { margin: 0; font-weight: 650; }
 .cash-steps { display: grid; align-content: start; gap: 0.75rem; padding: 0.75rem 1.25rem 1.25rem; }
 .cash-steps dl { margin: 0; }
-.cash-versus { display: grid; gap: 0.125rem; margin: 0; padding: 0.75rem 0 0; }
-.cash-versus strong { font-weight: 600; }
-.cash-versus span, .cash-causes { color: var(--text-muted); font-size: 0.875rem; }
-.cash-causes { margin: 0; }
+.cash-causes { margin: 0; color: var(--text-muted); font-size: 0.875rem; }
 .cash-causes strong { color: var(--text); font-weight: 600; }
 .cash-steps dl > div { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: 0.625rem 0; border-bottom: 1px solid var(--hairline); }
 .cash-steps dt { color: var(--text-muted); }
@@ -1161,3 +1158,52 @@ a, button, label, summary, [role="radio"] { touch-action: manipulation; }
 .idle-icon { display: grid; place-items: center; width: 3rem; height: 3rem; margin-bottom: 0.25rem; border-radius: 0.875rem; background: var(--amber-soft); color: var(--amber); }
 .idle-icon svg { width: 1.5rem; height: 1.5rem; }
 .idle-dialog .dialog-foot > .btn { flex: 1; }
+
+/* Where the closing comes from ============================================== */
+.cash-why { display: grid; gap: 0.25rem; }
+.cash-why h3 { margin: 0; color: var(--text-muted); font-size: 0.8125rem; font-weight: 600; }
+.cash-why dl > div { padding: 0.4375rem 0; font-size: 0.875rem; }
+.cash-steps .is-gap-line.is-shortage dd { color: var(--loss); }
+.cash-steps .is-gap-line.is-surplus dd { color: var(--amber); }
+
+/* Stock transfers to another shop =========================================== */
+.transfer-count { display: inline-grid; place-items: center; min-width: 1.375rem; height: 1.375rem; padding: 0 0.375rem; border-radius: 999px; background: var(--amber-soft); color: var(--amber); font-size: 0.75rem; font-weight: 700; }
+.transfer-panel { max-width: 44rem; }
+.transfer-tabs { padding: 0.875rem 1.25rem 0; }
+.transfer-panel .dialog-body.grid, .transfer-panel .grid { grid-template-columns: minmax(0, 1fr); }
+.transfer-search { position: relative; }
+.transfer-search > svg { position: absolute; left: 0.75rem; top: 50%; width: 1rem; height: 1rem; transform: translateY(-50%); color: var(--text-muted); pointer-events: none; }
+.transfer-search .input { padding-left: 2.25rem; }
+.transfer-products, .transfer-lines, .transfer-shops { margin: 0; padding: 0; list-style: none; border: 1px solid var(--hairline); border-radius: 0.75rem; overflow: hidden; }
+.transfer-products li + li, .transfer-lines li + li, .transfer-shops li + li { border-top: 1px solid var(--hairline); }
+.transfer-products button { display: flex; align-items: center; gap: 0.75rem; width: 100%; min-height: 3rem; padding: 0.5rem 0.875rem; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.transfer-products button:hover { background: var(--ivory-deep); }
+.transfer-products button:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.transfer-products button > span { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.transfer-products button > span:first-child { flex: 1; }
+.transfer-products button > .num { flex: none; justify-items: end; font-size: 0.8125rem; }
+.transfer-products button > svg { width: 1.125rem; height: 1.125rem; flex: none; color: var(--forest-600); }
+.transfer-products small, .transfer-line-name small:not(.field-error) { color: var(--text-muted); font-size: 0.75rem; }
+.transfer-products strong, .transfer-lines strong { font-weight: 600; }
+.transfer-lines li { display: grid; grid-template-columns: minmax(0, 1fr) 6.5rem auto; align-items: center; gap: 0.625rem; padding: 0.5rem 0.5rem 0.5rem 0.875rem; }
+.transfer-line-name { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.transfer-lines .input { text-align: right; }
+.transfer-shops li { display: flex; align-items: center; gap: 0.5rem; min-height: 3.25rem; padding: 0.375rem 0.625rem 0.375rem 0.875rem; }
+.transfer-shops li > span { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 0.5rem; min-width: 0; overflow-wrap: anywhere; }
+.transfer-shops li > form { display: flex; flex: 1; gap: 0.375rem; }
+.transfer-shop-form { display: flex; align-items: flex-end; gap: 0.625rem; }
+.transfer-shop-form .field { flex: 1; min-width: 0; }
+.transfer-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; padding: 1rem; border: 1px solid var(--hairline); border-radius: 0.875rem; background: var(--ivory-card); }
+.transfer-card.is-focused { border-color: var(--forest-600); box-shadow: inset 0 0 0 1px var(--forest-600); }
+.transfer-card > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; }
+.transfer-card h3 { display: flex; align-items: center; gap: 0.375rem; margin: 0; font-size: 1rem; font-weight: 650; }
+.transfer-card h3 svg { width: 1rem; height: 1rem; color: var(--forest-600); }
+.transfer-card > header p, .transfer-review { margin: 0.125rem 0 0; color: var(--text-muted); font-size: 0.8125rem; }
+.transfer-card > header .badge { flex: none; }
+.transfer-card .is-missing > * { color: var(--loss); font-weight: 600; }
+.transfer-card .alert { margin: 0; }
+.transfer-card > footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; }
+@media (max-width: 639px) {
+  .transfer-card > footer > .btn { flex: 1 1 auto; min-height: 3rem; }
+  .transfer-lines li { grid-template-columns: minmax(0, 1fr) 5rem auto; }
+}

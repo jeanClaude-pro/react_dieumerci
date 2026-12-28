@@ -39,6 +39,7 @@ import {
 import { tr } from "../../i18n/translate";
 import { AccountPanel } from "../../account/MyAccount";
 import ResetPasswordDialog from "../../account/ResetPasswordDialog";
+import ChangeRoleDialog from "./ChangeRoleDialog";
 import { ADMIN_PATH } from "../../config/navigation";
 import DetailsDialog from "../../userDetails/DetailsDialog";
 import DetailsFields from "../../userDetails/DetailsFields";
@@ -277,7 +278,7 @@ export default function AdminPanel() {
   const [showPassword, setShowPassword] = useState(false);
 
   // Inline role editing
-  const [editingRoleId, setEditingRoleId] = useState<string | null>(null);
+  const [roleUser, setRoleUser] = useState<AppUser | null>(null);
 
   // Inline username editing
   const [editingUsernameId, setEditingUsernameId] = useState<string | null>(null);
@@ -421,25 +422,25 @@ export default function AdminPanel() {
     }
   };
 
-  const handleUpdateRole = async (userId: string, role: AppRole) => {
+  /** Resolves to the refusal, or null once the server has saved the new role. */
+  const handleUpdateRole = async (userId: string, role: AppRole): Promise<string | null> => {
     try {
       const res = await fetch(`${API_BASE}/users/${userId}/role`, {
         method: "PUT",
         headers: authHeaders(),
         body: JSON.stringify({ role }),
       });
-      if (!res.ok) {
-        const d = await res.json();
-        throw new Error(serverMessage(d.message, t("admin.err.role")));
-      }
-      const updated = await res.json();
+      const updated = await res.json().catch(() => ({}));
+      if (!res.ok) return serverMessage(updated.message, t("admin.err.role"));
       setUsers((prev) =>
-        prev.map((u) => (u._id === userId ? { ...u, role: updated.role } : u))
+        prev.map((u) => (u._id === userId
+          ? { ...u, role: updated.role, permissions: updated.permissions ?? [], actionPermissions: updated.actionPermissions ?? [] }
+          : u))
       );
-      setEditingRoleId(null);
       toast.success(t("admin.ok.role"));
-    } catch (err: any) {
-      toast.error(err.message);
+      return null;
+    } catch {
+      return t("common.networkError");
     }
   };
 
@@ -684,6 +685,9 @@ export default function AdminPanel() {
           ))}
         </div>
 
+        {roleUser && <ChangeRoleDialog user={roleUser} roles={Object.keys(ROLE_LABELS) as AppRole[]}
+          hasCustomAccess={customPages(roleUser.permissions).length > 0 || roleUser.actionPermissions.length > 0}
+          onClose={() => setRoleUser(null)} onConfirm={(role) => handleUpdateRole(roleUser._id, role)} />}
         {passwordUser && <ResetPasswordDialog user={passwordUser} onClose={() => setPasswordUser(null)} />}
         {detailsUser && <DetailsDialog user={detailsUser} onClose={() => setDetailsUser(null)} onSaved={(details) => {
           setUsers((current) => current.map((item) => (item._id === detailsUser._id ? { ...item, details } : item)));
@@ -818,33 +822,12 @@ export default function AdminPanel() {
 
                         {/* Role (inline editable) */}
                         <td className="px-5 py-3.5">
-                          {editingRoleId === user._id ? (
-                            <div className="flex items-center gap-2">
-                              <select
-                                defaultValue={user.role}
-                                onChange={(e) =>
-                                  handleUpdateRole(user._id, e.target.value as AppRole)
-                                }
-                                className="text-xs border border-gray-300 rounded-lg px-2 py-1.5 focus:ring-1 focus:ring-blue-500 bg-white"
-                                autoFocus
-                                aria-label={t("admin.roleOf", { name: user.username })}
-                              >
-                                {(Object.keys(ROLE_LABELS) as AppRole[]).map((r) => (
-                                  <option key={r} value={r}>
-                                    {ROLE_NAME(r)}
-                                  </option>
-                                ))}
-                              </select>
-                              <button type="button" aria-label={t("admin.cancelRole")}
-                                onClick={() => setEditingRoleId(null)}
-                                className="text-gray-400 hover:text-gray-600"
-                              >
-                                <X className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
+                          {user._id === currentUser?.id ? (
+                            // Nobody changes their own role: the server refuses it too.
+                            <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium border ${ROLE_COLORS[user.role]}`}>{ROLE_NAME(user.role)}</span>
                           ) : (
                             <button type="button" aria-label={t("admin.roleEditLabel", { role: ROLE_NAME(user.role) })} title={t("admin.editRole")}
-                              onClick={() => setEditingRoleId(user._id)}
+                              onClick={() => setRoleUser(user)}
                               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border ${ROLE_COLORS[user.role]} hover:opacity-80 transition-opacity`}
                             >
                               {ROLE_NAME(user.role)}

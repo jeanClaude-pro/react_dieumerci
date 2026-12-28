@@ -6,6 +6,18 @@ import i18n from "./index";
  * Generated from jean-server routes (see /server.* keys).
  */
 const EXACT: Record<string, string> = {
+  "Le nom du magasin doit comporter entre 2 et 80 caractères": "shopNameInvalid",
+  "Un magasin porte déjà ce nom": "shopExists",
+  "Magasin introuvable": "shopNotFound",
+  "Ajoutez au moins un article": "transferNoItems",
+  "Une demande contient 100 articles au plus": "transferTooMany",
+  "Quantité invalide": "quantiteInvalide",
+  "Choisissez le magasin de destination": "transferNoShop",
+  "Ce magasin n'est plus disponible. Choisissez-en un autre.": "shopUnavailable",
+  "Demande de transfert introuvable": "transferNotFound",
+  "Le stock vient de changer. Actualisez puis réessayez.": "transferStockChanged",
+  "L'opération de transfert a échoué": "transferFailed",
+  "Un article est présent deux fois dans la demande": "transferDuplicate",
   "Votre rôle ne permet pas de modifier les prix : la vente doit se faire au prix du catalogue.": "priceLocked",
   "Informations personnelles invalides": "detailsInvalid",
   "Un des textes est trop long": "detailsTooLong",
@@ -314,6 +326,9 @@ const EXACT: Record<string, string> = {
 };
 
 const PATTERNS: [RegExp, string][] = [
+  [/^Stock insuffisant pour (?<name>.+) : (?<available>[\d.]+) disponible\(s\)$/, "transferInsufficient"],
+  [/^Transfert impossible, stock insuffisant : (?<list>.+)$/s, "transferRefused"],
+  [/^(?<name>.+) n'est plus disponible\. Actualisez la liste\.$/, "transferUnavailable"],
   [/^Stock insuffisant pour (?<name>.+)\. Actualisez les produits puis réessayez\.$/, "insufficientFor"],
   [/^Insufficient stock for (?<name>.+)\. Available: (?<available>.+)$/, "insufficientAvailable"],
   [/^(?<name>.+) n'est pas disponible à la vente \(article inactif\)\.$/, "inactiveProduct"],

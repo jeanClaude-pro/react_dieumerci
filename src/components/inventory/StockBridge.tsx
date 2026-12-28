@@ -18,6 +18,7 @@ function bridgeRows(flows: StockFlows, t: TFunction): BridgeRow[] {
     { key: "new", label: t("inventory.bridge.new"), hint: t("inventory.bridge.newHint"), value: flows.newProducts, sign: 1, optional: true },
     { key: "returns", label: t("inventory.bridge.returns"), hint: t("inventory.bridge.returnsHint"), value: flows.returns, sign: 1 },
     { key: "out", label: t("inventory.bridge.out"), hint: t("inventory.bridge.outHint"), value: flows.piecesOut, sign: -1 },
+    { key: "transfers", label: t("inventory.bridge.transfers"), hint: t("inventory.bridge.transfersHint"), value: flows.transfersOut ?? 0, sign: -1, optional: true },
     { key: "adjIn", label: t("inventory.bridge.adjIn"), hint: t("inventory.bridge.adjInHint"), value: flows.adjustmentsIn, sign: 1, optional: true },
     { key: "adjOut", label: t("inventory.bridge.adjOut"), hint: t("inventory.bridge.adjOutHint"), value: flows.adjustmentsOut, sign: -1 },
     { key: "baseline", label: t("inventory.bridge.baseline"), hint: t("inventory.bridge.baselineHint"), value: flows.baseline, sign: 1, optional: true },

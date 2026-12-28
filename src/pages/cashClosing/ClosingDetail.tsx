@@ -6,7 +6,7 @@ import { toast } from "react-toastify";
 import Dialog from "../../components/ui/Dialog";
 import { ErrorState, Skeleton } from "../../components/ui/States";
 import { closingApi, type CashLine, type ClosingDetail as Detail, type ClosingEvent, type FullClosing } from "../../cashClosing/api";
-import { hidesCurrencyGap, inDollars, parseCash } from "../../cashClosing/logic";
+import { inDollars, parseCash } from "../../cashClosing/logic";
 import { ApiError } from "../../lib/request";
 import { formatDateTime, formatFC, formatUSD } from "../../i18n/format";
 import { longDay, signedUSD } from "../../cashClosing/format";
@@ -15,8 +15,23 @@ import { ActionDialog, CashAmount, CashInput, OutcomeBadge, ReviewBadge, StatusB
 type Action = "validate" | "reject" | "reconcile" | "carry-forward" | "adjust-opening" | "correction" | "settle";
 type Destination = "next" | "day" | "taken";
 
-/** From the opening to the difference, in dollars: francs received or spent are converted. */
-function Reconciliation({ closing }: { closing: FullClosing }) {
+/** The rule, on three lines: counted cash − net cash = closing. */
+function Result({ closing }: { closing: FullClosing }) {
+  const { t } = useTranslation();
+  const { sales, entries, expenses } = closing.breakdown.netCash;
+  return (
+    <table className="closing-table" aria-label={t("cashClosing.discrepancy")}>
+      <tbody>
+        <tr><th scope="row">{t("cashClosing.declared")}{closing.physicalCashFC > 0 && <small> · {formatUSD(closing.physicalCashUSD)} + {formatFC(closing.physicalCashFC)}</small>}</th><td className="num">{formatUSD(closing.normalizedPhysicalCashUSD)}</td></tr>
+        <tr><th scope="row"><span aria-hidden="true">− </span>{t("cashClosing.netCash")}<small className="block">{t("cashClosing.netCashDetail", { sales: formatUSD(sales), entries: formatUSD(entries), expenses: formatUSD(expenses) })}</small></th><td className="num">{formatUSD(closing.theoreticalNetCashUSD)}</td></tr>
+        <tr className="is-total"><th scope="row"><span aria-hidden="true">= </span>{t("cashClosing.discrepancy")}</th><td className="num">{signedUSD(closing.discrepancyUSD)}</td></tr>
+      </tbody>
+    </table>
+  );
+}
+
+/** What the drawer should hold, in dollars: francs received or spent are converted. Explains the closing. */
+function Drawer({ closing }: { closing: FullClosing }) {
   const { t } = useTranslation();
   const { breakdown: part } = closing;
   const line = (label: string, value: CashLine, sign: "" | "+" | "−") => (
@@ -25,23 +40,21 @@ function Reconciliation({ closing }: { closing: FullClosing }) {
       <td className="num">{formatUSD(value.usd)}</td>
     </tr>
   );
+  const unexplained = Math.round((closing.normalizedPhysicalCashUSD - closing.expectedPhysicalCashUSD) * 100) / 100;
   return (
-    <div className="table-scroll">
-      <table className="closing-table">
-        <caption className="sr-only">{t("cashClosing.detail.drawer")}</caption>
-        <thead><tr><th scope="col">{t("cashClosing.detail.drawer")}</th><th scope="col" className="num">USD</th></tr></thead>
-        <tbody>
-          {line(t("cashClosing.opening"), part.opening, "")}
-          {line(t("cashClosing.detail.cashSales"), part.cashSales, "+")}
-          {line(t("cashClosing.detail.cashEntries"), part.cashEntries, "+")}
-          {line(t("cashClosing.detail.cashExpenses"), part.cashExpenses, "−")}
-          {closing.rateValuationUSD !== 0 && <tr><th scope="row">{t("cashClosing.rateValuation")}</th><td className="num">{signedUSD(closing.rateValuationUSD)}</td></tr>}
-          <tr className="is-total"><th scope="row">{t("cashClosing.expected")}</th><td className="num">{formatUSD(closing.expectedPhysicalCashUSD)}</td></tr>
-          <tr><th scope="row">{t("cashClosing.declared")}{closing.physicalCashFC > 0 && <small> · {formatUSD(closing.physicalCashUSD)} + {formatFC(closing.physicalCashFC)}</small>}</th><td className="num">{formatUSD(closing.normalizedPhysicalCashUSD)}</td></tr>
-          <tr className="is-total"><th scope="row">{t("cashClosing.discrepancy")}</th><td className="num">{signedUSD(closing.discrepancyUSD)}</td></tr>
-        </tbody>
-      </table>
-    </div>
+    <table className="closing-table">
+      <caption className="sr-only">{t("cashClosing.detail.drawer")}</caption>
+      <thead><tr><th scope="col">{t("cashClosing.detail.drawer")}</th><th scope="col" className="num">USD</th></tr></thead>
+      <tbody>
+        {line(t("cashClosing.opening"), part.opening, "")}
+        {line(t("cashClosing.detail.cashSales"), part.cashSales, "+")}
+        {line(t("cashClosing.detail.cashEntries"), part.cashEntries, "+")}
+        {line(t("cashClosing.detail.cashExpenses"), part.cashExpenses, "−")}
+        {closing.rateValuationUSD !== 0 && <tr><th scope="row">{t("cashClosing.rateValuation")}</th><td className="num">{signedUSD(closing.rateValuationUSD)}</td></tr>}
+        <tr className="is-total"><th scope="row">{t("cashClosing.expected")}</th><td className="num">{formatUSD(closing.expectedPhysicalCashUSD)}</td></tr>
+        <tr className="is-total"><th scope="row">{t("cashClosing.unexplained")}</th><td className="num">{signedUSD(unexplained)}</td></tr>
+      </tbody>
+    </table>
   );
 }
 
@@ -192,21 +205,15 @@ export default function ClosingDetail({ id, onClose, onChanged }: { id: string; 
 
             {closing.reviewRequired && <div className="alert alert-warning" role="status"><AlertTriangle aria-hidden="true" /><span>
               {t("cashClosing.reviewExplain")}{" "}
-              <strong className="num">{t("cashClosing.expected")} : {formatUSD(closing.expectedPhysicalCashUSD)} → {formatUSD(expectedNow)}</strong>
+              <strong className="num">{t("cashClosing.netCash")} : {formatUSD(closing.theoreticalNetCashUSD)} → {formatUSD(detail.live.theoreticalNetCashUSD)}</strong>
+              {expectedNow !== closing.expectedPhysicalCashUSD && <span className="num"> · {t("cashClosing.expected")} : {formatUSD(closing.expectedPhysicalCashUSD)} → {formatUSD(expectedNow)}</span>}
             </span></div>}
             {detail.correctionPending && <div className="alert alert-info" role="status"><span>{t("cashClosing.adminCorrectionPending")} <Link to="/admin/sale-edit-approvals" className="link-button">{t("nav.items.sale-edit-approvals.label")}</Link></span></div>}
             {!closing.breakdown.openingKnown && <p className="alert alert-info">{t("cashClosing.openingUnknown")}</p>}
-            {closing.physicalCashFC > 0 && hidesCurrencyGap(closing) && <p className="alert alert-warning">{t("cashClosing.currencyGap")}</p>}
 
-            <Reconciliation closing={closing} />
+            <div className="table-scroll"><Result closing={closing} /></div>
+            <div className="table-scroll"><Drawer closing={closing} /></div>
             <Handover closing={closing} />
-
-            <dl className="closing-facts">
-              <div><dt>{t("cashClosing.declared")}</dt><dd className="num">{formatUSD(closing.normalizedPhysicalCashUSD)}</dd></div>
-              <div><dt>{t("cashClosing.expected")}</dt><dd className="num">{formatUSD(closing.expectedPhysicalCashUSD)}</dd></div>
-              <div><dt>{t("cashClosing.discrepancy")}</dt><dd className="num">{signedUSD(closing.discrepancyUSD)}</dd></div>
-              <div><dt>{t("cashClosing.netCash")}</dt><dd className="num">{formatUSD(closing.theoreticalNetCashUSD)}</dd></div>
-            </dl>
 
             <details className="closing-more">
               <summary>{t("cashClosing.detail.apart")}</summary>
@@ -262,8 +269,9 @@ export default function ClosingDetail({ id, onClose, onChanged }: { id: string; 
       {action === "reject" && dialog(t("cashClosing.rejectTitle"), t("cashClosing.reject"), <p>{t("cashClosing.rejectBody")}</p>, { reason: t("cashClosing.reason"), danger: true })}
       {closing && detail && action === "reconcile" && dialog(t("cashClosing.reconcileTitle"), t("cashClosing.reconcile"), <>
         <p>{t("cashClosing.reconcileBody")}</p>
-        <dl className="closing-facts"><div><dt>{t("cashClosing.atSubmission")}</dt><dd className="num">{formatUSD(closing.expectedPhysicalCashUSD)}</dd></div>
-          <div><dt>{t("cashClosing.now")}</dt><dd className="num">{formatUSD(expectedNow)}</dd></div></dl></>, { reason: t("cashClosing.reason") })}
+        <dl className="closing-facts"><div><dt>{t("cashClosing.netCash")} — {t("cashClosing.atSubmission")}</dt><dd className="num">{formatUSD(closing.theoreticalNetCashUSD)}</dd></div>
+          <div><dt>{t("cashClosing.netCash")} — {t("cashClosing.now")}</dt><dd className="num">{formatUSD(detail.live.theoreticalNetCashUSD)}</dd></div>
+          <div><dt>{t("cashClosing.expected")} — {t("cashClosing.now")}</dt><dd className="num">{formatUSD(expectedNow)}</dd></div></dl></>, { reason: t("cashClosing.reason") })}
       {action === "correction" && dialog(t("cashClosing.correctTitle"), t("cashClosing.correct"), <><p>{t("cashClosing.correctBody")}</p>{amountInputs}</>, { reason: t("cashClosing.reason"), disabled: !amountsValid })}
       {action === "adjust-opening" && dialog(t("cashClosing.adjustTitle"), t("cashClosing.adjust"), <><p>{t("cashClosing.adjustBody")}</p>{amountInputs}{dayInput}</>, { reason: t("cashClosing.reason"), disabled: !amountsValid || !dayValid })}
       {closing && detail && action === "settle" && dialog(t("cashClosing.settle.title"), t(`cashClosing.settle.confirm.${destination === "taken" ? "taken" : "carry"}`), <>

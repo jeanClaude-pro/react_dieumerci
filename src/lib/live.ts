@@ -7,10 +7,10 @@ import { serverUrl } from "../utils/constants";
  * counters are read every few seconds and the page reloads only when they
  * moved. Nothing is cached and nothing is polled in a hidden tab.
  */
-export type LiveArea = "sales" | "entries" | "expenses" | "closings";
+export type LiveArea = "sales" | "entries" | "expenses" | "closings" | "transfers";
 type Counters = Record<LiveArea, number>;
 
-const AREAS: LiveArea[] = ["sales", "entries", "expenses", "closings"];
+const AREAS: LiveArea[] = ["sales", "entries", "expenses", "closings", "transfers"];
 export const LIVE_POLL_MS = 4000;
 const LIVE_MAX_DELAY_MS = 30_000;
 
@@ -37,8 +37,8 @@ async function look() {
   try {
     const response = await fetch(`${serverUrl}/live`, { cache: "no-store", headers: { Authorization: `Bearer ${token}` } });
     if (!response.ok) throw new Error(String(response.status));
-    // A server not updated yet does not count the closings: the rest still works.
-    const next = { closings: 0, ...(await response.json()) } as Counters;
+    // A server not updated yet does not count the last areas: the rest still works.
+    const next = { closings: 0, transfers: 0, ...(await response.json()) } as Counters;
     failures = 0;
     const before = last;
     if (AREAS.every((area) => typeof next[area] === "number")) {

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import i18n from "../src/i18n";
+import { MemoryRouter } from "react-router-dom";
 import NewSale from "../src/pages/NewSale";
 import SalesHistory from "../src/pages/history/SalesHistory";
 import { AuthContext } from "../src/context/auth-context";
@@ -72,7 +73,7 @@ async function fillCart(container: HTMLElement) {
 const submitButton = () => screen.getAllByRole("button", { name: i18n.t("newSale.submit") })[0];
 
 async function sell() {
-  const { container } = withAuth(<NewSale />);
+  const { container } = withAuth(<MemoryRouter><NewSale /></MemoryRouter>);
   await fillCart(container);
   fireEvent.click(submitButton());
   await waitFor(() => expect(posted()).toHaveLength(1));
@@ -90,7 +91,7 @@ test("a sale opens the receipt dialog then the stub dialog, and never asks the s
 test("submitting twice records one sale", async () => {
   let answer!: () => void;
   saleResponse = () => new Promise((resolve) => { answer = () => resolve(Response.json({ _id: "id1", saleId: "S", receiptToken: TOKEN }, { status: 201 })); });
-  const { container } = withAuth(<NewSale />);
+  const { container } = withAuth(<MemoryRouter><NewSale /></MemoryRouter>);
   await fillCart(container);
   const button = submitButton();
   act(() => { button.click(); button.click(); }); // both before React can disable it

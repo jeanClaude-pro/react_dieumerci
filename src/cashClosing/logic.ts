@@ -34,10 +34,5 @@ export function displayStatus(closing: { status: ClosingStatus; carryForwardStat
   return closing.status;
 }
 
-/** Both currencies wrong in opposite directions while the total looks right. */
-export function hidesCurrencyGap(closing: { outcome: Outcome | null; nativeDiscrepancyUSD: number | null; nativeDiscrepancyFC: number | null }) {
-  return closing.outcome === "balanced" && (Math.abs(closing.nativeDiscrepancyUSD ?? 0) >= 0.01 || Math.abs(closing.nativeDiscrepancyFC ?? 0) >= 1);
-}
-
 /** Midday in Lubumbashi: the same calendar day in every time zone the app runs in. */
 export const businessDay = (date: string) => new Date(`${date}T12:00:00+02:00`);

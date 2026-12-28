@@ -153,8 +153,8 @@ test("without an exchange rate the closing cannot be sent", async () => {
 const zero = { count: 0, usd: 0, nativeUSD: 0, nativeFC: 0 };
 const full = (extra = {}) => ({
   _id: ID, businessDate: "2026-12-21", status: "validated", declaredByName: "Awa", physicalCashUSD: 4850, physicalCashFC: 0, normalizedPhysicalCashUSD: 4850,
-  normalizedPhysicalCashFC: 13580000, expectedPhysicalCashUSD: 5000, expectedPhysicalCashFC: 14000000, discrepancyUSD: -150, discrepancyFC: -420000,
-  nativeDiscrepancyUSD: -150, nativeDiscrepancyFC: 0, currencySplitReliable: true, outcome: "shortage", reviewRequired: false, revision: 1,
+  normalizedPhysicalCashFC: 13580000, expectedPhysicalCashUSD: 5000, expectedPhysicalCashFC: 14000000, discrepancyUSD: -350, discrepancyFC: -980000,
+  nativeDiscrepancyUSD: -350, nativeDiscrepancyFC: 0, currencySplitReliable: true, outcome: "shortage", reviewRequired: false, revision: 1,
   submittedAt: "2026-12-21T16:00:00Z", validatedAt: "2026-12-21T17:00:00Z", carryForwardStatus: "eligible", carryForwardBusinessDate: null, exchangeRateSnapshot: { rate: 2800 },
   observations: "", theoreticalNetCashUSD: 5200, theoreticalNetCashFC: 14560000, expectedNativeUSD: 5000, expectedNativeFC: 0, rateValuationUSD: 0, validatedByName: "Patron",
   rejectedByName: "", rejectionReason: "", carriedForwardUSD: null, carriedForwardFC: null, carriedForwardByName: "", carriedForwardAt: null,
@@ -178,27 +178,30 @@ test("the administrator sees the comparison in words, not only in colours", asyn
   handler = adminApi(() => detail(full()));
   open("admin");
   const latest = await screen.findByRole("region", { name: /Dernière clôture/ });
-  for (const text of ["Caisse d'ouverture", "Trésorerie nette", "Caisse physique théorique", "$5,000.00", "Caisse physique déclarée", "$4,850.00", "Écart de caisse", "−$150.00", "Manquant de caisse", "Validée", "À décider"]) {
+  for (const text of ["Caisse d'ouverture", "Trésorerie nette", "$5,200.00", "Caisse physique déclarée", "$4,850.00", "Clôture de caisse", "−$350.00", "Sous la nette", "Validée", "À décider"]) {
     expect(latest).toHaveTextContent(text);
   }
   const row = within(await screen.findByRole("table")).getAllByRole("row")[1];
-  expect(row).toHaveTextContent("Manquant de caisse");
+  expect(row).toHaveTextContent(/\$5,200\.00.*\$4,850\.00.*−\$350\.00.*Sous la nette/);
 });
 
 test("everything is in dollars; only a closing made earlier still shows its francs", async () => {
-  let current = detail(full({ breakdown: { ...full().breakdown, cashSales: { count: 3, usd: 5000, nativeUSD: 4000, nativeFC: 2800000 } }, currencySplitReliable: false, nativeDiscrepancyUSD: -150 }));
+  let current = detail(full({ breakdown: { ...full().breakdown, cashSales: { count: 3, usd: 5000, nativeUSD: 4000, nativeFC: 2800000 } }, currencySplitReliable: false }));
   handler = adminApi(() => current);
   open("admin", `/reports/cash-closing?closing=${ID}`);
   await within(await screen.findByRole("dialog")).findByText("Contenu de la caisse", { selector: "th" });
-  const amounts = () => within(screen.getByRole("dialog")).getAllByRole("row").slice(1).map((row) => row.querySelector("td")!.textContent);
-  expect(amounts()).toEqual(["$0.00", "$5,000.00", "$0.00", "$0.00", "$5,000.00", "$4,850.00", "−$150.00"]);
+  const amounts = () => within(screen.getByRole("dialog")).getAllByRole("row").flatMap((row) => row.querySelector("td")?.textContent ?? []);
+  expect(amounts()).toEqual([
+    "$4,850.00", "$5,200.00", "−$350.00", // counted − net cash = closing
+    "$0.00", "$5,000.00", "$0.00", "$0.00", "$5,000.00", "−$150.00", // the drawer, and what stays unexplained
+  ]);
   expect(document.body).not.toHaveTextContent(/\bFC\b|francs?|devise/i);
   cleanup();
   current = detail(full({ status: "submitted", carryForwardStatus: "none", physicalCashUSD: 3350, physicalCashFC: 4200000 }), { live: { theoreticalNetCashUSD: 5200, expectedNativeUSD: 5000, expectedNativeFC: 0 } });
   const actor = open("admin", `/reports/cash-closing?closing=${ID}`);
   const dialog = await screen.findByRole("dialog");
   expect(await within(dialog).findByText(/\$3,350\.00 \+ 4.200.000 FC/)).toBeInTheDocument();
-  expect(amounts().slice(-2)).toEqual(["$4,850.00", "−$150.00"]);
+  expect(amounts().slice(0, 3)).toEqual(["$4,850.00", "$5,200.00", "−$350.00"]);
   await actor.click(within(dialog).getByRole("button", { name: "Corriger le comptage" }));
   expect(screen.getByLabelText(/Dollars/)).toHaveValue("4850");
 });
@@ -277,7 +280,7 @@ test("a closing to review cannot be validated before its audited revision", asyn
   expect(await screen.findByRole("button", { name: "Valider" })).toBeDisabled();
   await actor.click(screen.getByRole("button", { name: "Réviser le rapprochement" }));
   const dialog = screen.getByRole("dialog", { name: "Réviser le rapprochement" });
-  expect(dialog).toHaveTextContent("$5,030.00");
+  expect(dialog).toHaveTextContent(/Trésorerie nette — .*\$5,200\.00.*Trésorerie nette — .*\$5,230\.00.*\$5,030\.00/);
   await actor.type(within(dialog).getByLabelText(/Motif/), "Entrée corrigée");
   await actor.click(within(dialog).getByRole("button", { name: "Réviser le rapprochement" }));
   await waitFor(() => expect(sent("POST", `/cash-closings/${ID}/reconcile`)[0].body).toEqual({ reason: "Entrée corrigée" }));
@@ -296,8 +299,8 @@ test("a refusal by the server stays visible in the dialog", async () => {
 test("the notification says the outcome and amount inside the application", () => {
   const text = (outcome: string, amountUSD: number) => notificationTexts(i18n.t, { type: "cash.closing_submitted", params: { businessDate: "2026-12-21", outcome, amountUSD, actor: "Awa" } });
   expect(text("shortage", 150).title).toBe("Clôture de caisse soumise");
-  expect(text("shortage", 150).body).toContain("Manquant de $150.00");
-  expect(text("balanced", 0).body).toContain("Caisse équilibrée");
+  expect(text("shortage", 150).body).toContain("$150.00 en dessous de la trésorerie nette");
+  expect(text("balanced", 0).body).toContain("Égale à la nette");
 });
 
 test("the closing explains money given on another day; earlier closings show nothing", async () => {
@@ -350,7 +353,7 @@ test("the administrator counts today's cash, checks it, sends it once and sees t
   expect(dialog).toHaveTextContent("Vous pourrez encore corriger ce comptage");
   expect(dialog).not.toHaveTextContent("demande l'accord d'un administrateur");
   await actor.dblClick(within(dialog).getByRole("button", { name: "Confirmer et envoyer" }));
-  await waitFor(() => expect(screen.getByRole("region", { name: /Dernière clôture — mardi 22 décembre 2026/ })).toHaveTextContent("Excédent de caisse"));
+  await waitFor(() => expect(screen.getByRole("region", { name: /Dernière clôture — mardi 22 décembre 2026/ })).toHaveTextContent("Au-dessus de la nette"));
   expect(sent("POST", "/cash-closings")).toHaveLength(1);
   expect(sent("POST", "/cash-closings")[0].body).toEqual({ physicalCashUSD: 4030, observations: "" });
   expect(sent("POST", "/cash-closings")[0].headers.get("X-Idempotency-Key")).toMatch(/^[\w-]{16,}$/);

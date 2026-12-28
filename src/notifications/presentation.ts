@@ -21,7 +21,7 @@ export const CATEGORY_ICONS: Record<NotificationCategory, ComponentType<{ classN
 const PARAM_NAMES = [
   "saleNumber", "requestedBy", "reviewedBy", "actor", "expenseId", "kind", "entryId", "creditorName",
   "productName", "stage", "reason", "count", "username", "role", "fromRole", "toRole", "previousRate", "newRate",
-  "action", "reference", "businessDate", "destinationDate", "outcome",
+  "action", "reference", "businessDate", "destinationDate", "outcome", "shopName",
 ];
 
 export function notificationTexts(t: TFunction, item: Pick<NotificationItem, "type" | "params">) {

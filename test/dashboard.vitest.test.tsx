@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import Dashboard from "../src/pages/dashboard/Dashboard";
 import StockCardDialog from "../src/components/inventory/StockCardDialog";
+import { MemoryRouter } from "react-router-dom";
 import NewSale from "../src/pages/NewSale";
 import { AuthContext } from "../src/context/auth-context";
 import type { DashboardSummary, StockCardResponse } from "../src/types/inventory";
@@ -162,7 +163,7 @@ test("NewSale asks for sellable products and never offers a product at 0 pieces"
   });
   const view = render(
     <AuthContext.Provider value={{ user: admin, token: "dashboard-test-token", loading: false, setAuth: vi.fn(), clearAuth: vi.fn(), logout: vi.fn() }}>
-      <NewSale />
+      <MemoryRouter><NewSale /></MemoryRouter>
     </AuthContext.Provider>
   );
   await waitFor(() => expect(calledPaths()).toContain("products?availability=sellable"));

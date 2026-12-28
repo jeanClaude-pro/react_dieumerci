@@ -8,6 +8,8 @@ export interface StockFlows {
   returns: number;
   adjustmentsIn: number;
   adjustmentsOut: number;
+  /** Sent to another shop. Absent from a server not updated yet. */
+  transfersOut?: number;
   net: number;
 }
 
@@ -29,7 +31,7 @@ export interface StockSeriesPoint {
 
 export type StockMovementType =
   | "baseline" | "initial" | "restock" | "sale" | "sale_edit"
-  | "sale_void" | "sale_delete" | "adjustment" | "product_delete";
+  | "sale_void" | "sale_delete" | "adjustment" | "transfer_out" | "product_delete";
 
 export interface StockAlertRow {
   _id: string;

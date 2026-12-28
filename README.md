@@ -70,7 +70,7 @@ classes instead of literal colours so both themes stay readable.
 
 | Screen | Who | Notes |
 |---|---|---|
-| New sale (`/new-sale`) | sales roles | Cart in USD or FC, walk-in or registered customer, receipt + stub with QR |
+| New sale (`/new-sale`) | sales roles | Cart in USD or FC, walk-in or registered customer, receipt + stub with QR. **Transfert de stock** (`src/stockTransfers/`): the stock manager asks to send stock to another shop, the administrator confirms or refuses and defines the shops |
 | Payment approval / exit control | supervisors | Scan the receipt QR (USB reader or camera) |
 | Sales, entries, expenses history | sales roles | Search, period picker, reprint, edit with reason, admin summaries |
 | Products (`/products`) | admin, manager, stock | Catalogue, stock levels and availability (no prices: every price is typed at the till) |
@@ -158,8 +158,8 @@ badge and the notifications already shown.
 
 ## Mon compte and Clôture de caisse
 
-- `/admin`: administrators only. "Mot de passe" in the users list gives a user a new password (`src/account/ResetPasswordDialog.tsx`); the "Mon compte" tab changes the administrator's own. No other role has a password screen.
-- `/reports/cash-closing`: the cashier supervisor declares the counted cash; administrators reconcile and validate it, then make it the entry of the next day or of a chosen day, or mark it as taken. The supervisor's screen never receives the expected amounts. `/reports` compares the count with the net cash (`src/pages/analytics/CashCheck.tsx`).
+- `/admin`: administrators only. "Mot de passe" in the users list gives a user a new password (`src/account/ResetPasswordDialog.tsx`); the role opens `src/pages/admin/ChangeRoleDialog.tsx`; the "Mon compte" tab changes the administrator's own. No other role has a password screen.
+- `/reports/cash-closing`: the cashier supervisor declares the counted cash; administrators reconcile and validate it, then make it the entry of the next day or of a chosen day, or mark it as taken. The supervisor's screen never receives the expected amounts. The closing is the counted cash − the net cash of the reports, computed by the server; `/reports` shows it with where it comes from (`src/pages/analytics/CashCheck.tsx`).
 - `/payment-approval`: `src/expenseReceipts/ExpenseScanner.tsx` is the expense scan of the cashier supervisor, beside the sale scan. A selector shows one of them, sales first. The page reads the USB scanner once and recognises the receipt by its code (`EDM1:` sale, `DEP:` expense). An administrator sees the sale scan only; `/sortiehistory` has no scan.
 - Sign-in by e-mail or phone number: `src/phone/` holds the calling codes, the searchable country list and the number field.
 - `src/lib/request.ts` sends these operations to the network only, with no cache and no offline queue. A submission keeps its idempotency key until the declaration changes, so sending again after a lost answer is safe.

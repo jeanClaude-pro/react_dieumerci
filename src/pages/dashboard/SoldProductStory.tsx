@@ -23,6 +23,8 @@ function productStory(t: TFunction, row: Row, endIsNow: boolean): string {
   if (received > 0) parts.push(t("dashboard.story.received", { qty: q(received), unit }));
   parts.push(t("dashboard.story.sold", { qty: q(row.flows.piecesOut), unit }));
   if (row.flows.returns > 0) parts.push(t("dashboard.story.returned", { qty: q(row.flows.returns), unit }));
+  const transferred = row.flows.transfersOut ?? 0;
+  if (transferred > 0) parts.push(t("dashboard.story.transferred", { qty: q(transferred), unit }));
   const corrections = row.flows.adjustmentsIn - row.flows.adjustmentsOut;
   if (corrections > 0) parts.push(t("dashboard.story.correctedUp", { qty: q(corrections), unit }));
   if (corrections < 0) parts.push(t("dashboard.story.correctedDown", { qty: q(-corrections), unit }));
@@ -128,6 +130,7 @@ export default function SoldProductStory({ rows, endIsNow }: { rows: Row[]; endI
                     <th className="is-num">{t("dashboard.sold.in")}</th>
                     <th className="is-num">{t("inventory.bridge.returns")}</th>
                     <th className="is-num">{t("dashboard.sold.soldCol")}</th>
+                    <th className="is-num">{t("dashboard.sold.transferred")}</th>
                     <th className="is-num">{t("dashboard.sold.corrections")}</th>
                     <th className="is-num">{endIsNow ? t("dashboard.sold.now") : t("dashboard.sold.end")}</th>
                   </tr>
@@ -143,6 +146,7 @@ export default function SoldProductStory({ rows, endIsNow }: { rows: Row[]; endI
                         <td className="num is-num">{formatQuantity(row.flows.entries)}</td>
                         <td className="num is-num">{formatQuantity(row.flows.returns)}</td>
                         <td className="num is-num">{formatQuantity(row.flows.piecesOut)}</td>
+                        <td className="num is-num">{formatQuantity(row.flows.transfersOut ?? 0)}</td>
                         <td className="num is-num">{corrections > 0 ? "+" : corrections < 0 ? "−" : ""}{formatQuantity(Math.abs(corrections))}</td>
                         <td className="num is-num"><strong>{formatQuantity(row.closingStock ?? row.currentStock)}</strong></td>
                       </tr>

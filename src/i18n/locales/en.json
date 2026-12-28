@@ -16,7 +16,6 @@
     "activateLabel": "Disabled account — activate {{name}}",
     "byRole": "By role",
     "cancelEdit": "Cancel the change",
-    "cancelRole": "Cancel the role change",
     "cap": {
       "adminPanel": "Administration panel",
       "allActions": "All the actions below",
@@ -148,7 +147,6 @@
       "title": "Receipt settings"
     },
     "roleEditLabel": "Role: {{role}} — edit",
-    "roleOf": "Role of {{name}}",
     "roles": {
       "actions": "Allowed actions",
       "pages": "Available pages",
@@ -190,6 +188,22 @@
       "submit": "Change the password",
       "done": "Password of {{name}} changed. The old one no longer works.",
       "network": "No answer from the server. The password may have been changed: check before trying again."
+    },
+    "changeRole": {
+      "title": "Change the role",
+      "current": "{{name}} — currently {{role}}",
+      "new": "New role",
+      "confirm": "Save the role",
+      "help": {
+        "admin": "Access to everything: accounts, reports, validations",
+        "manager": "Sales, cash, stock and exchange rate",
+        "inventory_manager": "Sales, stock, exit control and transfer requests",
+        "cashier_supervisor": "Sales, payment validation and cash closing",
+        "staff": "No page by default: to be granted under “Permissions”"
+      },
+      "adminWarning": "This person will be able to see and change everything.",
+      "signedOut": "{{name}} will be signed out and gets the new access when signing in again.",
+      "customLost": "The pages and actions granted one by one are replaced by those of the new role."
     }
   },
   "approvals": {
@@ -359,7 +373,12 @@
       "expense_receipt_print": "Expense receipt printed",
       "expense_payout_confirm": "Expense money given",
       "expense_receipt_reopen": "Another chance for an expense receipt",
-      "user_details_change": "Personal details of an account"
+      "user_details_change": "Personal details of an account",
+      "transfer_request": "Stock transfer request",
+      "transfer_decision": "Stock transfer decision",
+      "transfer_cancel": "Stock transfer request cancelled",
+      "shop_create": "Shop added",
+      "shop_update": "Shop updated"
     },
     "anonymous": "Not signed in",
     "categories": {
@@ -504,8 +523,8 @@
         "help": "Too many wrong attempts: password changes are suspended for up to 15 minutes."
       },
       "CASH_DISCREPANCY": {
-        "label": "Cash discrepancy",
-        "help": "The counted cash differs from the expected cash."
+        "label": "Closing other than zero",
+        "help": "The counted cash is different from the net cash."
       }
     },
     "flagsPanel": {
@@ -668,7 +687,8 @@
       "footnote": "Number of stock operations in the period. Amounts stay in Reports & analytics.",
       "restocks": "Restocks",
       "sales": "Sales",
-      "voids": "Cancellations"
+      "voids": "Cancellations",
+      "transfers": "Transfers"
     },
     "allAboveMin": "All active products are above their minimum.",
     "attentionSubtitle": "Out of stock first, then the lowest stock against its minimum",
@@ -677,7 +697,7 @@
     "becameOut_other": "{{count}} products ran out in the period",
     "beforeTrackingBody": "No reliable movement is available for this period.",
     "beforeTrackingTitle": "Period before stock tracking",
-    "bridgeFormula": "Opening + in + returns − out ± corrections = closing",
+    "bridgeFormula": "Start + received + returns − out − transfers ± corrections = end",
     "bridgeTitle": "Stock balance",
     "categorySubtitle_one": "Pieces in stock now · {{count}} product counted by the piece",
     "categorySubtitle_other": "Pieces in stock now · {{count}} products counted by the piece",
@@ -735,7 +755,8 @@
       "subtitle": "For each product sold: how many pieces it started the period with, what came in, what went out and what is left. Sales cancelled within the period are neutralised.",
       "table": "Table",
       "title": "Movements by product sold",
-      "viewLabel": "Display"
+      "viewLabel": "Display",
+      "transferred": "Transferred"
     },
     "story": {
       "correctedDown": "A correction removed {{qty}}.",
@@ -754,7 +775,8 @@
       "received": "You received {{qty}}.",
       "returned": "{{qty}} came back (cancelled sales).",
       "sold": "You sold {{qty}}.",
-      "toRestock": "To restock"
+      "toRestock": "To restock",
+      "transferred": "{{qty}} went to another shop."
     },
     "subtitle": "Operational stock control: what came in, what went out and what needs your attention.",
     "title": "Dashboard",
@@ -999,7 +1021,9 @@
       "restock": "Stock received",
       "restockHint": "Restocking",
       "returns": "Returns",
-      "returnsHint": "Earlier sales cancelled or reduced"
+      "returnsHint": "Earlier sales cancelled or reduced",
+      "transfers": "Transfers",
+      "transfersHint": "Sent to another shop"
     },
     "card": {
       "beforeTracking": "Period before this product was tracked",
@@ -1057,7 +1081,8 @@
       "sale": "Out (sale)",
       "sale_delete": "Return (sale deleted)",
       "sale_edit": "Sale edit",
-      "sale_void": "Return (sale voided)"
+      "sale_void": "Return (sale voided)",
+      "transfer_out": "Transfer to another shop"
     },
     "notReconstructible": "Cannot be rebuilt",
     "opening": "Opening stock",
@@ -1363,8 +1388,8 @@
       "payment": "at the cash desk",
       "exit": "at the exit",
       "unknown": "—",
-      "cash_shortage": "Shortage of {{amount}}",
-      "cash_surplus": "Surplus of {{amount}}"
+      "cash_shortage": "{{amount}} below the net cash",
+      "cash_surplus": "{{amount}} above the net cash"
     },
     "push": {
       "title": "Notifications on this device",
@@ -1556,6 +1581,12 @@
         "requested": {
           "title": "Change awaiting approval",
           "body": "{{requestedBy}} asks: {{action}} ({{reference}})."
+        }
+      },
+      "stock": {
+        "transfer_requested": {
+          "title": "Stock transfer awaiting approval",
+          "body": "{{requestedBy}} asks for a transfer to {{shopName}} ({{count}} article(s))."
         }
       }
     }
@@ -2057,12 +2088,12 @@
       "withdrawn": "Cash taken"
     },
     "cash": {
-      "title": "Cash check",
-      "help": "The money counted at the end of the day, compared with the net cash.",
+      "title": "Cash closing",
+      "help": "Counted physical cash − net cash of the report.",
       "verdict": {
-        "balanced": "The cash is right",
-        "shortage": "Money is missing from the drawer",
-        "surplus": "There is too much money in the drawer"
+        "balanced": "The cash equals the net cash",
+        "shortage": "The cash is below the net cash",
+        "surplus": "The cash is above the net cash"
       },
       "countedBy": "Counted by {{name}} at {{time}}",
       "step": {
@@ -2073,41 +2104,37 @@
         "timing": "Sales not collected that day",
         "timingHelp": "Payment not confirmed yet, or confirmed on another day",
         "rate": "Exchange rate effect",
-        "rateHelp": "Francs valued at the closing rate"
+        "rateHelp": "Francs valued at the closing rate",
+        "unexplained": "Unexplained",
+        "unexplainedHelp": "No recorded operation explains it"
       },
-      "expected": "Expected in the drawer",
-      "counted": "Counted in the drawer",
-      "gap": "Difference",
-      "shortages": "Missing",
-      "surpluses": "Extra",
-      "balancedDays": "Days that match",
+      "counted": "Counted physical cash",
+      "gap": "Cash closing",
+      "shortages": "Below",
+      "surpluses": "Above",
+      "balancedDays": "Equal days",
       "daysCounted_one": "{{count}} day counted",
       "daysCounted_other": "{{count}} days counted",
       "periodTitle_one": "{{count}} day counted",
       "periodTitle_other": "{{count}} days counted",
       "dayLine": "Net {{net}} · Counted {{counted}}",
       "showDays": "See the {{count}} days",
-      "tag": "Drawer: {{amount}}",
+      "tag": "Closing: {{amount}}",
       "waiting": "The cash has not been counted yet",
       "waitingHelp": "The comparison appears here as soon as the cash is counted.",
       "none": "No cash counted for this period",
       "rejected": "Count rejected, to be redone",
       "changed": "Sales, entries or expenses changed after the count. Examine the closing to update the comparison.",
       "error": "The comparison could not be loaded.",
-      "versus": {
-        "above": "The counted cash is {{amount}} above the net cash.",
-        "below": "The counted cash is {{amount}} below the net cash.",
-        "equal": "The counted cash equals the net cash.",
-        "normal": "This is normal: the lines below explain all of it.",
-        "partly": "The lines below explain {{explained}}. Real difference: {{gap}}."
-      },
       "toCheck": "To check:",
       "causes": {
         "surplus": "a sale or cash entry not recorded, an expense whose money has not been handed over yet, or a counting mistake.",
         "shortage": "an expense not recorded, a sale confirmed without collecting the money, or a counting mistake."
       },
-      "awaiting_one": "{{count}} cash sale is waiting for its payment to be confirmed ({{amount}}). If the money is already in the drawer, this can explain the surplus.",
-      "awaiting_other": "{{count}} cash sales are waiting for their payment to be confirmed ({{amount}}). If the money is already in the drawer, this can explain the surplus."
+      "awaiting_one": "{{count}} cash sale is waiting for its payment to be confirmed ({{amount}}). If the money is already in the drawer, this can explain it.",
+      "awaiting_other": "{{count}} cash sales are waiting for their payment to be confirmed ({{amount}}). If the money is already in the drawer, this can explain it.",
+      "why": "Where this difference comes from",
+      "allExplained": "The recorded operations explain the whole difference."
     }
   },
   "roles": {
@@ -2484,7 +2511,10 @@
       "productNotFoundId": "Product not found: {{id}}",
       "startAfterEnd": "The start date must be before the end date",
       "stockChanged": "Stock changed during the edit (now {{stock}}). Refresh and try again.",
-      "approvalNotApplied": "The change could not be applied: {{detail}}"
+      "approvalNotApplied": "The change could not be applied: {{detail}}",
+      "transferInsufficient": "Not enough stock for {{name}}: {{available}} available",
+      "transferRefused": "Transfer impossible, not enough stock: {{list}}",
+      "transferUnavailable": "{{name}} is no longer available. Refresh the list."
     },
     "periodeTropLonguePourCetteGranularite": "Period too long for this grouping",
     "permissionsMustBeAnArray": "Permissions must be a list",
@@ -2626,7 +2656,19 @@
     "birthDateInvalid": "Invalid date of birth",
     "hiredOnInvalid": "Invalid start date",
     "emergencyPhoneInvalid": "Invalid emergency contact number",
-    "closingInDollars": "The cash closing is done in dollars only"
+    "closingInDollars": "The cash closing is done in dollars only",
+    "shopNameInvalid": "The shop name must have 2 to 80 characters",
+    "shopExists": "A shop already has this name",
+    "shopNotFound": "Shop not found",
+    "transferNoItems": "Add at least one article",
+    "transferTooMany": "A request holds 100 articles at most",
+    "quantiteInvalide": "Invalid quantity",
+    "transferNoShop": "Choose the destination shop",
+    "shopUnavailable": "This shop is no longer available. Choose another one.",
+    "transferNotFound": "Transfer request not found",
+    "transferStockChanged": "The stock has just changed. Refresh, then try again.",
+    "transferFailed": "The transfer operation failed",
+    "transferDuplicate": "An article appears twice in the request"
   },
   "sortie": {
     "amount": "Amount",
@@ -2955,9 +2997,9 @@
       "withdrawn": "Taken"
     },
     "outcome": {
-      "balanced": "Balanced cash",
-      "shortage": "Cash shortage",
-      "surplus": "Cash surplus"
+      "balanced": "Equal to net cash",
+      "shortage": "Below net cash",
+      "surplus": "Above net cash"
     },
     "carry": {
       "none": "Not available yet",
@@ -2970,18 +3012,18 @@
     "netCash": "Net cash",
     "expected": "Expected physical cash",
     "declared": "Declared physical cash",
-    "discrepancy": "Cash discrepancy",
+    "discrepancy": "Cash closing",
     "opening": "Opening cash balance",
     "validationStatus": "Validation",
     "carryStatus": "Where the cash goes",
     "hint": {
       "opening": "Money carried into this day's drawer.",
       "openingUnknown": "No cash carried into this day.",
-      "netCash": "Sales + entries − expenses, all payment methods.",
+      "netCash": "The day's report: sales + entries − expenses.",
       "expected": "Opening + cash received − cash spent.",
       "carry": "Decided after validation.",
       "declared": "Total counted, in dollars.",
-      "discrepancy": "Counted − expected."
+      "discrepancy": "Physical cash − net cash."
     },
     "latest": "Latest closing — {{date}}",
     "examine": "Examine",
@@ -2995,8 +3037,8 @@
       "label": "Sort",
       "date_desc": "Most recent",
       "date_asc": "Oldest",
-      "discrepancy_asc": "Largest shortages",
-      "discrepancy_desc": "Largest surpluses"
+      "discrepancy_asc": "Lowest closing",
+      "discrepancy_desc": "Highest closing"
     },
     "detail": {
       "title": "Cash reconciliation",
@@ -3014,8 +3056,7 @@
       "nonCashEntries": "Non-cash entries",
       "nonCashExpenses": "Non-cash expenses"
     },
-    "currencyGap": "The total is balanced, but the amounts by currency differ: check currency exchanges.",
-    "openingUnknown": "No cash was carried into this day: money already present shows as a surplus.",
+    "openingUnknown": "No cash was carried into this day: money already present in the morning shows as unexplained.",
     "rateValuation": "Exchange-rate effect",
     "revision": "Revision {{number}}",
     "system": "System",
@@ -3024,13 +3065,13 @@
     "reason": "Reason",
     "validate": "Validate",
     "validateTitle": "Validate the closing",
-    "validateBody": "You confirm the declared physical cash. The discrepancy stays recorded as it is.",
+    "validateBody": "You confirm the declared physical cash. The closing stays recorded as it is.",
     "reject": "Reject",
     "rejectTitle": "Reject the closing",
     "rejectBody": "The person who counted will see your reason, and the cash must be counted again.",
     "reconcile": "Revise the reconciliation",
     "reconcileTitle": "Revise the reconciliation",
-    "reconcileBody": "The expected cash is recalculated from the current transactions, at the closing's exchange rate. The declared cash does not change and the former figures stay in the history.",
+    "reconcileBody": "The net cash and the expected cash are recalculated from the current transactions. The declared cash does not change and the former figures stay in the history.",
     "atSubmission": "At closing",
     "now": "Now",
     "correct": "Correct the count",
@@ -3038,7 +3079,7 @@
     "correctBody": "The first declaration stays in the history and the closing must be validated again.",
     "adjust": "Adjust the opening",
     "adjustTitle": "Adjust the opening cash carried forward",
-    "adjustBody": "The original entries are kept and marked “Replaced”. The closing and its discrepancy do not change.",
+    "adjustBody": "The original entries are kept and marked “Replaced”. The closing does not change.",
     "adminCorrectionPending": "The supervisor requests a correction: decide it first in",
     "carriedInfo": "Carried forward to the opening of {{date}} by {{name}}, on {{at}}",
     "carriedEmpty": "Empty drawer: no entry was created.",
@@ -3071,13 +3112,12 @@
       "expectedPhysicalCashUSD": "Expected cash",
       "expectedNativeUSD": "Expected USD",
       "theoreticalNetCashUSD": "Net cash",
-      "discrepancyUSD": "Discrepancy"
+      "discrepancyUSD": "Closing"
     },
     "col": {
       "supervisor": "Counted by",
-      "expected": "Expected",
       "declared": "Declared",
-      "discrepancy": "Discrepancy",
+      "discrepancy": "Closing",
       "carry": "Destination"
     },
     "addNote": "Add a note",
@@ -3105,10 +3145,10 @@
     "handover": {
       "toHandOver_one": "{{count}} validated expense not yet paid out: {{amount}}.",
       "toHandOver_other": "{{count}} validated expenses not yet paid out: {{amount}}.",
-      "toHandOverHelp": "This money was still in the drawer: it shows as a surplus.",
+      "toHandOverHelp": "This money was still in the drawer: it raises the counted amount.",
       "earlierHandedOver_one": "{{count}} expense of an earlier day paid out this day: {{amount}}.",
       "earlierHandedOver_other": "{{count}} expenses of earlier days paid out this day: {{amount}}.",
-      "earlierHandedOverHelp": "This money left the drawer: it shows as a shortage."
+      "earlierHandedOverHelp": "This money left the drawer that day: it lowers the counted amount."
     },
     "receiptsToScan_one": "{{count}} printed expense receipt is not scanned yet.",
     "receiptsToScan_other": "{{count}} printed expense receipts are not scanned yet.",
@@ -3118,7 +3158,9 @@
       "open": "Today's cash has not been counted yet",
       "rejected": "Today's count was rejected",
       "count": "Count the cash"
-    }
+    },
+    "netCashDetail": "Sales {{sales}} + entries {{entries}} − expenses {{expenses}}",
+    "unexplained": "Unexplained (counted − expected)"
   },
   "phone": {
     "label": "Phone number",
@@ -3208,5 +3250,93 @@
     "seconds_one": "{{count}} second",
     "seconds_other": "{{count}} seconds",
     "stay": "Stay logged in"
+  },
+  "transfers": {
+    "title": "Stock transfer",
+    "subtitle": "Ask for articles to be sent to another shop. An administrator confirms or refuses.",
+    "subtitleAdmin": "The stock goes down only when you confirm the request.",
+    "pendingCount_one": "{{count}} request waiting",
+    "pendingCount_other": "{{count}} requests waiting",
+    "tabs": {
+      "requests": "Requests",
+      "shops": "Shops",
+      "new": "New request",
+      "mine": "My requests"
+    },
+    "note": "Note",
+    "reviewNote": "Answer to the requester",
+    "askedBy": "asked by {{name}}, {{at}}",
+    "status": {
+      "pending": "Waiting",
+      "approved": "Confirmed",
+      "rejected": "Refused",
+      "cancelled": "Cancelled"
+    },
+    "col": {
+      "product": "Article",
+      "quantity": "Quantity",
+      "stockAfter": "Stock after the transfer",
+      "stock": "Stock"
+    },
+    "onlyLeft": "Only {{quantity}} left",
+    "reviewed": {
+      "approved": "Confirmed by {{name}}, {{at}}",
+      "rejected": "Refused by {{name}}, {{at}}",
+      "cancelled": "Cancelled by {{name}}, {{at}}"
+    },
+    "shortAdmin": "The stock is no longer enough: refuse the request, or restock the article first.",
+    "short": "The stock went down since your request and is no longer enough. You can cancel it and make another one.",
+    "approve": "Confirm the transfer",
+    "reject": "Refuse",
+    "cancel": "Cancel my request",
+    "done": {
+      "approved": "Transfer confirmed, the stock is up to date",
+      "rejected": "Request refused, the stock does not change",
+      "cancelled": "Request cancelled"
+    },
+    "filter": {
+      "pending": "Waiting",
+      "all": "All"
+    },
+    "empty": "No transfer request",
+    "emptyPending": "No request waiting",
+    "form": {
+      "shop": "Destination shop",
+      "chooseShop": "Choose a shop…",
+      "noShop": "No shop is defined yet. Ask an administrator to add it here, under “Shops”.",
+      "products": "Available articles",
+      "search": "Search an article",
+      "noProduct": "No available article matches.",
+      "add": "Add {{name}}",
+      "available": "{{quantity}} {{unit}} available",
+      "alreadyAsked": "{{quantity}} already asked for",
+      "more_one": "{{count}} more article: refine the search.",
+      "more_other": "{{count}} more articles: refine the search.",
+      "chosen_one": "{{count}} article to transfer",
+      "chosen_other": "{{count}} articles to transfer",
+      "quantityOf": "Quantity of {{name}}",
+      "remove": "Remove {{name}}",
+      "after": "Stock: {{from}} → {{to}} {{unit}}",
+      "tooMuch": "Not enough stock: {{available}} {{unit}} at most",
+      "wholeOnly": "Enter a whole number above 0",
+      "badQuantity": "Enter a quantity above 0",
+      "gone": "This article is no longer available",
+      "explain": "The stock does not change until an administrator confirms.",
+      "send": "Send the request",
+      "sent": "Request sent to the administrator"
+    },
+    "shops": {
+      "name": "Shop name",
+      "add": "Add",
+      "added": "Shop added",
+      "saved": "Shop updated",
+      "empty": "No shop",
+      "emptyHelp": "Add the first shop that can receive stock.",
+      "closed": "Disabled",
+      "close": "Disable",
+      "reopen": "Enable",
+      "rename": "Rename {{name}}",
+      "help": "A disabled shop is no longer offered. Its earlier transfers stay in the history."
+    }
   }
 }

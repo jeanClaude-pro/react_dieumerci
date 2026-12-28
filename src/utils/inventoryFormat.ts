@@ -35,6 +35,7 @@ export const MOVEMENT_LABELS: Record<StockMovementType, string> = {
   sale_void: "Retour (vente annulée)",
   sale_delete: "Retour (vente supprimée)",
   adjustment: "Correction",
+  transfer_out: "Transfert vers un autre magasin",
   product_delete: "Suppression de l'article",
 };
 
