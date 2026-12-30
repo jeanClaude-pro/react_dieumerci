@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AlertTriangle, Ban, Check, CheckCircle2, ClipboardList, Clock3, PackageCheck, PackageOpen, Printer, Store, X, XCircle } from "lucide-react";
+import { AlertTriangle, Ban, Check, CheckCircle2, ClipboardList, Clock3, PackageCheck, PackageOpen, Printer, Send, Store, X, XCircle } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 import Pager from "../components/inventory/Pager";
@@ -7,9 +7,10 @@ import { EmptyState, ErrorState, LoadingState } from "../components/ui/States";
 import { formatDateTime } from "../i18n/format";
 import { formatQuantity } from "../utils/inventoryFormat";
 import PrintStatus from "../components/printing/PrintStatus";
-import { request } from "../lib/request";
-import type { ShopIdentity } from "../printing/receiptParts";
-import { createTransferQr } from "../printing/receiptQr";
+import { transferPdf } from "../printing/receiptPdf";
+import { createReferenceQr, createTransferQr } from "../printing/receiptQr";
+import { loadShop } from "../printing/shop";
+import { useReceiptPdf } from "../printing/useReceiptPdf";
 import { buildTransferDocument } from "../printing/transferDocument";
 import { usePrintJob } from "../printing/usePrintJob";
 import { transferApi, type Transfer, type TransferExit, type TransferList, type TransferStatus } from "./api";
@@ -32,7 +33,7 @@ function ExitBadge({ status }: { status: TransferExit["status"] }) {
   return <span className={`badge ${tone}`}><Icon className="w-3.5 h-3.5" aria-hidden="true" />{t(`transfers.exit.${status}`)}</span>;
 }
 
-function TransferCard({ transfer, isAdmin, focused, busy, error, onDecide, onPrint }: {
+function TransferCard({ transfer, isAdmin, focused, busy, error, onDecide, onPrint, onSend }: {
   transfer: Transfer;
   isAdmin: boolean;
   focused: boolean;
@@ -40,6 +41,7 @@ function TransferCard({ transfer, isAdmin, focused, busy, error, onDecide, onPri
   error: string;
   onDecide: (decision: "approved" | "rejected", note: string) => void;
   onPrint: () => void;
+  onSend: () => void;
 }) {
   const { t } = useTranslation();
   const [note, setNote] = useState("");
@@ -87,18 +89,12 @@ function TransferCard({ transfer, isAdmin, focused, busy, error, onDecide, onPri
         <p className="field-hint">{t("transfers.exit.explain")}</p>
         <footer><button type="button" className={`btn ${exit.status === "to_print" ? "btn-primary" : "btn-secondary"}`} disabled={busy} onClick={onPrint}><Printer aria-hidden="true" />{t(exit.status === "to_print" ? "transfers.exit.print" : "transfers.exit.printAgain")}</button></footer>
       </>}
+      {transfer.status === "approved" && <footer><button type="button" className="btn btn-secondary" disabled={busy} onClick={onSend}><Send aria-hidden="true" />{t("receiptPdf.send")}</button></footer>}
     </article>
   );
 }
 
 type Filter = "pending" | "to_control" | "";
-
-const DEFAULT_SHOP: ShopIdentity = {
-  shopName: "ETS. DIEU MERCI",
-  shopAddress: "Av Manono Coin Munama N°39, C. Kenya, Lubumbashi",
-  shopNumber: "+243 977 771 421 / +243 853 549 102",
-  shopRegistration: "RCCM: 14-A-017885",
-};
 
 /** Every request for an administrator, their own for the stock manager. */
 export default function TransferRequests({ isAdmin, focused, version, onChanged }: { isAdmin: boolean; focused: string | null; version: number; onChanged: (stockMoved: boolean) => void }) {
@@ -111,6 +107,7 @@ export default function TransferRequests({ isAdmin, focused, version, onChanged 
   const [refusal, setRefusal] = useState<{ id: string; message: string } | null>(null);
   const sequence = useRef(0);
   const { state: printState, busy: printing, run } = usePrintJob();
+  const pdf = useReceiptPdf();
 
   const load = useCallback(async () => {
     const current = ++sequence.current;
@@ -147,11 +144,16 @@ export default function TransferRequests({ isAdmin, focused, version, onChanged 
   const print = (transfer: Transfer) => run(`transfer:${transfer._id}`, async () => {
     const [{ data: printed, code }, shop] = await Promise.all([
       transferApi.slip(transfer._id),
-      request<Partial<ShopIdentity>>("GET", "/settings/receipt").then((answer) => answer.data).catch(() => ({}) as Partial<ShopIdentity>),
+      loadShop(),
     ]);
     setList((current) => current && { ...current, data: current.data.map((row) => (row._id === printed._id ? { ...row, exit: printed.exit } : row)) });
-    const known = Object.fromEntries(Object.entries(shop).filter(([, value]) => value));
-    return buildTransferDocument(t, { ...DEFAULT_SHOP, ...known }, printed, await createTransferQr(code));
+    return buildTransferDocument(t, shop, printed, await createTransferQr(code));
+  });
+
+  /** A copy to send: only the printed slip lets the goods out. */
+  const sendPdf = (transfer: Transfer) => pdf.send(async () => {
+    const [shop, qr] = await Promise.all([loadShop(), createReferenceQr(transfer.number)]);
+    return transferPdf(t, shop, transfer, qr);
   });
 
   const filter = (value: Filter) => { setPage(1); setList(null); setStatus(value); };
@@ -167,9 +169,9 @@ export default function TransferRequests({ isAdmin, focused, version, onChanged 
         : !list ? <LoadingState />
         : list.data.length === 0 ? <EmptyState title={t(status === "pending" ? "transfers.emptyPending" : status ? "transfers.emptyToControl" : "transfers.empty")} icon={<ClipboardList aria-hidden="true" />} />
         : list.data.map((transfer) => (
-          <TransferCard key={transfer._id} transfer={transfer} isAdmin={isAdmin} focused={focused === transfer._id} busy={busyId !== null || printing} error={refusal?.id === transfer._id ? refusal.message : ""}
+          <TransferCard key={transfer._id} transfer={transfer} isAdmin={isAdmin} focused={focused === transfer._id} busy={busyId !== null || printing || pdf.busy} error={refusal?.id === transfer._id ? refusal.message : ""}
             onDecide={(decision, note) => void act(transfer, () => transferApi.decide(transfer._id, decision, note), t(`transfers.done.${decision}`), decision === "approved")}
-            onPrint={() => void print(transfer)} />
+            onPrint={() => void print(transfer)} onSend={() => void sendPdf(transfer)} />
         ))}
       {list && list.pagination.totalPages > 1 && <Pager pagination={list.pagination} onPage={setPage} />}
     </div>

@@ -70,6 +70,15 @@ export async function createTransferQr(code: string | null | undefined): Promise
   return renderQr(code, "H");
 }
 
+/**
+ * QR that names a receipt by its number (jean-server/utils/receiptLookup.js):
+ * an administrator finds it again with it, and it gives no other right.
+ */
+export async function createReferenceQr(number: string): Promise<QrImage> {
+  if (!/^[A-Za-z0-9_-]{4,58}$/.test(number)) throw new PrintError("qr-invalid", "The receipt number is malformed.");
+  return renderQr(`REF:${number}`);
+}
+
 /** The printed image of a QR code, the same size on every document. */
 export function qrImageHtml(qr: QrImage, alt: string): string {
   const size = `${QR_SIZE_MM.toFixed(3)}mm`;

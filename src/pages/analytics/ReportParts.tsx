@@ -54,6 +54,8 @@ export function KpiCard({ label, value, hint, delta, inverseDelta, tone = "neutr
 /* --------------------------------------------------------- Profit bridge -- */
 
 export interface CashSummary {
+  /** Starting cash, from a closing validated before the period. */
+  opening: number;
   revenue: number;
   entries: number;
   expenses: number;
@@ -62,14 +64,15 @@ export interface CashSummary {
 
 /**
  * "Comment se calcule votre trésorerie nette":
- * (ventes + entrées d'argent) − dépenses validées = trésorerie nette.
+ * (caisse de départ + ventes + entrées d'argent) − dépenses validées = trésorerie nette.
  * Same formula as the server (utils/financialCalculations.calculateNetCash).
  */
 export function CashBridge({ cash }: { cash: CashSummary }) {
   const { t } = useTranslation();
-  const moneyIn = cash.revenue + cash.entries;
+  const moneyIn = cash.opening + cash.revenue + cash.entries;
   const scale = Math.max(moneyIn, cash.expenses, Math.abs(cash.netCash), 1);
   const rows: { key: string; label: string; help: string; value: number; sign: "+" | "−" | "="; tone: string }[] = [
+    ...(cash.opening ? [{ key: "opening", label: t("reports.bridge.opening"), help: t("reports.bridge.openingHelp"), value: cash.opening, sign: "+" as const, tone: "base" }] : []),
     { key: "revenue", label: t("reports.bridge.revenue"), help: t("reports.bridge.revenueHelp"), value: cash.revenue, sign: "+", tone: "base" },
     { key: "entries", label: t("reports.bridge.entries"), help: t("reports.bridge.entriesHelp"), value: cash.entries, sign: "+", tone: "base" },
     { key: "expenses", label: t("reports.bridge.expenses"), help: t("reports.bridge.expensesHelp"), value: cash.expenses, sign: "−", tone: "cost" },

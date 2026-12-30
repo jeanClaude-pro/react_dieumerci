@@ -189,7 +189,8 @@ test("the requester prints the slip of a confirmed transfer, and sees it leave",
   await second.actor.click(within(second.dialog).getByRole("radio", { name: "Mes demandes" }));
   const gone = await within(second.dialog).findByRole("article");
   expect(gone).toHaveTextContent("Sortie contrôlée par Luc");
-  expect(within(gone).queryByRole("button")).not.toBeInTheDocument();
+  // Nothing left to print: only a copy to send.
+  expect(within(gone).getAllByRole("button").map((button) => button.textContent)).toEqual(["Envoyer en PDF"]);
 });
 
 test("the slip names what leaves and where, its single-use code, and never the stock", async () => {

@@ -14,7 +14,11 @@ import { createAttemptKey } from "../lib/attemptKey";
 import { createAmountSnapshot } from "../utils/salePricing";
 import { apiRequest } from "../lib/api";
 import PrintStatus from "../components/printing/PrintStatus";
-import { buildEntryDocument } from "../printing/cashDocuments";
+import { buildEntryDocument, type EntryPrintData } from "../printing/cashDocuments";
+import { entryPdf } from "../printing/receiptPdf";
+import { createReferenceQr } from "../printing/receiptQr";
+import { loadShop } from "../printing/shop";
+import { useReceiptPdf } from "../printing/useReceiptPdf";
 import { usePrintJob } from "../printing/usePrintJob";
 
 interface Entry {
@@ -92,6 +96,7 @@ export default function Entry() {
   const [exchangeRate, setExchangeRate] = useState<ExchangeRate | null>(null);
   const [loadingRate, setLoadingRate] = useState(true);
   const { state: printState, busy: printBusy, run: runPrintJob } = usePrintJob();
+  const pdf = useReceiptPdf();
   const submittingRef = useRef(false);
   const [attempt] = useState(createAttemptKey);
 
@@ -218,22 +223,29 @@ export default function Entry() {
     ? `${data.enteredAmount.toLocaleString(activeLocale())} FC`
     : `$${data.enteredAmount.toFixed(2)}`;
 
+  const printData = (data: EntryReceiptData): EntryPrintData => ({
+    shop: data,
+    date: data.date,
+    receiptNumber: data.receiptNumber,
+    receivedFrom: data.receivedFrom,
+    description: data.description,
+    source: entrySourceLabel(t, data.source),
+    category: entryCategoryLabel(t, data.category),
+    paymentMethod: uiPaymentLabel(t, data.paymentMethod),
+    amount: enteredAmountText(data),
+    usdEquivalent: data.enteredCurrency === "FC" ? `$${data.amountUSD.toFixed(2)}` : undefined,
+    agent: data.agent,
+    footer: [t("receipt.entrySaved"), t("receipt.keepAsProof"), t("receipt.thanksTrust"), t("receipt.seeYou")],
+  });
+
   const printEntry = (data: EntryReceiptData, kinds: Array<"receipt" | "stub">) =>
-    runPrintJob(`entry:${data.receiptNumber}:${kinds.join("+")}`, () =>
-      buildEntryDocument(t, {
-        shop: data,
-        date: data.date,
-        receiptNumber: data.receiptNumber,
-        receivedFrom: data.receivedFrom,
-        description: data.description,
-        source: entrySourceLabel(t, data.source),
-        category: entryCategoryLabel(t, data.category),
-        paymentMethod: uiPaymentLabel(t, data.paymentMethod),
-        amount: enteredAmountText(data),
-        usdEquivalent: data.enteredCurrency === "FC" ? `$${data.amountUSD.toFixed(2)}` : undefined,
-        agent: data.agent,
-        footer: [t("receipt.entrySaved"), t("receipt.keepAsProof"), t("receipt.thanksTrust"), t("receipt.seeYou")],
-      }, kinds));
+    runPrintJob(`entry:${data.receiptNumber}:${kinds.join("+")}`, async () =>
+      buildEntryDocument(t, printData(data), kinds, "cashier", await createReferenceQr(data.receiptNumber)));
+
+  const sendEntryPDF = (data: EntryReceiptData) => pdf.send(async () => {
+    const [shop, qr] = await Promise.all([loadShop(), createReferenceQr(data.receiptNumber)]);
+    return entryPdf(t, { ...printData(data), shop }, qr);
+  });
 
   async function handleEntry(e: React.FormEvent) {
     e.preventDefault();
@@ -352,6 +364,7 @@ export default function Entry() {
             <span className="flex gap-2 ml-auto">
               <button type="button" disabled={printBusy} onClick={() => void printEntry(receiptData, ["receipt"])} className="underline">{t("entry.reprintReceipt")}</button>
               <button type="button" disabled={printBusy} onClick={() => void printEntry(receiptData, ["stub"])} className="underline">{t("entry.reprintStub")}</button>
+              <button type="button" disabled={pdf.busy} onClick={() => void sendEntryPDF(receiptData)} className="underline">{t("receiptPdf.send")}</button>
             </span>
           )}
         </div>

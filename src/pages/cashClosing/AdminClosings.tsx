@@ -6,6 +6,7 @@ import PageHeader from "../../components/ui/PageHeader";
 import Pager from "../../components/inventory/Pager";
 import ResponsiveTable from "../../components/ui/ResponsiveTable";
 import { EmptyState, ErrorState, Skeleton } from "../../components/ui/States";
+import { useLiveRefresh } from "../../lib/live";
 import { closingApi, type ClosingRow, type FullClosing } from "../../cashClosing/api";
 import { formatFC, formatUSD } from "../../i18n/format";
 import type { Pagination } from "../../types/inventory";
@@ -53,6 +54,9 @@ export default function AdminClosings() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [refresh, setRefresh] = useState(0);
+  // A sale, an entry or an expense: the amounts follow, a count being typed is not touched.
+  const [moved, setMoved] = useState(0);
+  useLiveRefresh(["sales", "entries", "expenses"], () => setMoved((value) => value + 1));
   const sequence = useRef(0);
 
   const show = (id: string | null) => setParams((current) => { const next = new URLSearchParams(current); if (id) next.set("closing", id); else next.delete("closing"); return next; }, { replace: true });
@@ -67,18 +71,18 @@ export default function AdminClosings() {
       .then((result) => { if (current === sequence.current) { setRows(result.data); setPagination(result.pagination); } })
       .catch((reason: Error) => { if (current === sequence.current) setError(reason.message); })
       .finally(() => { if (current === sequence.current) setLoading(false); });
-  }, [filters, page, refresh]);
+  }, [filters, page, refresh, moved]);
 
   // The headline cards always show the latest closing, whatever the filters.
   useEffect(() => {
     let active = true;
     closingApi.list(new URLSearchParams({ limit: "1" }))
       .then((result) => (result.data[0] ? closingApi.detail(result.data[0]._id) : null))
-      .then((result) => { if (active) setLatest(result?.closing ?? null); })
+      .then((result) => { if (active) setLatest(result?.reported ?? null); })
       .catch(() => undefined);
     closingApi.supervisors().then((list) => { if (active) setSupervisors(list); }).catch(() => undefined);
     return () => { active = false; };
-  }, [refresh]);
+  }, [refresh, moved]);
 
   const reload = useCallback(() => setRefresh((value) => value + 1), []);
   const filter = (key: keyof typeof NO_FILTER, value: string) => { setPage(1); setFilters((current) => ({ ...current, [key]: value })); };

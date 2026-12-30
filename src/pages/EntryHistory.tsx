@@ -7,7 +7,7 @@ import { useState, useEffect, useRef } from "react";
 import { formatDateTimeGMT2 } from "../utils/dateUtils";
 import { serverUrl } from "../utils/constants";
 import PeriodPicker from "../components/inventory/PeriodPicker";
-import { initialPeriodSelection, usePeriodRange } from "../hooks/usePeriodRange";
+import { usePeriodRange } from "../hooks/usePeriodRange";
 import { useAuth } from "../hooks/useAuth";
 import { describePeriod, periodQuery } from "../utils/dashboardPeriod";
 import {
@@ -25,18 +25,20 @@ import {
   History,
   Filter,
   Shield, X, CheckCircle, AlertTriangle } from "lucide-react";
-import jsPDF from "jspdf";
 import { useTranslation } from "react-i18next";
 import PageHeader from "../components/ui/PageHeader";
-import { formatBusinessDay, formatNumber, formatUSD } from "../i18n/format";
+import { formatNumber, formatUSD } from "../i18n/format";
 import { activeLocale } from "../i18n/translate";
 import { serverMessage } from "../i18n/serverMessages";
-import { entryCategoryLabel, entrySourceLabel, isCarryForward, uiPaymentLabel } from "../utils/entryLabels";
-import { pdfSafe } from "../utils/pdfText";
+import { entryCategoryLabel, entrySourceLabel, uiPaymentLabel } from "../utils/entryLabels";
+import { linkedPeriod, linkedSearch } from "../utils/linkedHistory";
 import type { CountAmount, FieldChange, FieldChanges } from "../types/records";
 import { getVerifiedUserRaw } from "../lib/sessionManager";
 import PrintStatus from "../components/printing/PrintStatus";
-import { buildEntryDocument } from "../printing/cashDocuments";
+import { buildEntryDocument, type EntryPrintData } from "../printing/cashDocuments";
+import { entryPdf } from "../printing/receiptPdf";
+import { createReferenceQr } from "../printing/receiptQr";
+import { useReceiptPdf } from "../printing/useReceiptPdf";
 import { usePrintJob } from "../printing/usePrintJob";
 
 interface EditHistoryEntry {
@@ -56,9 +58,6 @@ interface Entry {
   amountUSD?: number;
   amountFC?: number;
   exchangeRate?: number;
-  /** "CASH_CARRY_FORWARD": yesterday's cash opening the day, not new money. */
-  classification?: string;
-  carryForward?: { sourceBusinessDate: string; destinationBusinessDate: string; postedAt: string };
   source: string;
   category: string;
   paymentMethod: string;
@@ -113,16 +112,7 @@ interface EntrySummary {
   paymentMethods: Record<string, EntrySummaryGroup>;
   categories: Record<string, EntrySummaryGroup>;
   sources: Record<string, EntrySummaryGroup>;
-  openingCash?: EntrySummaryGroup;
 }
-
-/** /entryhistory?date=2026-12-22 (link from a cash closing) opens that day. */
-function linkedPeriod() {
-  const date = new URLSearchParams(window.location.search).get("date") ?? "";
-  return /^\d{4}-\d{2}-\d{2}$/.test(date) ? { ...initialPeriodSelection("today"), preset: "custom" as const, custom: { from: date, to: date } } : initialPeriodSelection("today");
-}
-
-
 
 export default function EntryHistory() {
   const { t } = useTranslation();
@@ -136,7 +126,7 @@ export default function EntryHistory() {
     // null = settings not loaded yet: the printed footer then uses the translated default.
     receiptFooter: null as string | null,
   });
-  const [searchTerm, setSearchTerm] = useState("");
+  const [searchTerm, setSearchTerm] = useState(linkedSearch);
   const [selectedEntry, setSelectedEntry] = useState<Entry | null>(null);
   const [showModal, setShowModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -152,6 +142,7 @@ export default function EntryHistory() {
   });
   const [message, setMessage] = useState<string | null>(null);
   const { state: printState, busy: printBusy, run: runPrintJob } = usePrintJob();
+  const pdf = useReceiptPdf();
   const [error, setError] = useState<string | null>(null);
 
   // User state for role checking
@@ -429,85 +420,28 @@ export default function EntryHistory() {
     );
   };
 
+  const receiptData = (entry: Entry): EntryPrintData => ({
+    shop: shopSettings,
+    date: formatDate(entry.createdAt),
+    receiptNumber: entry.entryId,
+    receivedFrom: entry.receivedFrom,
+    description: entry.description,
+    source: entrySourceLabel(t, entry.source),
+    category: entryCategoryLabel(t, entry.category),
+    paymentMethod: uiPaymentLabel(t, entry.paymentMethod),
+    amount: formatOriginalAmount(entry),
+    agent: entry.createdBy?.username || t("entryHistory.notSpecified"),
+    footer: [
+      shopSettings.receiptFooter === null ? t("receipt.defaultFooter") : shopSettings.receiptFooter || t("receipt.entrySaved"),
+      t("receipt.keepAsProof"),
+    ],
+  });
+
   const printEntryReceipt = (entry: Entry) =>
-    runPrintJob(`entry:${entry.entryId}:receipt`, () =>
-      buildEntryDocument(t, {
-        shop: shopSettings,
-        date: formatDate(entry.createdAt),
-        receiptNumber: entry.entryId,
-        receivedFrom: entry.receivedFrom,
-        description: entry.description,
-        source: entrySourceLabel(t, entry.source),
-        category: entryCategoryLabel(t, entry.category),
-        paymentMethod: uiPaymentLabel(t, entry.paymentMethod),
-        amount: formatOriginalAmount(entry),
-        agent: entry.createdBy?.username || t("entryHistory.notSpecified"),
-        footer: [
-          shopSettings.receiptFooter === null ? t("receipt.defaultFooter") : shopSettings.receiptFooter || t("receipt.entrySaved"),
-          t("receipt.keepAsProof"),
-        ],
-      }, ["receipt"], "history"));
+    runPrintJob(`entry:${entry.entryId}:receipt`, async () =>
+      buildEntryDocument(t, receiptData(entry), ["receipt"], "history", await createReferenceQr(entry.entryId)));
 
-  const generateEntryPDF = (entry: Entry) => {
-    const doc = new jsPDF();
-
-    // Header
-    doc.setFontSize(20);
-    doc.text("ETS. DIEU MERCI", 105, 10, { align: "center" });
-    doc.setFontSize(10);
-    doc.text("<<Chez Dan Collection>>", 105, 15, { align: "center" });
-    const P = (text: string) => pdfSafe(text);
-    doc.setFontSize(12);
-    doc.text("RCCM: 14-A-017885", 105, 20, { align: "center" });
-    doc.text(P(`${t("entryHistory.pdf.tel")}: +243 977 771 421 / +243 853 549 102`), 105, 25, { align: "center" });
-    doc.text(P("Av Manono Coin Munama N°39,C.Kenya, Lubumbashi"), 105, 30, { align: "center" });
-
-    doc.setFontSize(16);
-    doc.text(P(t("entryHistory.pdf.title")), 105, 35, { align: "center" });
-
-    // Entry Info
-    doc.setFontSize(10);
-    doc.text(P(`${t("common.date")}: ${formatDate(entry.createdAt)}`), 20, 45);
-    doc.text(P(`${t("entryHistory.pdf.receiptNo")}: ${entry.entryId}`), 20, 52);
-    doc.text(P(`${t("sortie.paymentMethod")}: ${uiPaymentLabel(t, entry.paymentMethod).toUpperCase()}`), 20, 59);
-    doc.text(P(`${t("common.status")}: ${(entry.status === "active" ? t("common.active") : t("entryHistory.deleted")).toUpperCase()}`), 20, 66);
-
-    // Created By Info
-    doc.text(P(`${t("sortie.recordedBy")}: ${entry.createdBy?.username || t("entryHistory.notSpecified")}`), 20, 73);
-
-    // Received From Info
-    doc.setFontSize(12);
-    doc.text(P(`${t("entry.sectionSender")}:`), 20, 85);
-    doc.setFontSize(10);
-    doc.text(P(`${t("entryHistory.name")}: ${entry.receivedFrom.name}`), 20, 92);
-    doc.text(P(`${t("entryHistory.phone")}: ${entry.receivedFrom.phone}`), 20, 99);
-    if (entry.receivedFrom.email) {
-      doc.text(P(`${t("entryHistory.email")}: ${entry.receivedFrom.email}`), 20, 106);
-    }
-
-    // Entry Details
-    doc.setFontSize(12);
-    doc.text(P(`${t("entry.sectionMoney")}:`), 20, 113);
-    doc.setFontSize(10);
-    
-    let yPos = 120;
-    doc.text(P(`${t("entry.source")}: ${entrySourceLabel(t, entry.source)}`), 20, yPos); yPos += 7;
-    doc.text(P(`${t("entry.category")}: ${entryCategoryLabel(t, entry.category)}`), 20, yPos); yPos += 7;
-    doc.text(P(`${t("sortie.amount")}: ${formatOriginalAmount(entry)}`), 20, yPos); yPos += 7;
-    
-    if (entry.description) {
-      yPos += 3;
-      doc.text(P(`${t("entry.description")}: ${entry.description}`), 20, yPos); yPos += 10;
-    }
-
-    // Footer
-    doc.setFontSize(10);
-    doc.text(P(t("entryHistory.pdf.saved")), 105, yPos + 20, { align: "center" });
-    doc.text(P(t("receipt.keepAsProof")), 105, yPos + 30, { align: "center" });
-    doc.text(P(t("receipt.thanksTrust")), 105, yPos + 40, { align: "center" });
-
-    doc.save(`entry-${entry.entryId}.pdf`);
-  };
+  const sendEntryPDF = (entry: Entry) => pdf.send(async () => entryPdf(t, receiptData(entry), await createReferenceQr(entry.entryId)));
 
   const viewEntryDetails = (entry: Entry) => {
     setSelectedEntry(entry);
@@ -689,11 +623,6 @@ export default function EntryHistory() {
             <span className="metric-value num">{Object.keys(summary.paymentMethods || {}).length}</span>
           </div>
         </div>
-        {summary.openingCash && summary.openingCash.count > 0 && (
-          <p className="alert alert-info"><span>
-            <strong>{t("cashClosing.opening")} : <span className="num">{formatCurrency(summary.openingCash.amount)}</span></strong> — {t("entryHistory.openingNote")}
-          </span></p>
-        )}
         {summary.paymentMethods && Object.keys(summary.paymentMethods).length > 0 && (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
             {Object.entries(summary.paymentMethods as Record<string, CountAmount>).map(([method, data]) => (
@@ -803,10 +732,8 @@ export default function EntryHistory() {
                 <tr key={entry._id}>
                   <td className="is-text mono whitespace-nowrap"><strong>{entry.entryId}</strong></td>
                   <td className="is-text">
-                    {isCarryForward(entry) ? <span className="badge badge-info">{t("entryValues.carryForward")}</span> : <>
-                      <div className="text-gray-900">{entry.receivedFrom.name}</div>
-                      <div className="text-xs text-gray-500 whitespace-nowrap">{entry.receivedFrom.phone}</div>
-                    </>}
+                    <div className="text-gray-900">{entry.receivedFrom.name}</div>
+                    <div className="text-xs text-gray-500 whitespace-nowrap">{entry.receivedFrom.phone}</div>
                   </td>
                   <td className="is-text">{entrySourceLabel(t, entry.source)}</td>
                   <td className="is-text">{entryCategoryLabel(t, entry.category)}</td>
@@ -826,12 +753,12 @@ export default function EntryHistory() {
                           <Eye aria-hidden="true" /><span className="ui-action-label">{t("common.details")}</span>
                         </button>
                       )}
-                      {!showEditedEntries && !isCarryForward(entry) && (
+                      {!showEditedEntries && (
                         <>
                           <button type="button" aria-label={t("entryHistory.editEntry")} title={t("entryHistory.editEntry")} onClick={() => openEditModal(entry)} disabled={entry.status === "deleted"} className="btn btn-ghost btn-sm">
                             <Edit aria-hidden="true" /><span className="ui-action-label">{t("common.edit")}</span>
                           </button>
-                          <button type="button" aria-label={t("entryHistory.downloadPdf")} title={t("entryHistory.downloadPdf")} onClick={() => generateEntryPDF(entry)} className="btn btn-ghost btn-sm">
+                          <button type="button" aria-label={t("receiptPdf.send")} title={t("receiptPdf.send")} disabled={pdf.busy} onClick={() => void sendEntryPDF(entry)} className="btn btn-ghost btn-sm">
                             <Download aria-hidden="true" /><span className="ui-action-label">PDF</span>
                           </button>
                           <button type="button" aria-label={t("entryHistory.printReceipt")} title={t("entryHistory.printReceipt")} disabled={printBusy} onClick={() => void printEntryReceipt(entry)} className="btn btn-ghost btn-sm">
@@ -885,18 +812,14 @@ export default function EntryHistory() {
                 )}
               </dl>
 
-              {isCarryForward(selectedEntry) && selectedEntry.carryForward && (
-                <p className="alert alert-info"><span>{t("entryHistory.carryForwardDetail", { date: formatBusinessDay(selectedEntry.carryForward.sourceBusinessDate), posted: formatDate(selectedEntry.carryForward.postedAt) })}</span></p>
-              )}
-
-              {!isCarryForward(selectedEntry) && <section className="form-section">
+              <section className="form-section">
                 <h4 className="section-title flex items-center gap-2"><User className="w-4 h-4" aria-hidden="true" />{t("entry.sectionSender")}</h4>
                 <dl className="grid grid-cols-2 gap-3 text-sm">
                   <div><dt className="text-gray-500">{t("entryHistory.name")}</dt><dd className="font-medium">{selectedEntry.receivedFrom.name}</dd></div>
                   <div><dt className="text-gray-500">{t("entryHistory.phone")}</dt><dd className="font-medium">{selectedEntry.receivedFrom.phone}</dd></div>
                   {selectedEntry.receivedFrom.email && <div className="col-span-2"><dt className="text-gray-500">{t("entryHistory.email")}</dt><dd className="font-medium">{selectedEntry.receivedFrom.email}</dd></div>}
                 </dl>
-              </section>}
+              </section>
 
               <section className="form-section">
                 <h4 className="section-title flex items-center gap-2"><DollarSign className="w-4 h-4" aria-hidden="true" />{t("entry.sectionMoney")}</h4>
@@ -913,11 +836,9 @@ export default function EntryHistory() {
             <PrintStatus state={printState} />
             <footer className="dialog-foot flex-wrap">
               <button type="button" onClick={() => setShowModal(false)} className="btn btn-secondary">{t("common.close")}</button>
-              {!isCarryForward(selectedEntry) && <>
               <button type="button" onClick={() => openEditModal(selectedEntry)} disabled={selectedEntry.status === "deleted"} className="btn btn-secondary"><Edit aria-hidden="true" />{t("entryHistory.editEntry")}</button>
-              <button type="button" onClick={() => generateEntryPDF(selectedEntry)} className="btn btn-secondary"><Download aria-hidden="true" />{t("entryHistory.downloadPdf")}</button>
+              <button type="button" disabled={pdf.busy} onClick={() => void sendEntryPDF(selectedEntry)} className="btn btn-secondary"><Download aria-hidden="true" />{t("receiptPdf.send")}</button>
               <button type="button" disabled={printBusy} onClick={() => void printEntryReceipt(selectedEntry)} className="btn btn-primary"><Printer aria-hidden="true" />{t("entryHistory.printReceipt")}</button>
-              </>}
             </footer>
           </div>
         </Dialog>

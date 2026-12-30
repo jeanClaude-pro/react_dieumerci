@@ -39,6 +39,7 @@ const AdminPanel = lazy(() => import("./pages/admin/AdminPanel"));
 const CashClosing = lazy(() => import("./pages/cashClosing/CashClosing"));
 const SaleEditApprovals = lazy(() => import("./pages/admin/SaleEditApprovals"));
 const ReceiptScannerPage = lazy(() => import("./components/ReceiptScannerPage"));
+const ReceiptSearch = lazy(() => import("./pages/receipts/ReceiptSearch"));
 const Remboursements = lazy(() => import("./pages/Remboursements"));
 const Dashboard = lazy(() => import("./pages/dashboard/Dashboard"));
 const AuditLog = lazy(() => import("./pages/audit/AuditLog"));
@@ -200,6 +201,10 @@ export default function App() {
                       <RequireModule module="/payment-verification"><ReceiptScannerPage key="verify" mode="verify" /></RequireModule>
                     </RequireAuth>
                   }
+                />
+                <Route
+                  path="/receipt-search"
+                  element={<RequireAuth><RequireRole roles={["admin"]}><ReceiptSearch /></RequireRole></RequireAuth>}
                 />
                 <Route
                   path="/dashboard"

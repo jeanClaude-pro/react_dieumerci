@@ -6,6 +6,9 @@ import i18n from "./index";
  * Generated from jean-server routes (see /server.* keys).
  */
 const EXACT: Record<string, string> = {
+  "Aucun reçu ne correspond à ce code ou à ce numéro": "receiptNotFound",
+  "La recherche du reçu a échoué": "receiptLookupFailed",
+  "Choix invalide pour l'argent de la caisse": "closingChoiceInvalid",
   "Le nom de la boutique doit comporter entre 2 et 80 caractères": "shopNameInvalid",
   "Une boutique porte déjà ce nom": "shopExists",
   "Boutique introuvable": "shopNotFound",

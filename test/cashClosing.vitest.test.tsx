@@ -6,6 +6,8 @@ import { AuthContext } from "../src/context/auth-context";
 import { notificationTexts } from "../src/notifications/presentation";
 import CashClosing from "../src/pages/cashClosing/CashClosing";
 import i18n from "../src/i18n";
+import type { ClosingDetail } from "../src/cashClosing/api";
+import { buildClosingDocument, closingPdf } from "../src/cashClosing/closingDocument";
 import type { Role } from "../src/types/auth";
 
 type Handler = (method: string, path: string, body: Record<string, unknown> | null, headers: Headers) => unknown;
@@ -162,8 +164,10 @@ const full = (extra = {}) => ({
     awaitingPayment: zero, awaitingExpenses: zero, nonCashSales: { ...zero, usd: 200, count: 1 }, nonCashEntries: zero, nonCashExpenses: zero },
   ...extra,
 });
+/** As GET /analytics/summary gives it for that day. */
+const report = { totalSales: 4, totalRevenue: 5200, totalCustomers: 3, unitsSold: 9, averageTicket: 1300, openingCash: 0, totalEntries: 0, entryCount: 0, totalValidatedExpenses: 0, validatedExpenseCount: 0, netCash: 5200, paymentMethods: [{ _id: "cash", count: 3, amount: 5000 }, { _id: "transfer", count: 1, amount: 200 }] };
 const detail = (closing: ReturnType<typeof full>, extra = {}) => ({
-  today: "2026-12-22", closing, live: { theoreticalNetCashUSD: 5200, expectedNativeUSD: 5000, expectedNativeFC: 0 }, correctionPending: false,
+  today: "2026-12-22", closing, reported: closing, report, live: { theoreticalNetCashUSD: 5200, expectedNativeUSD: 5000, expectedNativeFC: 0 }, correctionPending: false,
   carryForward: { destinationDate: "2026-12-22", lastDate: "2027-01-22", entries: [] }, events: [], ...extra,
 });
 const pagination = { page: 1, limit: 15, totalRecords: 1, totalPages: 1, hasNextPage: false, hasPreviousPage: false };
@@ -193,6 +197,7 @@ test("everything is in dollars; only a closing made earlier still shows its fran
   const amounts = () => within(screen.getByRole("dialog")).getAllByRole("row").flatMap((row) => row.querySelector("td")?.textContent ?? []);
   expect(amounts()).toEqual([
     "$4,850.00", "$5,200.00", "−$350.00", // counted − net cash = closing
+    "$0.00", "$5,200.00", "$0.00", "$0.00", "$5,200.00", // the report of the day
     "$0.00", "$5,000.00", "$0.00", "$0.00", "$5,000.00", "−$150.00", // the drawer, and what stays unexplained
   ]);
   expect(document.body).not.toHaveTextContent(/\bFC\b|francs?|devise/i);
@@ -226,14 +231,14 @@ test("the cash becomes the next day's entry: explained, sent once, then linked",
   handler = adminApi(() => state, () => new Promise((resolve) => { finish = resolve; }));
   const actor = open("admin", `/reports/cash-closing?closing=${ID}`);
   const dialog = await settle(actor);
-  for (const text of ["$4,850.00", "mardi 22 décembre 2026", "Ce n'est pas une nouvelle recette"]) expect(dialog).toHaveTextContent(text);
+  for (const text of ["$4,850.00", "mardi 22 décembre 2026", "compté une seule fois"]) expect(dialog).toHaveTextContent(text);
   expect(within(dialog).getByRole("radio", { name: /Entrée du lendemain/ })).toBeChecked();
   await actor.dblClick(within(dialog).getByRole("button", { name: "Confirmer l'entrée" }));
   expect(sent("POST", `/cash-closings/${ID}/carry-forward`).map((call) => call.body)).toEqual([{}]);
   state = detail(full({ carryForwardStatus: "carried_forward", carryForwardBusinessDate: "2026-12-22", carriedForwardUSD: 4850, carriedForwardFC: 0, carriedForwardByName: "Patron", carriedForwardAt: "2026-12-22T06:00:00Z" }),
     { carryForward: { destinationDate: "2026-12-22", lastDate: "2027-01-22", entries: [{ _id: "e", entryId: "REPORT-2026-12-21-2026-12-22-USD", status: "active", enteredAmount: 4850, enteredCurrency: "USD" }] } });
   await act(async () => finish({ closing: state.closing }));
-  expect(await screen.findByRole("link", { name: "REPORT-2026-12-21-2026-12-22-USD" })).toHaveAttribute("href", "/entryhistory?date=2026-12-22");
+  expect(await screen.findByText("REPORT-2026-12-21-2026-12-22-USD")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Décider de cette caisse" })).not.toBeInTheDocument();
 });
 
@@ -258,6 +263,62 @@ test("a day is chosen on the calendar; a day already open asks for a reason", as
   await actor.click(confirm);
   await waitFor(() => expect(sent("POST", `/cash-closings/${ID}/carry-forward`).map((call) => call.body)).toEqual([
     { destinationDate: "2026-12-26" }, { destinationDate: "2026-12-26", confirmDestination: true, reason: "Week-end" }]));
+});
+
+test("the amounts shown are those of the report, not those kept from the count", async () => {
+  const kept = full({ reviewRequired: true });
+  const now = { ...kept, theoreticalNetCashUSD: 5230, discrepancyUSD: -380, breakdown: { ...kept.breakdown, cashEntries: { count: 1, usd: 30, nativeUSD: 30, nativeFC: 0 } } };
+  handler = adminApi(() => detail(kept, { reported: now, report: { ...report, openingCash: 300, totalEntries: 30, entryCount: 1, totalValidatedExpenses: 300, validatedExpenseCount: 2, netCash: 5230 }, live: { theoreticalNetCashUSD: 5230, expectedNativeUSD: 5030, expectedNativeFC: 0 } }));
+  open("admin", `/reports/cash-closing?closing=${ID}`);
+  const day = await screen.findByRole("table", { name: "Rapport de la journée" });
+  expect(within(day).getAllByRole("row").map((row) => row.textContent)).toEqual(["Rapport de la journéeUSD", "Caisse de départ$300.00", "+ Revenu des ventes · 4$5,200.00", "+ Entrées d'argent · 1$30.00", "− Dépenses validées · 2$300.00", "Trésorerie nette$5,230.00"]);
+  expect(screen.getByRole("table", { name: "Clôture de caisse" })).toHaveTextContent(/\$5,230\.00.*−\$380\.00/);
+  expect(await screen.findByRole("region", { name: /Dernière clôture/ })).toHaveTextContent(/\$5,230\.00/);
+  for (const name of ["Imprimer", "Envoyer en PDF"]) expect(within(screen.getByRole("dialog")).getByRole("button", { name })).toBeDisabled();
+});
+
+test("only a validated closing is printed or sent, with the amounts read again from the server", async () => {
+  let current = detail(full({ status: "submitted", carryForwardStatus: "none" }));
+  handler = adminApi(() => current);
+  open("admin", `/reports/cash-closing?closing=${ID}`);
+  await screen.findByRole("button", { name: "Valider" });
+  expect(screen.queryByRole("button", { name: "Imprimer" })).not.toBeInTheDocument();
+  cleanup();
+  current = detail(full({ carryForwardStatus: "carried_forward", carryForwardBusinessDate: "2026-12-22" }));
+  open("admin", `/reports/cash-closing?closing=${ID}`);
+  expect(await screen.findByRole("button", { name: "Imprimer" })).toBeEnabled();
+  expect(screen.getByRole("button", { name: "Envoyer en PDF" })).toBeEnabled();
+});
+
+test("the printed closing and its PDF carry the same amounts as the screen", () => {
+  const shop = { shopName: "ETS. DIEU MERCI", shopAddress: "A", shopNumber: "1" };
+  const data = detail(full({ carryForwardStatus: "carried_forward", carryForwardBusinessDate: "2026-12-22" })) as unknown as ClosingDetail;
+  const { sections } = buildClosingDocument(i18n.t, shop, data);
+  expect(sections).toHaveLength(1);
+  const page = closingPdf(i18n.t, shop, data);
+  for (const text of ["$4,850.00", "$5,200.00", "−$350.00", "$5,000.00", "−$150.00", "Awa", "Patron", "Caisse de départ du mardi 22 décembre 2026"]) {
+    expect(sections[0].html).toContain(text);
+    expect(JSON.stringify(page)).toContain(text);
+  }
+  expect(JSON.stringify(page)).not.toMatch(/undefined|NaN/);
+});
+
+test("validating decides in one step where the money goes: the next day, another one, or taken", async () => {
+  const waiting = () => detail(full({ status: "submitted", carryForwardStatus: "none" }));
+  handler = adminApi(waiting, () => ({ closing: full() }));
+  const actor = open("admin", `/reports/cash-closing?closing=${ID}`);
+  const validate = async (radio?: RegExp, day?: string) => {
+    await actor.click(await screen.findByRole("button", { name: "Valider" }));
+    const dialog = screen.getByRole("dialog", { name: "Valider la clôture" });
+    if (radio) await actor.click(within(dialog).getByRole("radio", { name: radio }));
+    if (day) fireEvent.change(within(dialog).getByLabelText(/Jour où cet argent/), { target: { value: day } });
+    await actor.click(within(dialog).getByRole("button", { name: "Valider" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Valider la clôture" })).not.toBeInTheDocument());
+  };
+  await validate();
+  await validate(/Entrée d'un autre jour/, "2026-12-26");
+  await validate(/Marquer comme retirée/);
+  expect(sent("POST", `/cash-closings/${ID}/validate`).map((call) => call.body)).toEqual([{ cash: "carry" }, { cash: "carry", destinationDate: "2026-12-26" }, { cash: "taken", note: "" }]);
 });
 
 test("the cash is marked as taken, with an optional note", async () => {

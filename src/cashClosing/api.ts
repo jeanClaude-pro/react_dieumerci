@@ -80,7 +80,8 @@ export interface FullClosing extends ClosingRow {
   withdrawnAt?: string | null;
   withdrawalNote?: string;
   breakdown: {
-    netCash: { sales: number; entries: number; expenses: number; netUSD: number };
+    /** `opening`: absent on closings made before the starting cash was counted in. */
+    netCash: { opening?: number; sales: number; entries: number; expenses: number; netUSD: number };
     openingKnown: boolean;
     opening: CashLine;
     cashSales: CashLine;
@@ -118,9 +119,29 @@ export interface OpeningEntry {
   enteredCurrency: "USD" | "FC";
 }
 
+/** The day under "Rapports", from the same calculation as GET /analytics/summary. */
+export interface DayReport {
+  totalSales: number;
+  totalRevenue: number;
+  totalCustomers: number;
+  unitsSold: number;
+  averageTicket: number;
+  openingCash: number;
+  totalEntries: number;
+  entryCount: number;
+  totalValidatedExpenses: number;
+  validatedExpenseCount: number;
+  netCash: number;
+  paymentMethods: { _id: string; count: number; amount: number }[];
+}
+
 export interface ClosingDetail {
   today: string;
+  /** As recorded at the count, or at its last revision. */
   closing: FullClosing;
+  /** The same closing with the amounts of the reports now: the one to show. */
+  reported: FullClosing;
+  report: DayReport;
   live: { theoreticalNetCashUSD: number; expectedNativeUSD: number; expectedNativeFC: number };
   correctionPending: boolean;
   /** Next day, and the last day that can be chosen. */

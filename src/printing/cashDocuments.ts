@@ -63,12 +63,16 @@ function entryBody(t: TFunction, data: EntryPrintData, stub: boolean): string {
       <div class="box is-centered">${line(t("receipt.recordedBy"), data.agent.toUpperCase())}</div>`;
 }
 
+/** Finds the entry again (administrators, "Rechercher un reçu"). */
+const entryQrBlock = (t: TFunction, qr: QrImage) => `<div class="receipt-qr">${qrImageHtml(qr, t("receiptPdf.qrAlt"))}</div>`;
+
 /** Cash-in receipt and/or stub. `history` uses the compact layout of the reprint. */
 export function buildEntryDocument(
   t: TFunction,
   data: EntryPrintData,
   kinds: Array<"receipt" | "stub">,
   layout: "cashier" | "history" = "cashier",
+  qr?: QrImage,
 ): PrintDocument {
   const look = layout === "history" ? { watermark: true } : { large: true };
   const build = {
@@ -76,12 +80,14 @@ export function buildEntryDocument(
       ${info(t, data)}
       <div class="title-bar is-strong">${escapeHtml(t("receipt.entryConfirmed"))}</div>
       ${entryBody(t, data, false)}
+      ${qr ? entryQrBlock(t, qr) : ""}
       ${festiveGreetingHtml()}
       <div class="footer">${footerLines(data.footer)}</div>`,
     stub: () => `${shopHeader({ ...data.shop, shopRegistration: undefined }, t("receipt.tel"))}
       ${info(t, data)}
       <div class="title-bar">${escapeHtml(t("receipt.entryStubNo"))}${escapeHtml(data.receiptNumber)}</div>
       ${entryBody(t, data, true)}
+      ${qr ? entryQrBlock(t, qr) : ""}
       <div class="footer is-boxed">${footerLines([
         t("receipt.entryStub"),
         data.shop.shopName,

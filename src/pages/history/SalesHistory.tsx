@@ -13,7 +13,7 @@ import { useLiveRefresh } from "../../lib/live";
 import PageHeader from "../../components/ui/PageHeader";
 import { formatFC, formatNumber, formatUSD } from "../../i18n/format";
 import { serverMessage } from "../../i18n/serverMessages";
-import { pdfSafe } from "../../utils/pdfText";
+import { linkedPeriod, linkedSearch } from "../../utils/linkedHistory";
 import { WALK_IN_LABEL } from "../../utils/saleCustomer";
 import { initialPeriodSelection, usePeriodRange } from "../../hooks/usePeriodRange";
 import { describePeriod } from "../../utils/dashboardPeriod";
@@ -42,27 +42,23 @@ import {
   AlertTriangle,
   X,
 } from "lucide-react";
-import jsPDF from "jspdf";
 import {
   getItemOriginalCurrency,
   getItemOriginalTotal,
   getItemOriginalUnitPrice,
-  getItemFcTotal,
-  getItemFcUnitPrice,
-  getSaleFcTotal,
   getItemUsdTotal,
-  getItemUsdUnitPrice,
   type SaleCurrency,
 } from "../../utils/salePricing";
 import type { AppliedFilters, FieldChange, FieldChanges, SalesSummaryStats } from "../../types/records";
 import { getVerifiedUserRaw } from "../../lib/sessionManager";
 import PrintStatus from "../../components/printing/PrintStatus";
 import SalePrintButtons from "../../components/printing/SalePrintButtons";
-import { printErrorMessage } from "../../printing/printErrors";
+import { salePdf } from "../../printing/receiptPdf";
+import { useReceiptPdf } from "../../printing/useReceiptPdf";
 import { type SaleDocumentSelection } from "../../printing/printPreferences";
 import { requestReceiptToken } from "../../printing/receiptAuthorization";
-import { createReceiptQr, QR_SIZE_MM } from "../../printing/receiptQr";
-import { buildSaleDocument } from "../../printing/saleDocuments";
+import { createReceiptQr } from "../../printing/receiptQr";
+import { buildSaleDocument, type SaleReceiptData } from "../../printing/saleDocuments";
 import { usePrintJob } from "../../printing/usePrintJob";
 
 interface SaleItem {
@@ -266,7 +262,7 @@ export default function SalesHistory() {
     receiptFooter: "",
   });
   const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState("");
+  const [searchTerm, setSearchTerm] = useState(linkedSearch);
   const [selectedSale, setSelectedSale] = useState<Sale | null>(null);
   const [showModal, setShowModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -292,7 +288,7 @@ export default function SalesHistory() {
   const [timeframeType, setTimeframeType] = useState<
     "custom" | "day" | "month" | "year" | "today"
   >("today");
-  const [periodSelection, setPeriodSelection] = useState(() => initialPeriodSelection("today"));
+  const [periodSelection, setPeriodSelection] = useState(linkedPeriod);
   const periodRange = usePeriodRange(periodSelection);
   
   // Query parameters for timeframe
@@ -330,6 +326,7 @@ export default function SalesHistory() {
   const [selectedOverrideIds, setSelectedOverrideIds] = useState<Set<string>>(new Set());
   const [overrideSubmitting, setOverrideSubmitting] = useState(false);
   const { state: printState, busy: printBusy, run: runPrintJob } = usePrintJob();
+  const pdf = useReceiptPdf();
 
   // Fetch current user on component mount
   // Latest fetchCurrentUser for the effect below (its trigger list stays unchanged).
@@ -716,21 +713,6 @@ export default function SalesHistory() {
   const formatCurrency = (amount: number) => formatUSD(amount);
   const formatFc = (amount: number) => formatFC(amount);
 
-  const compactDualUnit = (item: SaleItem, saleRate?: number) => {
-    const fc = getItemFcUnitPrice(item, saleRate);
-    return `${getItemUsdUnitPrice(item).toFixed(2)}$${fc === undefined ? "" : ` / ${formatFc(fc)}`}`;
-  };
-
-  const compactDualTotal = (item: SaleItem, saleRate?: number) => {
-    const fc = getItemFcTotal(item, saleRate);
-    return `${getItemUsdTotal(item).toFixed(2)}$${fc === undefined ? "" : ` / ${formatFc(fc)}`}`;
-  };
-
-  const compactDualSaleTotal = (total: number, items: SaleItem[], saleRate?: number) => {
-    const fc = getSaleFcTotal(total, items, saleRate);
-    return `${total.toFixed(2)}$${fc === undefined ? "" : ` / ${formatFc(fc)}`}`;
-  };
-
   const formatOriginalItemUnitPrice = (item: SaleItem) =>
     getItemOriginalCurrency(item) === "FC"
       ? formatFc(getItemOriginalUnitPrice(item))
@@ -848,134 +830,28 @@ export default function SalesHistory() {
 
   fetchScanStatsRef.current = fetchScanStats;
 
+  const receiptData = (sale: Sale): SaleReceiptData => ({
+    ...shopSettings,
+    customerName: receiptCustomerName(sale),
+    customerPhone: sale.customer.phone,
+    customerEmail: sale.customer.email,
+    items: sale.items,
+    subtotal: sale.subtotal,
+    total: sale.total,
+    exchangeRate: sale.exchangeRate,
+    paymentMethod: sale.paymentMethod,
+    salesPerson: sale.salesPerson || t("entryHistory.notSpecified"),
+    date: formatDate(sale.createdAt),
+    receiptNumber: sale.saleId,
+  });
+
   const printSale = (sale: Sale, selection: SaleDocumentSelection) =>
     runPrintJob(`sale:${sale._id}:${selection}`, async () => {
       const qr = await getReceiptQr(sale);
-      return buildSaleDocument(t, {
-        ...shopSettings,
-        customerName: receiptCustomerName(sale),
-        customerPhone: sale.customer.phone,
-        customerEmail: sale.customer.email,
-        items: sale.items,
-        subtotal: sale.subtotal,
-        total: sale.total,
-        exchangeRate: sale.exchangeRate,
-        paymentMethod: sale.paymentMethod,
-        salesPerson: sale.salesPerson || t("entryHistory.notSpecified"),
-        date: formatDate(sale.createdAt),
-        receiptNumber: sale.saleId,
-      }, qr, selection);
+      return buildSaleDocument(t, receiptData(sale), qr, selection);
     });
 
-  const generateReceiptPDF = async (sale: Sale) => {
-    let qrDataUrl: string;
-    try {
-      ({ dataUrl: qrDataUrl } = await getReceiptQr(sale));
-    } catch (error) {
-      setError(printErrorMessage(error));
-      return;
-    }
-    const doc = new jsPDF();
-
-    // Header
-    doc.setFontSize(20);
-    doc.text("ETS. DIEU MERCI", 105, 10, { align: "center" });
-    doc.setFontSize(10);
-    doc.text("<<Chez Dan Collection>>", 105, 15, { align: "center" });
-    const P = (text: string) => pdfSafe(text);
-    doc.setFontSize(12);
-    doc.text("RCCM: 14-A-017885", 105, 20, { align: "center" });
-    doc.text(P(`${t("entryHistory.pdf.tel")}: +243 977 771 421 / +243 853 549 102`), 105, 25, {
-      align: "center",
-    });
-    doc.text(P("Av Manono Coin Munama N°39,C.Kenya, Lubumbashi"), 105, 30, {
-      align: "center",
-    });
-
-    doc.setFontSize(16);
-    doc.text(P(t("newSale.receipt.title")), 105, 35, { align: "center" });
-
-    // Sale Info
-    doc.setFontSize(10);
-    doc.text(P(`${t("common.date")}: ${formatDate(sale.createdAt)}`), 20, 45);
-    doc.text(P(`${t("entryHistory.pdf.receiptNo")}: ${sale.saleId}`), 20, 52);
-    doc.text(P(`${t("entryHistory.col.payment")}: ${t(`payment.${sale.paymentMethod}`, { defaultValue: sale.paymentMethod }).toUpperCase()}`), 20, 59);
-    doc.text(P(`${t("common.status")}: ${t(`salesHistory.status.${sale.status}`, { defaultValue: sale.status }).toUpperCase()}`), 20, 66);
-
-    // Sales Person Info
-    doc.text(P(`${t("newSale.receipt.agent")}: ${sale.salesPerson || t("entryHistory.notSpecified")}`), 20, 73);
-
-    // Customer Info
-    doc.setFontSize(12);
-    doc.text(P(`${t("salesHistory.customerInfo")}:`), 20, 85);
-    doc.setFontSize(10);
-    doc.text(P(`${t("entryHistory.name")}: ${receiptCustomerName(sale)}`), 20, 92);
-    if (sale.customer.phone) {
-      doc.text(P(`${t("entryHistory.phone")}: ${sale.customer.phone}`), 20, 99);
-    }
-    if (sale.customer.email) {
-      doc.text(P(`${t("entryHistory.email")}: ${sale.customer.email}`), 20, 106);
-    }
-
-    // Items
-    doc.setFontSize(12);
-    doc.text(P(`${t("salesHistory.col.items")}:`), 20, 113);
-    doc.setFontSize(10);
-    let yPos = 120;
-
-    sale.items.forEach((item, index) => {
-      if (yPos > 250) {
-        doc.addPage();
-        yPos = 20;
-      }
-
-      doc.text(P(`${index + 1}. ${item.name}`), 20, yPos);
-      doc.text(
-        P(`${t("salesHistory.pdf.qty")}: ${item.quantity} x ${compactDualUnit(item, sale.exchangeRate)} = ${compactDualTotal(item, sale.exchangeRate)}`),
-        25,
-        yPos + 6
-      );
-      yPos += 15;
-    });
-
-    // Totals, QR code and closing lines stay together on one page.
-    if (yPos > 200) {
-      doc.addPage();
-      yPos = 20;
-    }
-    yPos += 7;
-    doc.text(P(`${t("salesHistory.subtotal")} ${compactDualSaleTotal(sale.subtotal, sale.items, sale.exchangeRate)}`), 20, yPos);
-    doc.text(P(`${t("common.total")}: ${compactDualSaleTotal(sale.total, sale.items, sale.exchangeRate)}`), 20, yPos + 5);
-    doc.addImage(qrDataUrl, "PNG", 105 - QR_SIZE_MM / 2, yPos + 8, QR_SIZE_MM, QR_SIZE_MM);
-    yPos += QR_SIZE_MM - 25; // the lines below were placed for a 25 mm code
-    doc.setFontSize(8);
-    doc.setFont("helvetica", "bold");
-    doc.text(P(t("newSale.receipt.promoTitle")), 105, yPos + 37, { align: "center" });
-    doc.setFont("helvetica", "normal");
-    doc.text(P(t("newSale.receipt.promoBody")), 105, yPos + 41, { align: "center" });
-    doc.setFont("helvetica", "bold");
-    doc.text("WhatsApp : +243 844 311 550", 105, yPos + 45, { align: "center" });
-    yPos += 34;
-
-    // Footer
-    doc.setFontSize(10);
-    doc.text(P(t("salesHistory.pdf.thanks")), 105, yPos + 20, {
-      align: "center",
-    });
-    doc.text(
-      P(t("salesHistory.pdf.noReturn")),
-      105,
-      yPos + 30,
-      {
-        align: "center",
-      }
-    );
-    doc.text(P(t("salesHistory.pdf.seeYou")), 105, yPos + 40, {
-      align: "center",
-    });
-
-    doc.save(`receipt-${sale.saleId}.pdf`);
-  };
+  const generateReceiptPDF = (sale: Sale) => pdf.send(async () => salePdf(t, receiptData(sale), await getReceiptQr(sale)));
 
   const viewSaleDetails = (sale: Sale) => {
     setSelectedSale(sale);
@@ -1554,7 +1430,7 @@ export default function SalesHistory() {
                               </button>}
                               {canReprintSale(sale) && (
                                 <>
-                                  <button type="button" aria-label={t("salesHistory.downloadPdf")} title={t("salesHistory.downloadPdf")} onClick={() => generateReceiptPDF(sale)} className="btn btn-ghost btn-sm">
+                                  <button type="button" aria-label={t("receiptPdf.send")} title={t("receiptPdf.send")} disabled={pdf.busy} onClick={() => void generateReceiptPDF(sale)} className="btn btn-ghost btn-sm">
                                     <Download aria-hidden="true" /><span className="ui-action-label">PDF</span>
                                   </button>
                                   <button type="button" aria-label={t("entryHistory.printReceipt")} title={t("entryHistory.printReceipt")} disabled={printBusy} onClick={() => void printSale(sale, "receipt")} className="btn btn-ghost btn-sm">
@@ -1667,7 +1543,7 @@ export default function SalesHistory() {
             <footer className="dialog-foot flex-wrap">
               <button type="button" onClick={() => setShowModal(false)} className="btn btn-ghost">{t("common.close")}</button>
               {canEditSales && <button type="button" onClick={() => openEditModal(selectedSale)} disabled={editLocked(selectedSale)} className="btn btn-secondary"><Edit aria-hidden="true" />{t("salesHistory.editSale")}</button>}
-              {canReprintSale(selectedSale) && <button type="button" onClick={() => generateReceiptPDF(selectedSale)} className="btn btn-secondary"><Download aria-hidden="true" />{t("entryHistory.downloadPdf")}</button>}
+              {canReprintSale(selectedSale) && <button type="button" disabled={pdf.busy} onClick={() => void generateReceiptPDF(selectedSale)} className="btn btn-secondary"><Download aria-hidden="true" />{t("receiptPdf.send")}</button>}
               {canReprintSale(selectedSale) && <SalePrintButtons disabled={printBusy} onPrint={(selection) => void printSale(selectedSale, selection)} />}
             </footer>
           </div>

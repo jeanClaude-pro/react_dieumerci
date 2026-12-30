@@ -31,6 +31,8 @@ interface AnalyticsData {
   totalValidatedExpenses: number;
   totalEntries: number;
   entryCount: number;
+  /** Cash of a validated closing the period starts with: in the net cash, beside the entries. */
+  openingCash?: number;
   netRevenue: number;
   averageTicket?: number;
   unitsSold?: number;
@@ -339,7 +341,7 @@ export default function Analytics() {
                 delta={trends?.revenueGrowth} hint={t("reports.kpi.revenueHint")} />
               <KpiCard icon={<CircleArrowDown />} label={t("reports.kpi.entries")} value={formatUSD(analytics.totalEntries)}
                 delta={trends?.entryGrowth ?? change(analytics.totalEntries, previous?.totalEntries)}
-                extra={<span className="kpi-tag">{t("reports.kpi.entriesCount", { count: analytics.entryCount })}</span>}
+                extra={<><span className="kpi-tag">{t("reports.kpi.entriesCount", { count: analytics.entryCount })}</span>{Boolean(analytics.openingCash) && <span className="kpi-tag num">+ {t("reports.bridge.opening")} {formatUSD(analytics.openingCash)}</span>}</>}
                 hint={t("reports.kpi.entriesHint")} />
               <KpiCard icon={<Receipt />} label={t("reports.kpi.expenses")} value={formatUSD(analytics.totalValidatedExpenses)}
                 delta={trends?.expenseGrowth} inverseDelta hint={t("reports.kpi.expensesHint")} />
@@ -368,7 +370,7 @@ export default function Analytics() {
       ) : (
         <div className={`reports-body ${loading ? "is-refreshing" : ""}`} aria-busy={loading}>
           <div className="reports-grid">
-            <CashBridge cash={{ revenue: analytics.totalRevenue, entries: analytics.totalEntries, expenses: analytics.totalValidatedExpenses, netCash: analytics.netRevenue }} />
+            <CashBridge cash={{ opening: analytics.openingCash ?? 0, revenue: analytics.totalRevenue, entries: analytics.totalEntries, expenses: analytics.totalValidatedExpenses, netCash: analytics.netRevenue }} />
             <div className="reports-side">
               <section className="card report-panel" aria-labelledby="position-title">
                 <header className="card-header">

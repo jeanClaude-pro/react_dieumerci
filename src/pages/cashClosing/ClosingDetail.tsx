@@ -1,11 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AlertTriangle, CalendarDays, Check, CornerDownRight, HandCoins, PencilLine, RefreshCw, Scale, Sunrise, X } from "lucide-react";
+import { AlertTriangle, CalendarDays, Check, CornerDownRight, HandCoins, PencilLine, Printer, RefreshCw, Scale, Send, Sunrise, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
 import Dialog from "../../components/ui/Dialog";
 import { ErrorState, Skeleton } from "../../components/ui/States";
-import { closingApi, type CashLine, type ClosingDetail as Detail, type ClosingEvent, type FullClosing } from "../../cashClosing/api";
+import { buildClosingDocument, closingPdf, reportLines } from "../../cashClosing/closingDocument";
+import PrintStatus from "../../components/printing/PrintStatus";
+import { useLiveRefresh } from "../../lib/live";
+import { loadShop } from "../../printing/shop";
+import { usePrintJob } from "../../printing/usePrintJob";
+import { useReceiptPdf } from "../../printing/useReceiptPdf";
+import { closingApi, type CashLine, type DayReport, type ClosingDetail as Detail, type ClosingEvent, type FullClosing } from "../../cashClosing/api";
 import { inDollars, parseCash } from "../../cashClosing/logic";
 import { ApiError } from "../../lib/request";
 import { formatDateTime, formatFC, formatUSD } from "../../i18n/format";
@@ -18,16 +24,34 @@ type Destination = "next" | "day" | "taken";
 /** The rule, on three lines: counted cash − net cash = closing. */
 function Result({ closing }: { closing: FullClosing }) {
   const { t } = useTranslation();
-  const { sales, entries, expenses } = closing.breakdown.netCash;
   return (
     <table className="closing-table" aria-label={t("cashClosing.discrepancy")}>
       <tbody>
         <tr><th scope="row">{t("cashClosing.declared")}{closing.physicalCashFC > 0 && <small> · {formatUSD(closing.physicalCashUSD)} + {formatFC(closing.physicalCashFC)}</small>}</th><td className="num">{formatUSD(closing.normalizedPhysicalCashUSD)}</td></tr>
-        <tr><th scope="row"><span aria-hidden="true">− </span>{t("cashClosing.netCash")}<small className="block">{t("cashClosing.netCashDetail", { sales: formatUSD(sales), entries: formatUSD(entries), expenses: formatUSD(expenses) })}</small></th><td className="num">{formatUSD(closing.theoreticalNetCashUSD)}</td></tr>
+        <tr><th scope="row"><span aria-hidden="true">− </span>{t("cashClosing.netCash")}<small className="block">{t("cashClosing.netCashFrom")}</small></th><td className="num">{formatUSD(closing.theoreticalNetCashUSD)}</td></tr>
         <tr className="is-total"><th scope="row"><span aria-hidden="true">= </span>{t("cashClosing.discrepancy")}</th><td className="num">{signedUSD(closing.discrepancyUSD)}</td></tr>
       </tbody>
     </table>
   );
+}
+
+/** The day as the reports show it: what the net cash is made of. */
+function Report({ report }: { report: DayReport }) {
+  const { t } = useTranslation();
+  const { net, others, payments } = reportLines(t, report);
+  return <>
+    <div className="table-scroll"><table className="closing-table" aria-label={t("cashClosing.reportOfDay")}>
+      <thead><tr><th scope="col">{t("cashClosing.reportOfDay")}</th><th scope="col" className="num">USD</th></tr></thead>
+      <tbody>
+        {net.map(({ sign, label, count, value }) => <tr key={label}><th scope="row">{sign && <span aria-hidden="true">{sign} </span>}{label}{count !== undefined && <small> · {count}</small>}</th><td className="num">{value}</td></tr>)}
+        <tr className="is-total"><th scope="row">{t("cashClosing.netCash")}</th><td className="num">{formatUSD(report.netCash)}</td></tr>
+      </tbody>
+    </table></div>
+    <details className="closing-more">
+      <summary>{t("cashClosing.reportMore")}</summary>
+      <dl className="debt-list">{[...others, ...payments].map(([label, value]) => <div key={label}><dt>{label}</dt><dd className="num">{value}</dd></div>)}</dl>
+    </details>
+  </>;
 }
 
 /** What the drawer should hold, in dollars: francs received or spent are converted. Explains the closing. */
@@ -118,14 +142,27 @@ export default function ClosingDetail({ id, onClose, onChanged }: { id: string; 
     }
   }, [id]);
   useEffect(() => { void load(); }, [load]);
+  // Open beside the reports, both move together.
+  useLiveRefresh(["sales", "entries", "expenses"], () => { if (!sending.current) void load(); });
+  const { state: printState, busy: printing, run: runPrintJob } = usePrintJob();
+  const pdf = useReceiptPdf();
+  /** Read again first: what is printed or sent is what the server says now. */
+  const fresh = async () => {
+    const [next, shop] = await Promise.all([closingApi.detail(id), loadShop()]);
+    setDetail(next);
+    if (next.closing.status !== "validated" || next.closing.reviewRequired) throw new Error(t("cashClosing.document.notReady"));
+    return { next, shop };
+  };
 
   const closing = detail?.closing;
+  /** What is shown: the amounts of the reports. `closing` keeps those of the count. */
+  const shown = detail?.reported;
   const rate = closing?.exchangeRateSnapshot.rate;
   const open = (next: Action) => {
     setActionError("");
     if (closing && next === "correction") { setUSD(String(inDollars(closing.physicalCashUSD, closing.physicalCashFC, rate))); }
     if (closing && next === "adjust-opening") { setUSD(String(inDollars(closing.carriedForwardUSD ?? 0, closing.carriedForwardFC ?? 0, rate))); setDay(closing.carryForwardBusinessDate ?? ""); }
-    if (next === "settle") { setDestination("next"); setDay(""); setMustConfirm(false); }
+    if (next === "settle" || next === "validate") { setDestination("next"); setDay(""); setMustConfirm(false); }
     setAction(next);
   };
   const usdValue = parseCash(usd);
@@ -144,10 +181,11 @@ export default function ClosingDetail({ id, onClose, onChanged }: { id: string; 
       const body = action === "correction" ? { ...amounts, observations: closing.observations, reason }
         : action === "adjust-opening" ? { ...amounts, destinationDate: day, reason }
         : step === "withdraw" ? { note: reason }
+        : action === "validate" ? { cash: destination === "taken" ? "taken" : "carry", ...(destination === "taken" ? { note: reason } : { ...chosenDay, ...(mustConfirm ? { confirmDestination: true, reason } : {}) }) }
         : settling ? { ...chosenDay, ...(mustConfirm ? { confirmDestination: true, reason } : {}) }
         : { reason };
       await closingApi.act(closing._id, step, body);
-      toast.success(t(`cashClosing.done.${step}`));
+      toast.success(t(`cashClosing.done.${step === "validate" && destination !== "taken" ? "validate-carry" : step}`));
       setAction(null);
       onChanged();
       await load();
@@ -186,6 +224,20 @@ export default function ClosingDetail({ id, onClose, onChanged }: { id: string; 
       <span><strong>{title}</strong><small>{help}</small></span>
     </label>
   );
+  /** Where the counted money goes: decided with the validation, or after it. */
+  const settlement = (withTaken: boolean) => <>
+    <CashAmount usd={closing!.physicalCashUSD} fc={closing!.physicalCashFC} />
+    <fieldset className="choice-list">
+      <legend className="sr-only">{t("cashClosing.settle.title")}</legend>
+      {choice("next", <Sunrise />, t("cashClosing.settle.next"), longDay(range!.destinationDate))}
+      {choice("day", <CalendarDays />, t("cashClosing.settle.day"), t("cashClosing.settle.dayHelp"))}
+      {withTaken && choice("taken", <HandCoins />, t("cashClosing.settle.taken"), t("cashClosing.settle.takenHelp"))}
+    </fieldset>
+    {destination === "day" && dayInput}
+    <p className="alert alert-info"><span>{destination === "taken" ? t("cashClosing.settle.takenNote")
+      : t("cashClosing.settle.carryNote", { date: longDay(destination === "day" && dayValid ? day : range!.destinationDate) })}</span></p>
+  </>;
+  const settlementOptions = { reason: mustConfirm ? t("cashClosing.reason") : undefined, note: destination === "taken" ? t("cashClosing.settle.note") : undefined, disabled: destination === "day" && !dayValid };
   return (
     <Dialog label={t("cashClosing.detail.title")} onClose={onClose}>
       <div className="dialog-panel closing-detail">
@@ -199,8 +251,8 @@ export default function ClosingDetail({ id, onClose, onChanged }: { id: string; 
         <div className="dialog-body grid gap-5">
           {error && !detail && <ErrorState action={<button type="button" className="btn btn-primary" onClick={() => void load()}>{t("common.retry")}</button>}>{error}</ErrorState>}
           {!detail && !error && <div className="grid gap-3" role="status" aria-label={t("common.loading")}><Skeleton className="h-8 w-56" /><Skeleton className="h-40 w-full" /><Skeleton className="h-24 w-full" /></div>}
-          {closing && detail && <>
-            <div className="closing-badges"><StatusBadge closing={closing} /><OutcomeBadge outcome={closing.outcome} />{closing.reviewRequired && <ReviewBadge />}
+          {closing && detail && shown && <>
+            <div className="closing-badges"><StatusBadge closing={closing} /><OutcomeBadge outcome={shown.outcome} />{closing.reviewRequired && <ReviewBadge />}
               <span className="badge">{t("cashClosing.revision", { number: closing.revision })}</span></div>
 
             {closing.reviewRequired && <div className="alert alert-warning" role="status"><AlertTriangle aria-hidden="true" /><span>
@@ -209,17 +261,18 @@ export default function ClosingDetail({ id, onClose, onChanged }: { id: string; 
               {expectedNow !== closing.expectedPhysicalCashUSD && <span className="num"> · {t("cashClosing.expected")} : {formatUSD(closing.expectedPhysicalCashUSD)} → {formatUSD(expectedNow)}</span>}
             </span></div>}
             {detail.correctionPending && <div className="alert alert-info" role="status"><span>{t("cashClosing.adminCorrectionPending")} <Link to="/admin/sale-edit-approvals" className="link-button">{t("nav.items.sale-edit-approvals.label")}</Link></span></div>}
-            {!closing.breakdown.openingKnown && <p className="alert alert-info">{t("cashClosing.openingUnknown")}</p>}
+            {!shown.breakdown.openingKnown && <p className="alert alert-info">{t("cashClosing.openingUnknown")}</p>}
 
-            <div className="table-scroll"><Result closing={closing} /></div>
-            <div className="table-scroll"><Drawer closing={closing} /></div>
-            <Handover closing={closing} />
+            <div className="table-scroll"><Result closing={shown} /></div>
+            <Report report={detail.report} />
+            <div className="table-scroll"><Drawer closing={shown} /></div>
+            <Handover closing={shown} />
 
             <details className="closing-more">
               <summary>{t("cashClosing.detail.apart")}</summary>
               <dl className="debt-list">
                 {(["awaitingPayment", "awaitingExpenses", "nonCashSales", "nonCashEntries", "nonCashExpenses"] as const).map((key) => (
-                  <div key={key}><dt>{t(`cashClosing.apart.${key}`)}</dt><dd className="num">{formatUSD(closing.breakdown[key].usd)}<small>{closing.breakdown[key].count}</small></dd></div>
+                  <div key={key}><dt>{t(`cashClosing.apart.${key}`)}</dt><dd className="num">{formatUSD(shown.breakdown[key].usd)}<small>{shown.breakdown[key].count}</small></dd></div>
                 ))}
               </dl>
             </details>
@@ -232,7 +285,7 @@ export default function ClosingDetail({ id, onClose, onChanged }: { id: string; 
                 <p><CornerDownRight className="inline-icon" aria-hidden="true" />{t("cashClosing.carriedInfo", { date: longDay(closing.carryForwardBusinessDate!), name: closing.carriedForwardByName, at: formatDateTime(closing.carriedForwardAt) })}</p>
                 {detail.carryForward.entries.length === 0 ? <p className="field-hint">{t("cashClosing.carriedEmpty")}</p> : <ul>
                   {detail.carryForward.entries.map((entry) => (
-                    <li key={entry._id}><Link to={`/entryhistory?date=${closing.carryForwardBusinessDate}`} className="mono">{entry.entryId}</Link> <span className="num">{entry.enteredCurrency === "FC" ? formatFC(entry.enteredAmount) : formatUSD(entry.enteredAmount)}</span>
+                    <li key={entry._id}><span className="mono">{entry.entryId}</span> <span className="num">{entry.enteredCurrency === "FC" ? formatFC(entry.enteredAmount) : formatUSD(entry.enteredAmount)}</span>
                       {entry.status === "reversed" && <span className="badge">{t("cashClosing.reversed")}</span>}</li>
                   ))}
                 </ul>}
@@ -249,8 +302,13 @@ export default function ClosingDetail({ id, onClose, onChanged }: { id: string; 
             <section aria-labelledby="closing-history-title"><h3 id="closing-history-title" className="section-title">{t("cashClosing.detail.history")}</h3><History events={detail.events} /></section>
           </>}
         </div>
+        <PrintStatus state={printState} />
         {closing && detail && (
-          <footer className="dialog-foot">
+          <footer className="dialog-foot flex-wrap">
+            {closing.status === "validated" && <>
+              <button type="button" className="btn btn-secondary" disabled={closing.reviewRequired || pdf.busy} onClick={() => void pdf.send(async () => { const { next, shop } = await fresh(); return closingPdf(t, shop, next); })}><Send aria-hidden="true" />{t("receiptPdf.send")}</button>
+              <button type="button" className="btn btn-secondary" disabled={closing.reviewRequired || printing} onClick={() => void runPrintJob(`closing:${id}`, async () => { const { next, shop } = await fresh(); return buildClosingDocument(t, shop, next); })}><Printer aria-hidden="true" />{t("common.print")}</button>
+            </>}
             {closing.reviewRequired && <button type="button" className="btn btn-primary" onClick={() => open("reconcile")}><RefreshCw aria-hidden="true" />{t("cashClosing.reconcile")}</button>}
             {["submitted", "validated"].includes(closing.status) && !carried && !withdrawn && <button type="button" className="btn btn-ghost" onClick={() => open("correction")} disabled={detail.correctionPending}><PencilLine aria-hidden="true" />{t("cashClosing.correct")}</button>}
             {closing.status === "submitted" && <>
@@ -265,7 +323,8 @@ export default function ClosingDetail({ id, onClose, onChanged }: { id: string; 
       </div>
 
       {closing && detail && action === "validate" && dialog(t("cashClosing.validateTitle"), t("cashClosing.validate"), <>
-        <p>{t("cashClosing.validateBody")}</p><CashAmount usd={closing.physicalCashUSD} fc={closing.physicalCashFC} /><p><OutcomeBadge outcome={closing.outcome} /> <strong className="num">{signedUSD(closing.discrepancyUSD)}</strong></p></>)}
+        <p>{t("cashClosing.validateBody")}</p><p><OutcomeBadge outcome={closing.outcome} /> <strong className="num">{signedUSD(closing.discrepancyUSD)}</strong></p>
+        {settlement(true)}</>, settlementOptions)}
       {action === "reject" && dialog(t("cashClosing.rejectTitle"), t("cashClosing.reject"), <p>{t("cashClosing.rejectBody")}</p>, { reason: t("cashClosing.reason"), danger: true })}
       {closing && detail && action === "reconcile" && dialog(t("cashClosing.reconcileTitle"), t("cashClosing.reconcile"), <>
         <p>{t("cashClosing.reconcileBody")}</p>
@@ -275,17 +334,8 @@ export default function ClosingDetail({ id, onClose, onChanged }: { id: string; 
       {action === "correction" && dialog(t("cashClosing.correctTitle"), t("cashClosing.correct"), <><p>{t("cashClosing.correctBody")}</p>{amountInputs}</>, { reason: t("cashClosing.reason"), disabled: !amountsValid })}
       {action === "adjust-opening" && dialog(t("cashClosing.adjustTitle"), t("cashClosing.adjust"), <><p>{t("cashClosing.adjustBody")}</p>{amountInputs}{dayInput}</>, { reason: t("cashClosing.reason"), disabled: !amountsValid || !dayValid })}
       {closing && detail && action === "settle" && dialog(t("cashClosing.settle.title"), t(`cashClosing.settle.confirm.${destination === "taken" ? "taken" : "carry"}`), <>
-        <CashAmount usd={closing.physicalCashUSD} fc={closing.physicalCashFC} />
-        <fieldset className="choice-list">
-          <legend className="sr-only">{t("cashClosing.settle.title")}</legend>
-          {choice("next", <Sunrise />, t("cashClosing.settle.next"), longDay(detail.carryForward.destinationDate))}
-          {choice("day", <CalendarDays />, t("cashClosing.settle.day"), t("cashClosing.settle.dayHelp"))}
-          {!withdrawn && choice("taken", <HandCoins />, t("cashClosing.settle.taken"), t("cashClosing.settle.takenHelp"))}
-        </fieldset>
-        {destination === "day" && dayInput}
-        <p className="alert alert-info"><span>{destination === "taken" ? t("cashClosing.settle.takenNote")
-          : t("cashClosing.settle.carryNote", { date: longDay(destination === "day" && dayValid ? day : detail.carryForward.destinationDate) })}</span></p>
-      </>, { reason: mustConfirm ? t("cashClosing.reason") : undefined, note: destination === "taken" ? t("cashClosing.settle.note") : undefined, disabled: destination === "day" && !dayValid })}
+        {settlement(!withdrawn)}
+      </>, settlementOptions)}
     </Dialog>
   );
 }

@@ -38,11 +38,16 @@ export const saleDocumentKinds = (selection: SaleDocumentSelection): SaleDocumen
 const fcText = (value: number | undefined) =>
   value === undefined ? "" : ` / ${new Intl.NumberFormat(activeLocale(), { maximumFractionDigits: 0 }).format(value)}FC`;
 
+/** Unit price and total of a line, as written on every receipt. */
+export const saleItemTexts = (data: SaleReceiptData, item: SaleReceiptData["items"][number]) => ({
+  unit: `${getItemUsdUnitPrice(item).toFixed(2)}$${fcText(getItemFcUnitPrice(item, data.exchangeRate))}`,
+  total: `${getItemUsdTotal(item).toFixed(2)}$${fcText(getItemFcTotal(item, data.exchangeRate))}`,
+});
+
 function itemRows(data: SaleReceiptData): string {
   return data.items
     .map((item) => {
-      const unit = `${getItemUsdUnitPrice(item).toFixed(2)}$${fcText(getItemFcUnitPrice(item, data.exchangeRate))}`;
-      const total = `${getItemUsdTotal(item).toFixed(2)}$${fcText(getItemFcTotal(item, data.exchangeRate))}`;
+      const { unit, total } = saleItemTexts(data, item);
       return `<div class="item-row">
           <div class="item-name">${escapeHtml(item.name)}</div>
           <div class="item-quantity">${escapeHtml(item.quantity)}</div>
@@ -52,7 +57,7 @@ function itemRows(data: SaleReceiptData): string {
     .join("");
 }
 
-const saleAmount = (data: SaleReceiptData, usd: number) =>
+export const saleAmount = (data: SaleReceiptData, usd: number) =>
   `${usd.toFixed(2)}$${fcText(getSaleFcTotal(usd, data.items, data.exchangeRate))}`;
 
 function qrBlock(t: TFunction, qr: QrImage): string {

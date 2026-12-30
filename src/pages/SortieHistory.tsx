@@ -26,6 +26,7 @@ import {
   XCircle,
   Edit,
   Printer,
+  Send,
   Calendar,
   RefreshCw,
   User,
@@ -47,9 +48,13 @@ import { getVerifiedUserRaw } from "../lib/sessionManager";
 import { canDo } from "../access/access";
 import { useAuth } from "../hooks/useAuth";
 import PrintStatus from "../components/printing/PrintStatus";
-import { buildExpenseDocument } from "../printing/cashDocuments";
+import { buildExpenseDocument, type ExpensePrintData } from "../printing/cashDocuments";
+import { expensePdf } from "../printing/receiptPdf";
+import { DEFAULT_SHOP, loadShop } from "../printing/shop";
+import { useReceiptPdf } from "../printing/useReceiptPdf";
+import { linkedPeriod, linkedSearch } from "../utils/linkedHistory";
 import { usePrintJob } from "../printing/usePrintJob";
-import { createExpenseQr, type QrImage } from "../printing/receiptQr";
+import { createExpenseQr, createReferenceQr, type QrImage } from "../printing/receiptQr";
 import { ApiError } from "../lib/request";
 import { expenseReceiptApi, type Payout } from "../expenseReceipts/api";
 import { ActionDialog } from "./cashClosing/parts";
@@ -173,7 +178,7 @@ export default function SortieHistory() {
   const [expenses, setExpenses] = useState<ExpenseItem[]>([]);
   const [allExpenses, setAllExpenses] = useState<ExpenseItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState("");
+  const [searchTerm, setSearchTerm] = useState(linkedSearch);
   const [selectedExpense, setSelectedExpense] = useState<ExpenseItem | null>(null);
   const [showModal, setShowModal] = useState(false);
   const [showValidationModal, setShowValidationModal] = useState(false);
@@ -185,6 +190,7 @@ export default function SortieHistory() {
   const [deletingExpense, setDeletingExpense] = useState<ExpenseItem | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const { state: printState, busy: printBusy, run: runPrintJob } = usePrintJob();
+  const pdf = useReceiptPdf();
   // Receipts with a control QR: printed once, reopened by an administrator.
   const [printingExpense, setPrintingExpense] = useState<ExpenseItem | null>(null);
   const [reopeningExpense, setReopeningExpense] = useState<ExpenseItem | null>(null);
@@ -215,7 +221,7 @@ export default function SortieHistory() {
   const [timeframeType, setTimeframeType] = useState<
     "custom" | "day" | "month" | "year" | "today"
   >("today");
-  const [periodSelection, setPeriodSelection] = useState(() => initialPeriodSelection("today"));
+  const [periodSelection, setPeriodSelection] = useState(linkedPeriod);
   const periodRange = usePeriodRange(periodSelection);
   
   const [queryParams, setQueryParams] = useState({
@@ -781,15 +787,10 @@ export default function SortieHistory() {
     }
   };
 
-  const expenseDocument = (expense: ExpenseItem, qr?: QrImage) => {
+  const receiptData = (expense: ExpenseItem): ExpensePrintData => {
       const date = formatDateTimeGMT2(expense.createdAt);
-      return buildExpenseDocument(t, {
-        shop: {
-          shopName: "ETS. DIEU MERCI",
-          shopAddress: "Av Manono Coin Munama N°39, C. Kenya, Lubumbashi",
-          shopNumber: "+243 977 771 421 / +243 853 549 102",
-          shopRegistration: "RCCM: 14-A-017885",
-        },
+      return {
+        shop: DEFAULT_SHOP,
         date,
         receiptNumber: expense.expenseId,
         reason: expense.reason,
@@ -801,8 +802,15 @@ export default function SortieHistory() {
           : formatUSD(expense.enteredAmount ?? expense.amount),
         validatedBy: expense.validatedBy || "ADMIN",
         validatedAt: expense.validatedAt ? formatDateTimeGMT2(expense.validatedAt) : date,
-      }, qr);
+      };
   };
+  const expenseDocument = (expense: ExpenseItem, qr?: QrImage) => buildExpenseDocument(t, receiptData(expense), qr);
+
+  /** To send: a copy that finds the expense again, never the paper that hands the money over. */
+  const sendExpensePDF = (expense: ExpenseItem) => pdf.send(async () => {
+    const [shop, qr] = await Promise.all([loadShop(), createReferenceQr(expense.expenseId)]);
+    return expensePdf(t, { ...receiptData(expense), shop }, qr);
+  });
 
   /** Replaces what is on screen by the server's version of one expense. */
   const applyExpense = (updated: ExpenseItem) => {
@@ -916,6 +924,11 @@ export default function SortieHistory() {
       {userPermissions.isAdmin && button(t("expenseReceipt.reopen"), t("expenseReceipt.reopen"), RotateCcw, () => { setReopenError(""); setReopeningExpense(expense); }, false)}
     </>;
   };
+  const pdfButton = (expense: ExpenseItem, place: "list" | "details") => expense.status === "validated" && canDo(user, "/sortiehistory", "print") && (
+    <button type="button" aria-label={place === "list" ? t("receiptPdf.send") : undefined} title={t("receiptPdf.send")} disabled={pdf.busy} onClick={() => void sendExpensePDF(expense)} className={place === "list" ? "btn btn-ghost btn-sm" : "btn btn-secondary"}>
+      <Send aria-hidden="true" /><span className={place === "list" ? "ui-action-label" : ""}>{place === "list" ? "PDF" : t("receiptPdf.send")}</span>
+    </button>
+  );
   const filterValue = (value?: string) => (!value || value === "none" || value === "all" ? t("common.all") : value);
 
   // Summary Statistics component - Only visible to admins
@@ -1157,6 +1170,7 @@ export default function SortieHistory() {
                           <Trash2 aria-hidden="true" /><span className="ui-action-label">{t("common.delete")}</span>
                         </button>
                       )}
+                      {pdfButton(expense, "list")}
                       {receiptButton(expense, "list")}
                     </div>
                   </td>
@@ -1233,6 +1247,7 @@ export default function SortieHistory() {
               {userPermissions.canValidate && selectedExpense.status !== "validated" && selectedExpense.status !== "rejected" && (
                 <button type="button" onClick={() => openValidationModal(selectedExpense)} className="btn btn-primary"><CheckCircle aria-hidden="true" />{t("sortieHistory.validateOrReject")}</button>
               )}
+              {pdfButton(selectedExpense, "details")}
               {receiptButton(selectedExpense, "details")}
             </footer>
           </div>

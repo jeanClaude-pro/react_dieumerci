@@ -383,7 +383,8 @@
       "shop_create": "Ajout d'une boutique",
       "shop_update": "Modification d'une boutique",
       "transfer_receipt_print": "Impression d'un bon de transfert",
-      "transfer_exit_confirm": "Contrôle de sortie d'un transfert"
+      "transfer_exit_confirm": "Contrôle de sortie d'un transfert",
+      "receipt_lookup": "Recherche d'un reçu"
     },
     "anonymous": "Non connecté",
     "categories": {
@@ -947,9 +948,7 @@
     "updated": "Entrée mise à jour avec succès.",
     "updating": "Mise à jour…",
     "viewChanges": "Voir les détails des modifications",
-    "viewDetails": "Voir les détails",
-    "openingNote": "argent déjà présent la veille : non compté dans le montant total.",
-    "carryForwardDetail": "Caisse physique du {{date}}, reportée le {{posted}}. Ce n'est pas une nouvelle recette ; elle se corrige depuis la clôture de caisse."
+    "viewDetails": "Voir les détails"
   },
   "entryValues": {
     "categories": {
@@ -1205,6 +1204,10 @@
       "cash-closing": {
         "label": "Clôture de caisse",
         "short": "Clôture"
+      },
+      "receipt-search": {
+        "label": "Rechercher un reçu",
+        "short": "Chercher"
       }
     },
     "logout": "Se déconnecter",
@@ -1639,7 +1642,7 @@
       "expenses": "Dépenses",
       "expensesNote": "Montant validé",
       "netCash": "Trésorerie nette",
-      "netCashNote": "Ventes + entrées − dépenses validées",
+      "netCashNote": "Départ + ventes + entrées − dépenses",
       "revenue": "Revenu total",
       "revenueNote": "Revenu des ventes",
       "sales": "Ventes totales",
@@ -1649,7 +1652,8 @@
       "cashMovement": "Mouvement d'espèces",
       "cashMovementNote": "Ventes + entrées − dépenses, espèces",
       "closingCash": "Caisse de clôture",
-      "closingCashNote": "Espèces en fin de période"
+      "closingCashNote": "Espèces en fin de période",
+      "startingCashNote": "D'une clôture validée"
     },
     "fullReport": "Rapport complet d'entreprise",
     "generatedBy": "Rapport généré le {{date}} par {{name}}",
@@ -1951,8 +1955,10 @@
       "revenueHelp": "L'argent reçu des clients",
       "sentence": "{{moneyIn}} sont entrés en caisse et {{expenses}} sont sortis : il reste {{net}}.",
       "sentenceNegative": "{{moneyIn}} sont entrés en caisse et {{expenses}} sont sortis : il manque {{net}}.",
-      "subtitle": "(Ventes + entrées d'argent) − dépenses validées = trésorerie nette.",
-      "title": "Comment se calcule votre trésorerie nette"
+      "subtitle": "(Caisse de départ + ventes + entrées d'argent) − dépenses validées = trésorerie nette.",
+      "title": "Comment se calcule votre trésorerie nette",
+      "opening": "Caisse de départ",
+      "openingHelp": "Argent d'une clôture validée par l'administrateur"
     },
     "builder": {
       "admin": "Administrateur",
@@ -2041,7 +2047,7 @@
       "expenses": "Dépenses validées",
       "expensesHint": "Toutes les sorties de caisse validées, remboursements compris.",
       "netCash": "Trésorerie nette",
-      "netCashHint": "(Ventes + entrées) − dépenses validées : résultat de la période, tous modes de paiement, sans la caisse d'ouverture.",
+      "netCashHint": "(Caisse de départ + ventes + entrées) − dépenses validées : tous modes de paiement.",
       "noComparison": "Pas de comparaison",
       "revenue": "Revenu des ventes",
       "revenueHint": "Total encaissé sur les ventes valides (hors ventes annulées).",
@@ -2532,7 +2538,7 @@
     "reasonForEditingIsRequired": "Le motif de la modification est obligatoire",
     "reasonRecipientnameRecipientphoneAndAmountAreRequired": "Le motif, le bénéficiaire, son téléphone et le montant sont obligatoires",
     "receiptIsNoLongerValid": "Ce reçu n'est plus valide",
-    "receiptNotFound": "Reçu introuvable",
+    "receiptNotFound": "Aucun reçu ne correspond à ce code ou à ce numéro.",
     "recuAnnule": "REÇU ANNULÉ",
     "recuIntrouvable": "REÇU INTROUVABLE",
     "recuInvalide": "REÇU INVALIDE",
@@ -2686,7 +2692,9 @@
     "slipAlreadyOut": "Cette marchandise est déjà sortie : le bon ne peut plus être imprimé",
     "slipInvalid": "Ce code n'est pas un bon de transfert",
     "slipUnknown": "BON DE TRANSFERT INTROUVABLE",
-    "slipExitAllowed": "TRANSFERT CONFIRMÉ — SORTIE AUTORISÉE"
+    "slipExitAllowed": "TRANSFERT CONFIRMÉ — SORTIE AUTORISÉE",
+    "receiptLookupFailed": "La recherche du reçu a échoué.",
+    "closingChoiceInvalid": "Choix invalide pour l'argent de la caisse."
   },
   "sortie": {
     "amount": "Montant",
@@ -3026,7 +3034,7 @@
       "withdrawn": "Retirée"
     },
     "reviewRequired": "À revoir",
-    "reviewExplain": "Des ventes, entrées ou dépenses de ce jour ont changé depuis la clôture. Les chiffres d'origine sont conservés ; révisez le rapprochement avant de continuer.",
+    "reviewExplain": "Des ventes, entrées ou dépenses de ce jour ont changé depuis la clôture. Les montants ci-dessous sont ceux du rapport maintenant ; révisez le rapprochement avant de continuer.",
     "netCash": "Trésorerie nette",
     "expected": "Caisse physique théorique",
     "declared": "Caisse physique déclarée",
@@ -3037,9 +3045,9 @@
     "hint": {
       "opening": "Argent reporté dans la caisse de ce jour.",
       "openingUnknown": "Aucune caisse reportée sur ce jour.",
-      "netCash": "Celle du rapport du jour : ventes + entrées − dépenses.",
+      "netCash": "Celle du rapport du jour : caisse de départ + ventes + entrées − dépenses.",
       "expected": "Ouverture + espèces reçues − espèces dépensées.",
-      "carry": "Se décide après la validation.",
+      "carry": "Se décide au moment de la validation.",
       "declared": "Total compté, en dollars.",
       "discrepancy": "Caisse physique − trésorerie nette."
     },
@@ -3083,7 +3091,7 @@
     "reason": "Motif",
     "validate": "Valider",
     "validateTitle": "Valider la clôture",
-    "validateBody": "Vous confirmez la caisse physique déclarée. La clôture reste enregistrée telle quelle.",
+    "validateBody": "Vous confirmez la caisse physique déclarée. Choisissez le jour où cet argent sera l'argent de départ de la caisse.",
     "reject": "Rejeter",
     "rejectTitle": "Rejeter la clôture",
     "rejectBody": "La personne qui a compté verra votre motif, et la caisse devra être comptée à nouveau.",
@@ -3108,7 +3116,8 @@
       "carry-forward": "Caisse reportée",
       "adjust-opening": "Caisse d'ouverture ajustée",
       "correction": "Comptage corrigé",
-      "withdraw": "Caisse marquée comme retirée"
+      "withdraw": "Caisse marquée comme retirée",
+      "validate-carry": "Clôture validée : l'argent est reporté"
     },
     "events": {
       "draft_created": "Brouillon créé",
@@ -3152,7 +3161,7 @@
       "takenHelp": "L'argent a quitté la caisse",
       "openingDay": "Jour où cet argent sera en caisse",
       "dayInvalid": "Choisissez un jour après la clôture, dans les 31 jours à venir.",
-      "carryNote": "Cet argent ouvrira la caisse du {{date}}. Ce n'est pas une nouvelle recette : il ne sera pas compté deux fois.",
+      "carryNote": "Cet argent sera l'argent de départ de la caisse du {{date}}, compté une seule fois. Il n'apparaît pas dans l'historique des entrées.",
       "takenNote": "Aucune entrée et aucune dépense ne sont créées : la caisse suivante commence à zéro.",
       "note": "Note (à qui, pourquoi)",
       "confirm": {
@@ -3177,8 +3186,25 @@
       "rejected": "Le comptage d'aujourd'hui a été rejeté",
       "count": "Compter la caisse"
     },
-    "netCashDetail": "Ventes {{sales}} + entrées {{entries}} − dépenses {{expenses}}",
-    "unexplained": "Reste inexpliqué (compté − théorique)"
+    "unexplained": "Reste inexpliqué (compté − théorique)",
+    "netCashFrom": "Celle du rapport de ce jour, détaillée ci-dessous.",
+    "reportOfDay": "Rapport de la journée",
+    "reportMore": "Ventes et moyens de paiement du rapport",
+    "document": {
+      "title": "Clôture de caisse",
+      "counted": "Caisse physique comptée",
+      "countedBy": "Comptée par",
+      "validatedBy": "Validée par",
+      "destination": "Destination de la caisse",
+      "toDay": "Caisse de départ du {{date}}",
+      "taken": "Retirée de la caisse",
+      "undecided": "À décider",
+      "result": "Résultat",
+      "signCounter": "Signature de la personne qui a compté",
+      "signAdmin": "Signature de l'administrateur",
+      "footer": "Montants identiques au rapport de la journée.",
+      "notReady": "Cette clôture a changé : elle doit être validée et révisée avant l'impression."
+    }
   },
   "phone": {
     "label": "Numéro de téléphone",
@@ -3382,5 +3408,58 @@
       "copy": "Copie n° {{number}}"
     },
     "emptyToControl": "Aucun transfert confirmé n'attend sa sortie"
+  },
+  "receiptPdf": {
+    "send": "Envoyer en PDF",
+    "downloaded": "PDF téléchargé : vous pouvez le joindre à un message.",
+    "failed": "Le PDF n'a pas pu être créé.",
+    "amountReceived": "Montant reçu",
+    "amountPaid": "Montant de la sortie",
+    "receivedFrom": "Reçu de",
+    "recipient": "Bénéficiaire",
+    "customer": "Client",
+    "phone": "Téléphone",
+    "email": "E-mail",
+    "source": "Source",
+    "category": "Catégorie",
+    "payment": "Mode de paiement",
+    "description": "Description",
+    "reason": "Motif",
+    "validatedAt": "Validé le",
+    "agent": "Vendeur",
+    "items": "Articles",
+    "signGiver": "Signature du remettant",
+    "signRecipient": "Signature du bénéficiaire",
+    "signCashier": "Signature de la caisse",
+    "qrFind": "Ce code permet à l'administration de retrouver ce reçu.",
+    "qrAlt": "Code QR pour retrouver ce reçu",
+    "expenseCopy": "Copie pour information : seul le reçu imprimé permet de remettre l'argent.",
+    "transferCopy": "Copie pour information : seul le bon imprimé permet la sortie de la marchandise."
+  },
+  "receiptSearch": {
+    "title": "Rechercher un reçu",
+    "subtitle": "Scannez un reçu avec votre téléphone, ou tapez son numéro.",
+    "scan": "Scanner un reçu",
+    "number": "Numéro du reçu",
+    "find": "Chercher",
+    "readOnly": "La recherche ne valide aucun paiement, aucune sortie, et n'utilise pas le reçu.",
+    "open": "Ouvrir dans l'historique",
+    "obsolete": "Ce papier n'est plus valable : un nouveau reçu l'a remplacé. Voici l'opération à jour.",
+    "cancelled": "Annulé",
+    "paid": "Payé",
+    "handedOver": "Argent remis",
+    "out": "Marchandise sortie",
+    "kind": {
+      "sale": "Vente",
+      "entry": "Entrée d'argent",
+      "expense": "Sortie de caisse",
+      "transfer": "Transfert de stock"
+    },
+    "person": {
+      "sale": "Client",
+      "entry": "Reçu de",
+      "expense": "Bénéficiaire",
+      "transfer": "Boutique de destination"
+    }
   }
 }

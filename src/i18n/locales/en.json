@@ -383,7 +383,8 @@
       "shop_create": "Shop added",
       "shop_update": "Shop updated",
       "transfer_receipt_print": "Transfer slip printed",
-      "transfer_exit_confirm": "Exit check of a transfer"
+      "transfer_exit_confirm": "Exit check of a transfer",
+      "receipt_lookup": "Receipt search"
     },
     "anonymous": "Not signed in",
     "categories": {
@@ -947,9 +948,7 @@
     "updated": "Entry updated.",
     "updating": "Updating…",
     "viewChanges": "See the change details",
-    "viewDetails": "See the details",
-    "openingNote": "money already there the day before: not counted in the total amount.",
-    "carryForwardDetail": "Physical cash of {{date}}, carried forward on {{posted}}. It is not new income; it is corrected from the cash closing."
+    "viewDetails": "See the details"
   },
   "entryValues": {
     "categories": {
@@ -1205,6 +1204,10 @@
       "cash-closing": {
         "label": "Cash closing",
         "short": "Closing"
+      },
+      "receipt-search": {
+        "label": "Find a receipt",
+        "short": "Find"
       }
     },
     "logout": "Sign out",
@@ -1639,7 +1642,7 @@
       "expenses": "Expenses",
       "expensesNote": "Validated amount",
       "netCash": "Net cash",
-      "netCashNote": "Sales + cash in − validated expenses",
+      "netCashNote": "Start + sales + cash in − expenses",
       "revenue": "Total revenue",
       "revenueNote": "Sales revenue",
       "sales": "Total sales",
@@ -1649,7 +1652,8 @@
       "cashMovement": "Cash movement",
       "cashMovementNote": "Sales + entries − expenses, cash",
       "closingCash": "Closing cash",
-      "closingCashNote": "Cash at the end of the period"
+      "closingCashNote": "Cash at the end of the period",
+      "startingCashNote": "From a validated closing"
     },
     "fullReport": "Full business report",
     "generatedBy": "Report generated on {{date}} by {{name}}",
@@ -1951,8 +1955,10 @@
       "revenueHelp": "Money received from customers",
       "sentence": "{{moneyIn}} came into the till and {{expenses}} went out: {{net}} is left.",
       "sentenceNegative": "{{moneyIn}} came into the till and {{expenses}} went out: {{net}} is missing.",
-      "subtitle": "(Sales + money in) − validated expenses = net cash.",
-      "title": "How your net cash is calculated"
+      "subtitle": "(Starting cash + sales + money in) − validated expenses = net cash.",
+      "title": "How your net cash is calculated",
+      "opening": "Starting cash",
+      "openingHelp": "Money of a closing validated by the administrator"
     },
     "builder": {
       "admin": "Administrator",
@@ -2041,7 +2047,7 @@
       "expenses": "Validated expenses",
       "expensesHint": "All validated cash outflows, repayments included.",
       "netCash": "Net cash",
-      "netCashHint": "(Sales + entries) − validated expenses: result of the period, all payment methods, without the opening cash.",
+      "netCashHint": "(Starting cash + sales + entries) − validated expenses: all payment methods.",
       "noComparison": "No comparison",
       "revenue": "Sales revenue",
       "revenueHint": "Total of valid sales (cancelled sales excluded).",
@@ -2532,7 +2538,7 @@
     "reasonForEditingIsRequired": "A reason for the change is required",
     "reasonRecipientnameRecipientphoneAndAmountAreRequired": "Reason, recipient, phone and amount are required",
     "receiptIsNoLongerValid": "This receipt is no longer valid",
-    "receiptNotFound": "Receipt not found",
+    "receiptNotFound": "No receipt matches this code or number.",
     "recuAnnule": "RECEIPT VOIDED",
     "recuIntrouvable": "RECEIPT NOT FOUND",
     "recuInvalide": "INVALID RECEIPT",
@@ -2686,7 +2692,9 @@
     "slipAlreadyOut": "These goods have already left: the slip can no longer be printed",
     "slipInvalid": "This code is not a transfer slip",
     "slipUnknown": "TRANSFER SLIP NOT FOUND",
-    "slipExitAllowed": "TRANSFER CONFIRMED — EXIT ALLOWED"
+    "slipExitAllowed": "TRANSFER CONFIRMED — EXIT ALLOWED",
+    "receiptLookupFailed": "The receipt search failed.",
+    "closingChoiceInvalid": "Invalid choice for the drawer cash."
   },
   "sortie": {
     "amount": "Amount",
@@ -3026,7 +3034,7 @@
       "withdrawn": "Taken"
     },
     "reviewRequired": "Needs review",
-    "reviewExplain": "Sales, entries or expenses of this day changed after the closing. The original figures are kept; revise the reconciliation before going on.",
+    "reviewExplain": "Sales, entries or expenses of this day changed after the closing. The amounts below are those of the report now; revise the reconciliation before continuing.",
     "netCash": "Net cash",
     "expected": "Expected physical cash",
     "declared": "Declared physical cash",
@@ -3037,9 +3045,9 @@
     "hint": {
       "opening": "Money carried into this day's drawer.",
       "openingUnknown": "No cash carried into this day.",
-      "netCash": "The day's report: sales + entries − expenses.",
+      "netCash": "The day's report: starting cash + sales + entries − expenses.",
       "expected": "Opening + cash received − cash spent.",
-      "carry": "Decided after validation.",
+      "carry": "Decided when validating.",
       "declared": "Total counted, in dollars.",
       "discrepancy": "Physical cash − net cash."
     },
@@ -3083,7 +3091,7 @@
     "reason": "Reason",
     "validate": "Validate",
     "validateTitle": "Validate the closing",
-    "validateBody": "You confirm the declared physical cash. The closing stays recorded as it is.",
+    "validateBody": "You confirm the declared physical cash. Choose the day this money will be the drawer's starting cash.",
     "reject": "Reject",
     "rejectTitle": "Reject the closing",
     "rejectBody": "The person who counted will see your reason, and the cash must be counted again.",
@@ -3108,7 +3116,8 @@
       "carry-forward": "Cash carried forward",
       "adjust-opening": "Opening cash adjusted",
       "correction": "Count corrected",
-      "withdraw": "Cash marked as taken"
+      "withdraw": "Cash marked as taken",
+      "validate-carry": "Closing validated: the cash is carried forward"
     },
     "events": {
       "draft_created": "Draft created",
@@ -3152,7 +3161,7 @@
       "takenHelp": "The money has left the drawer",
       "openingDay": "Day this money will be in the drawer",
       "dayInvalid": "Choose a day after the closing, within the next 31 days.",
-      "carryNote": "This money will open the drawer on {{date}}. It is not new income: it is never counted twice.",
+      "carryNote": "This money will be the starting cash of the drawer on {{date}}, counted once only. It does not appear in the cash-in history.",
       "takenNote": "No entry and no expense is created: the next drawer starts at zero.",
       "note": "Note (to whom, why)",
       "confirm": {
@@ -3177,8 +3186,25 @@
       "rejected": "Today's count was rejected",
       "count": "Count the cash"
     },
-    "netCashDetail": "Sales {{sales}} + entries {{entries}} − expenses {{expenses}}",
-    "unexplained": "Unexplained (counted − expected)"
+    "unexplained": "Unexplained (counted − expected)",
+    "netCashFrom": "The one of this day's report, detailed below.",
+    "reportOfDay": "Report of the day",
+    "reportMore": "Sales and payment methods of the report",
+    "document": {
+      "title": "Cash closing",
+      "counted": "Physical cash counted",
+      "countedBy": "Counted by",
+      "validatedBy": "Validated by",
+      "destination": "Where the cash goes",
+      "toDay": "Starting cash of {{date}}",
+      "taken": "Taken out of the drawer",
+      "undecided": "To decide",
+      "result": "Result",
+      "signCounter": "Signature of the person who counted",
+      "signAdmin": "Administrator's signature",
+      "footer": "Same amounts as the report of the day.",
+      "notReady": "This closing changed: it must be validated and revised before printing."
+    }
   },
   "phone": {
     "label": "Phone number",
@@ -3382,5 +3408,58 @@
       "copy": "Copy no. {{number}}"
     },
     "emptyToControl": "No confirmed transfer is waiting to leave"
+  },
+  "receiptPdf": {
+    "send": "Send as PDF",
+    "downloaded": "PDF downloaded: you can attach it to a message.",
+    "failed": "The PDF could not be created.",
+    "amountReceived": "Amount received",
+    "amountPaid": "Amount paid out",
+    "receivedFrom": "Received from",
+    "recipient": "Recipient",
+    "customer": "Customer",
+    "phone": "Phone",
+    "email": "Email",
+    "source": "Source",
+    "category": "Category",
+    "payment": "Payment method",
+    "description": "Description",
+    "reason": "Reason",
+    "validatedAt": "Validated on",
+    "agent": "Salesperson",
+    "items": "Items",
+    "signGiver": "Payer’s signature",
+    "signRecipient": "Recipient’s signature",
+    "signCashier": "Cash desk signature",
+    "qrFind": "This code lets the administration find this receipt again.",
+    "qrAlt": "QR code to find this receipt again",
+    "expenseCopy": "Copy for information: only the printed receipt allows the money to be handed over.",
+    "transferCopy": "Copy for information: only the printed slip lets the goods out."
+  },
+  "receiptSearch": {
+    "title": "Find a receipt",
+    "subtitle": "Scan a receipt with your phone, or type its number.",
+    "scan": "Scan a receipt",
+    "number": "Receipt number",
+    "find": "Search",
+    "readOnly": "Searching approves no payment, lets no goods out, and does not use up the receipt.",
+    "open": "Open in the history",
+    "obsolete": "This paper is no longer valid: a new receipt replaced it. Here is the current record.",
+    "cancelled": "Cancelled",
+    "paid": "Paid",
+    "handedOver": "Money handed over",
+    "out": "Goods out",
+    "kind": {
+      "sale": "Sale",
+      "entry": "Money in",
+      "expense": "Cash expense",
+      "transfer": "Stock transfer"
+    },
+    "person": {
+      "sale": "Customer",
+      "entry": "Received from",
+      "expense": "Recipient",
+      "transfer": "Destination shop"
+    }
   }
 }

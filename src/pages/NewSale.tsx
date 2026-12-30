@@ -5,7 +5,7 @@ import { EmptyState } from "../components/ui/States";
 import React, { useEffect, useMemo, useState, useRef } from "react";
 import { formatNowGMT2 } from "../utils/dateUtils";
 import { useAuth } from "../hooks/useAuth";
-import { AlertTriangle, CheckCircle2, IdCard, Loader2, Lock, Minus, Package, PackageX, Plus, Search, ShoppingCart, Trash2, UserRound, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, IdCard, Loader2, Lock, Minus, Package, PackageX, Plus, Search, Send, ShoppingCart, Trash2, UserRound, XCircle } from "lucide-react";
 import { serverUrl } from "../utils/constants";
 import {
   canAddCartQuantity,
@@ -26,7 +26,9 @@ import { loadPrintPreferences, type SaleDocumentSelection } from "../printing/pr
 import { requestReceiptToken } from "../printing/receiptAuthorization";
 import { createReceiptQr } from "../printing/receiptQr";
 import { buildSaleDocument, saleDocumentKinds, type SaleReceiptData } from "../printing/saleDocuments";
+import { salePdf } from "../printing/receiptPdf";
 import { usePrintJob } from "../printing/usePrintJob";
+import { useReceiptPdf } from "../printing/useReceiptPdf";
 import { canDo } from "../access/access";
 import StockTransferButton from "../stockTransfers/StockTransferButton";
 
@@ -120,6 +122,7 @@ export default function NewSale() {
   const saleAttemptIdRef = useRef<string | null>(null);
   const [recordedSale, setRecordedSale] = useState<RecordedSale | null>(null);
   const { state: printState, busy: printBusy, run: runPrintJob } = usePrintJob();
+  const pdf = useReceiptPdf();
   const [exchangeRate, setExchangeRate] = useState<ExchangeRate | null>(null);
   const [loadingRate, setLoadingRate] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
@@ -631,6 +634,13 @@ export default function NewSale() {
       (sectionIds) => sectionIds.forEach((id) => sale.opened.add(id)),
     );
 
+  /** Another copy of the receipt: always authorized and journaled by the server. */
+  const sendSalePDF = (sale: RecordedSale) => pdf.send(async () => {
+    const token = await requestReceiptToken(sale.id, localStorage.getItem("token") || "");
+    if (token !== sale.receiptToken) throw new Error(t("printing.error.saleChanged"));
+    return salePdf(t, sale.receipt, await createReceiptQr(token));
+  });
+
   async function handleSale(e: React.FormEvent) {
     e.preventDefault();
     if (!isFormValid || submittingRef.current) return;
@@ -807,6 +817,7 @@ export default function NewSale() {
             <div className="grid gap-2">
               <PrintStatus state={printState} />
               <SalePrintButtons disabled={printBusy} onPrint={(selection) => void printSale(recordedSale, selection)} />
+              <div><button type="button" className="btn btn-secondary btn-sm" disabled={pdf.busy} onClick={() => void sendSalePDF(recordedSale)}><Send aria-hidden="true" />{t("receiptPdf.send")}</button></div>
             </div>
           )}
         </div>
