@@ -1,7 +1,7 @@
 import type { ComponentType } from "react";
 import {
   ArrowLeftRight, BadgeCheck, Banknote, ChartColumn, CircleArrowDown, CircleArrowUp, ClipboardCheck, FolderDown, FolderUp,
-  Landmark, LayoutDashboard, Package, ReceiptText, ScanLine, ScanSearch, Shield, ShieldAlert, ShoppingCart, Users,
+  Landmark, LayoutDashboard, Package, ReceiptText, ScanLine, ScrollText, Shield, ShieldAlert, ShoppingCart, Users,
 } from "lucide-react";
 import type { User } from "../types/auth";
 import { hasModule, isModule } from "../access/access.ts";
@@ -47,7 +47,6 @@ export const navigationSections: NavigationSection[] = [
     { id: "sales", label: "Historique des ventes", shortLabel: "Ventes", icon: ReceiptText, path: "/sales", mobilePriority: 3 },
     { id: "entryhistory", label: "Historique des entrées", shortLabel: "Entrées", icon: FolderDown, path: "/entryhistory" },
     { id: "historicsortie", label: "Historique des sorties", shortLabel: "Sorties", icon: FolderUp, path: "/sortiehistory" },
-    { id: "receipt-search", label: "Rechercher un reçu", shortLabel: "Chercher", icon: ScanSearch, path: "/receipt-search", adminOnly: true },
   ] },
   { key: "stock", title: "Stock & clients", items: [
     { id: "products", label: "Articles", shortLabel: "Articles", icon: Package, path: "/products", mobilePriority: 4 },
@@ -66,6 +65,7 @@ export const navigationSections: NavigationSection[] = [
     { id: "dashboard", label: "Tableau de bord", shortLabel: "Tableau", icon: LayoutDashboard, path: "/dashboard", adminOnly: true },
     { id: "remboursements", label: "Remboursements", shortLabel: "Dettes", icon: Landmark, path: "/remboursements" },
     { id: "sale-edit-approvals", label: "Approbation des modifications", shortLabel: "Approbations", icon: ClipboardCheck, path: "/admin/sale-edit-approvals", adminOnly: true },
+    { id: "receipt-settings", label: "Réglages des reçus", shortLabel: "Reçus", icon: ScrollText, path: "/admin/receipts", adminOnly: true },
     { id: "audit", label: "Journal d'audit", shortLabel: "Audit", icon: ShieldAlert, path: "/audit", adminOnly: true },
     { id: "admin", label: "Administration", shortLabel: "Admin", icon: Shield, path: "/admin", adminOnly: true },
   ] },

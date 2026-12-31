@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { jsPDF } from "jspdf";
 import { MemoryRouter } from "react-router-dom";
 import i18n from "../src/i18n";
-import ReceiptSearch from "../src/pages/receipts/ReceiptSearch";
+import ReceiptFinder from "../src/components/receipts/ReceiptFinder";
 import { buildEntryDocument } from "../src/printing/cashDocuments";
 import { deliverPdf, drawReceipt, entryPdf, expensePdf, salePdf, transferPdf, type ReceiptPdf } from "../src/printing/receiptPdf";
 import { createExpenseQr, createReferenceQr } from "../src/printing/receiptQr";
@@ -95,7 +95,7 @@ test("a receipt is found by its number, then opened in its history; an unknown o
   let answer = () => Response.json({ receipt: { kind: "expense", id: "x", number: "EXP-1", date: "2026-12-02T10:00:00Z", businessDate: "2026-12-02", status: "validated", amountUSD: 10, enteredAmount: 28000, enteredCurrency: "FC", person: "Kasongo", description: "Transport", obsolete: true, paid: true } });
   vi.stubGlobal("fetch", vi.fn(async (url: string, init: RequestInit) => { bodies.push([url.replace(/^.*\/api/, ""), JSON.parse(String(init.body))]); return answer(); }));
   const actor = userEvent.setup();
-  render(<MemoryRouter><ReceiptSearch /></MemoryRouter>);
+  render(<MemoryRouter><ReceiptFinder onClose={() => undefined} /></MemoryRouter>);
   expect(screen.getByRole("button", { name: "Scanner un reçu" })).toBeEnabled();
   await actor.type(screen.getByLabelText("Numéro du reçu"), " EXP-1 {Enter}");
   expect(await screen.findByRole("heading", { name: "Sortie de caisse" })).toBeInTheDocument();

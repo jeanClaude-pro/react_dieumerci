@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next";
 import LanguageToggle from "../../components/ui/LanguageToggle";
 import ThemeToggle from "../../components/ui/ThemeToggle";
 import { IDLE_LIMIT_MS } from "../../lib/idleSession";
+import { safeReturnPath } from "../../lib/sessionManager";
 import { serverMessage } from "../../i18n/serverMessages";
 import PhoneField from "../../phone/PhoneField";
 import { DEFAULT_COUNTRY, toE164 } from "../../phone/countries";
@@ -50,18 +51,12 @@ const LoginPage = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Only ever navigate to an internal path — never let a returnTo value
-  // escape to an external origin.
-  const isSafeInternalPath = (path: string | null | undefined): path is string =>
-    !!path && path.startsWith("/") && !path.startsWith("//");
-
+  // Only ever navigate to a page of this app — never let a returnTo value
+  // escape to another site (see safeReturnPath).
   const getReturnTo = () => {
     const stateFrom = (location.state as { from?: { pathname?: string; search?: string } } | null)?.from;
     const fromState = stateFrom?.pathname ? `${stateFrom.pathname}${stateFrom.search || ""}` : null;
-    if (isSafeInternalPath(fromState)) return fromState;
-    const returnTo = searchParams.get("returnTo");
-    if (isSafeInternalPath(returnTo)) return returnTo;
-    return "/";
+    return safeReturnPath(fromState) ?? safeReturnPath(searchParams.get("returnTo")) ?? "/";
   };
 
   const handleSubmit = async (e: React.FormEvent) => {

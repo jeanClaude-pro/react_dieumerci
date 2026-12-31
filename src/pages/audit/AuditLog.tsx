@@ -55,6 +55,8 @@ interface AuditSummary {
 }
 
 interface AuditResponse {
+  /** Days kept by the server, today included; 0 = all. */
+  retentionDays?: number;
   data: AuditEntry[];
   pagination: Pagination;
   summary: AuditSummary;
@@ -170,7 +172,7 @@ function subjectOf({ details }: AuditEntry): string {
 
 export default function AuditLog() {
   const { t } = useTranslation();
-  const [selection, setSelection] = useState(() => initialPeriodSelection("week"));
+  const [selection, setSelection] = useState(() => initialPeriodSelection("today"));
   const [refreshKey, setRefreshKey] = useState(0);
   const range = usePeriodRange(selection, refreshKey);
   const [scope, setScope] = useState<"all" | "suspicious" | "critical">("all");
@@ -245,7 +247,7 @@ export default function AuditLog() {
         eyebrow={t("nav.sections.steering")}
         icon={<ShieldAlert aria-hidden="true" />}
         title={t("audit.title")}
-        description={t("audit.subtitle")}
+        description={data?.retentionDays === 0 ? t("audit.subtitleAll") : (data?.retentionDays ?? 2) > 1 ? t("audit.subtitleDays", { count: data?.retentionDays ?? 2 }) : t("audit.subtitle")}
         actions={
           <button type="button" className="btn btn-secondary" onClick={() => setRefreshKey((value) => value + 1)} disabled={loading}>
             <RefreshCw className={loading ? "animate-spin" : ""} aria-hidden="true" />
@@ -255,7 +257,8 @@ export default function AuditLog() {
       />
 
       <div className="card audit-filters">
-        <PeriodPicker value={selection} onChange={setSelection} range={range} presets={REPORT_PRESETS} />
+        {/* Emptied every day unless the server is told to keep more (AUDIT_RETENTION_DAYS). */}
+        {data && data.retentionDays !== undefined && data.retentionDays !== 1 && <PeriodPicker value={selection} onChange={setSelection} range={range} presets={REPORT_PRESETS} />}
         <div className="audit-filter-row">
           <div className="segmented segmented-sm" role="radiogroup" aria-label={t("audit.filters.scope")}>
             {(["all", "suspicious", "critical"] as const).map((option) => (

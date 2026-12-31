@@ -1,3 +1,4 @@
+import type { FestiveMessage } from "../utils/festiveGreeting";
 import { escapeHtml } from "./html";
 
 export interface ShopIdentity {
@@ -5,6 +6,8 @@ export interface ShopIdentity {
   shopAddress: string;
   shopNumber: string;
   shopRegistration?: string;
+  /** Message of the season; printed only between its two dates. */
+  festive?: FestiveMessage | null;
 }
 
 /** "label: value", with the value escaped. Labels come from the translations. */

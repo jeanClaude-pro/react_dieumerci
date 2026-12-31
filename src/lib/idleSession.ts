@@ -4,8 +4,8 @@
  * logged out when it is opened again, before anything is shown.
  */
 export const IDLE_LIMIT_MS = 5 * 60 * 1000;
-/** The warning is shown for this long before the logout. */
-export const IDLE_WARNING_MS = 60 * 1000;
+/** The warning is shown for this long before the logout: at 4 min 30. */
+export const IDLE_WARNING_MS = 30 * 1000;
 
 const LAST_USE_KEY = "session.lastUse";
 const WRITE_EVERY_MS = 2000;

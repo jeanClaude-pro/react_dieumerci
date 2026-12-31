@@ -1,5 +1,8 @@
+import { escapeHtml } from "../printing/html.ts";
+
 /**
- * Seasonal greeting printed on 80mm thermal receipts.
+ * Seasonal greeting printed on 80mm thermal receipts. Its texts and its dates are
+ * published by the administrator ("Reçus" module, GET /settings/receipt).
  *
  * Presentation only: it never reads or changes receipt data, amounts or
  * payment information. The season is evaluated on the store's business
@@ -9,17 +12,20 @@
 
 export const FESTIVE_TIMEZONE = "Africa/Lubumbashi";
 
-/** Inclusive business dates (YYYY-MM-DD) during which the greeting is shown. */
-export const FESTIVE_SEASON = { start: "2026-11-10", end: "2027-01-15" } as const;
+export interface FestiveMessage {
+  enabled: boolean;
+  /** First and last business day (YYYY-MM-DD), both included. */
+  start: string;
+  end: string;
+  title: string;
+  subtitle: string;
+  wishes: string;
+  /** Printed large. */
+  year: string;
+  message: string;
+}
 
-/** Exact wording, in French, regardless of the interface language. */
-export const FESTIVE_LINES = {
-  title: "★ JOYEUX NOËL ★",
-  subtitle: "ET BONNE ANNÉE !",
-  wishes: "Nos meilleurs vœux",
-  year: "2027",
-  message: "Que cette nouvelle année vous apporte joie, santé et prospérité !",
-} as const;
+export type FestiveStatus = "off" | "scheduled" | "active" | "ended";
 
 const businessDayFormatter = new Intl.DateTimeFormat("en-CA", {
   timeZone: FESTIVE_TIMEZONE,
@@ -35,10 +41,10 @@ export function festiveBusinessDate(now: Date): string {
   return `${get("year")}-${get("month")}-${get("day")}`;
 }
 
-export function isFestiveSeason(now: Date = new Date()): boolean {
-  if (Number.isNaN(now.getTime())) return false;
+export function festiveStatus(festive: FestiveMessage, now: Date = new Date()): FestiveStatus {
+  if (!festive.enabled || Number.isNaN(now.getTime())) return "off";
   const day = festiveBusinessDate(now);
-  return day >= FESTIVE_SEASON.start && day <= FESTIVE_SEASON.end;
+  return day < festive.start ? "scheduled" : day > festive.end ? "ended" : "active";
 }
 
 /**
@@ -103,18 +109,20 @@ export const FESTIVE_GREETING_CSS = `
 
 /**
  * Greeting markup to insert after the payment information and before the
- * receipt footer. Returns an empty string outside the festive season.
+ * receipt footer. Empty before the first day, after the last one, and when no
+ * message is published.
  */
-export function festiveGreetingHtml(now: Date = new Date()): string {
-  if (!isFestiveSeason(now)) return "";
+export function festiveGreetingHtml(festive?: FestiveMessage | null, now: Date = new Date()): string {
+  if (!festive || festiveStatus(festive, now) !== "active") return "";
+  const line = (name: string, text: string) => (text ? `<div class="festive-${name}">${escapeHtml(text)}</div>` : "");
   return `
       <div class="festive-greeting" lang="fr">
-        <div class="festive-title">${FESTIVE_LINES.title}</div>
-        <div class="festive-subtitle">${FESTIVE_LINES.subtitle}</div>
-        <div class="festive-rule"></div>
-        <div class="festive-wishes">${FESTIVE_LINES.wishes}</div>
-        <div class="festive-year">${FESTIVE_LINES.year}</div>
-        <div class="festive-message">${FESTIVE_LINES.message}</div>
+        ${line("title", festive.title)}
+        ${line("subtitle", festive.subtitle)}
+        ${(festive.title || festive.subtitle) && (festive.wishes || festive.year || festive.message) ? '<div class="festive-rule"></div>' : ""}
+        ${line("wishes", festive.wishes)}
+        ${line("year", festive.year)}
+        ${line("message", festive.message)}
       </div>
 `;
 }

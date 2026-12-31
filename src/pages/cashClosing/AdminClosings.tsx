@@ -7,7 +7,7 @@ import Pager from "../../components/inventory/Pager";
 import ResponsiveTable from "../../components/ui/ResponsiveTable";
 import { EmptyState, ErrorState, Skeleton } from "../../components/ui/States";
 import { useLiveRefresh } from "../../lib/live";
-import { closingApi, type ClosingRow, type FullClosing } from "../../cashClosing/api";
+import { closingApi, type ClosingDetail as Detail, type ClosingRow } from "../../cashClosing/api";
 import { formatFC, formatUSD } from "../../i18n/format";
 import type { Pagination } from "../../types/inventory";
 import { KpiCard } from "../analytics/ReportParts";
@@ -18,7 +18,7 @@ import { OutcomeBadge, ReviewBadge, StatusBadge } from "./parts";
 
 const NO_FILTER = { from: "", to: "", supervisor: "", status: "", outcome: "", carryForward: "", sort: "date_desc" };
 
-function LatestSummary({ closing, onOpen }: { closing: FullClosing; onOpen: () => void }) {
+function LatestSummary({ latest: { reported: closing, report }, onOpen }: { latest: Detail; onOpen: () => void }) {
   const { t } = useTranslation();
   const tone = closing.outcome === "shortage" ? "loss" : closing.outcome === "balanced" ? "gain" : "neutral";
   return (
@@ -31,7 +31,7 @@ function LatestSummary({ closing, onOpen }: { closing: FullClosing; onOpen: () =
         <KpiCard tone="accent" icon={<Banknote />} label={t("cashClosing.declared")} value={formatUSD(closing.normalizedPhysicalCashUSD)} hint={closing.physicalCashFC ? `${formatUSD(closing.physicalCashUSD)} + ${formatFC(closing.physicalCashFC)}` : t("cashClosing.hint.declared")} />
         <KpiCard icon={<WalletCards />} label={t("cashClosing.netCash")} value={formatUSD(closing.theoreticalNetCashUSD)} hint={t("cashClosing.hint.netCash")} />
         <KpiCard tone={tone} icon={<Vault />} label={t("cashClosing.discrepancy")} value={signedUSD(closing.discrepancyUSD)} extra={<OutcomeBadge outcome={closing.outcome} />} hint={t("cashClosing.hint.discrepancy")} />
-        <KpiCard icon={<CircleArrowDown />} label={t("cashClosing.opening")} value={formatUSD(closing.breakdown.opening.usd)} hint={t(closing.breakdown.openingKnown ? "cashClosing.hint.opening" : "cashClosing.hint.openingUnknown")} />
+        <KpiCard icon={<CircleArrowDown />} label={t("reports.bridge.opening")} value={formatUSD(report.openingCash)} hint={t("reports.bridge.openingHelp")} />
         <KpiCard icon={<ShieldCheck />} label={t("cashClosing.validationStatus")} value={<StatusBadge closing={{ status: closing.status }} />} extra={closing.reviewRequired ? <ReviewBadge /> : undefined} hint={closing.declaredByName} />
         <KpiCard icon={<CornerDownRight />} label={t("cashClosing.carryStatus")} value={<span className="closing-kpi-text">{t(`cashClosing.carry.${closing.carryForwardStatus}`)}</span>}
           hint={closing.carryForwardBusinessDate ? longDay(closing.carryForwardBusinessDate) : t("cashClosing.hint.carry")} />
@@ -49,7 +49,7 @@ export default function AdminClosings() {
   const [page, setPage] = useState(1);
   const [rows, setRows] = useState<ClosingRow[] | null>(null);
   const [pagination, setPagination] = useState<Pagination | null>(null);
-  const [latest, setLatest] = useState<FullClosing | null>(null);
+  const [latest, setLatest] = useState<Detail | null>(null);
   const [supervisors, setSupervisors] = useState<{ _id: string; name: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -78,7 +78,7 @@ export default function AdminClosings() {
     let active = true;
     closingApi.list(new URLSearchParams({ limit: "1" }))
       .then((result) => (result.data[0] ? closingApi.detail(result.data[0]._id) : null))
-      .then((result) => { if (active) setLatest(result?.reported ?? null); })
+      .then((result) => { if (active) setLatest(result); })
       .catch(() => undefined);
     closingApi.supervisors().then((list) => { if (active) setSupervisors(list); }).catch(() => undefined);
     return () => { active = false; };
@@ -105,7 +105,7 @@ export default function AdminClosings() {
 
       <AdminCount version={refresh} onCounted={reload} />
 
-      {latest && <LatestSummary closing={latest} onOpen={() => show(latest._id)} />}
+      {latest && <LatestSummary latest={latest} onOpen={() => show(latest.reported._id)} />}
 
       <section className="card" aria-labelledby="closing-list">
         <header className="card-header"><h2 id="closing-list" className="section-title">{t("cashClosing.historyTitle")}</h2></header>

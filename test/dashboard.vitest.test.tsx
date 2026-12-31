@@ -87,13 +87,14 @@ test("mixed inventory units are never added to the pieces KPIs", async () => {
   expect(screen.getByText(/50 kg/)).toBeInTheDocument();
   expect(screen.getByText(/20 lbs/)).toBeInTheDocument();
   expect(screen.queryByText(/10 538/)).toBeNull();
-  // The story view is the default; the same figures are available as a table.
-  expect(screen.getAllByText(/Au début de la période, vous aviez 105 packs/).length).toBe(1);
-  fireEvent.click(screen.getByRole("radio", { name: /Tableau/ }));
+  // The table is the default; the same figures are available as a story.
+  expect(screen.getByRole("radio", { name: /Tableau/ })).toBeChecked();
   const productMovements = screen.getByRole("table", { name: "Mouvements par article vendu" });
   expect(within(productMovements).getByText("Sac noir")).toBeInTheDocument();
   expect(within(productMovements).getByText("Carton")).toBeInTheDocument();
   expect(within(productMovements).getByText("packs")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("radio", { name: /Récit/ }));
+  expect(screen.getAllByText(/Au début de la période, vous aviez 105 packs/).length).toBe(1);
 });
 
 test("an API error offers a retry that refetches", async () => {

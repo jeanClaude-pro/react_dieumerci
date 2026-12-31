@@ -9,6 +9,7 @@ import { formatDateTimeGMT2, formatTimeGMT2 } from "../utils/dateUtils";
 import { useTranslation } from "react-i18next";
 import { useLiveRefresh } from "../lib/live";
 import PageHeader from "../components/ui/PageHeader";
+import { ReceiptScanButton } from "../components/receipts/ReceiptFinder";
 import { formatNumber, formatPercent, formatUSD } from "../i18n/format";
 import { activeLocale } from "../i18n/translate";
 import { serverMessage } from "../i18n/serverMessages";
@@ -50,7 +51,7 @@ import { useAuth } from "../hooks/useAuth";
 import PrintStatus from "../components/printing/PrintStatus";
 import { buildExpenseDocument, type ExpensePrintData } from "../printing/cashDocuments";
 import { expensePdf } from "../printing/receiptPdf";
-import { DEFAULT_SHOP, loadShop } from "../printing/shop";
+import { useShop } from "../printing/shop";
 import { useReceiptPdf } from "../printing/useReceiptPdf";
 import { linkedPeriod, linkedSearch } from "../utils/linkedHistory";
 import { usePrintJob } from "../printing/usePrintJob";
@@ -191,6 +192,7 @@ export default function SortieHistory() {
   const [message, setMessage] = useState<string | null>(null);
   const { state: printState, busy: printBusy, run: runPrintJob } = usePrintJob();
   const pdf = useReceiptPdf();
+  const shop = useShop();
   // Receipts with a control QR: printed once, reopened by an administrator.
   const [printingExpense, setPrintingExpense] = useState<ExpenseItem | null>(null);
   const [reopeningExpense, setReopeningExpense] = useState<ExpenseItem | null>(null);
@@ -790,7 +792,7 @@ export default function SortieHistory() {
   const receiptData = (expense: ExpenseItem): ExpensePrintData => {
       const date = formatDateTimeGMT2(expense.createdAt);
       return {
-        shop: DEFAULT_SHOP,
+        shop: shop,
         date,
         receiptNumber: expense.expenseId,
         reason: expense.reason,
@@ -808,8 +810,7 @@ export default function SortieHistory() {
 
   /** To send: a copy that finds the expense again, never the paper that hands the money over. */
   const sendExpensePDF = (expense: ExpenseItem) => pdf.send(async () => {
-    const [shop, qr] = await Promise.all([loadShop(), createReferenceQr(expense.expenseId)]);
-    return expensePdf(t, { ...receiptData(expense), shop }, qr);
+    return expensePdf(t, receiptData(expense), await createReferenceQr(expense.expenseId));
   });
 
   /** Replaces what is on screen by the server's version of one expense. */
@@ -1002,6 +1003,7 @@ export default function SortieHistory() {
           {!userPermissions.isAdmin && <span className="badge badge-info ml-2"><Lock aria-hidden="true" />{t("sortieHistory.limitedBadge")}</span>}
         </>}
         actions={<>
+          <ReceiptScanButton />
           <div className="input-group flex-1 sm:flex-none sm:w-72">
             <Search aria-hidden="true" />
             <input aria-label={t("sortieHistory.searchLabel")} type="search" placeholder={t("sortieHistory.searchPlaceholder")}

@@ -72,16 +72,24 @@ classes instead of literal colours so both themes stay readable.
 |---|---|---|
 | New sale (`/new-sale`) | sales roles | Cart in USD or FC, walk-in or registered customer, receipt + stub with QR. **Transfert de stock** (`src/stockTransfers/`): the stock manager asks to send stock to another shop, one request at a time; the administrator confirms or refuses; the printed slip is scanned once in "Contrôle sortie". Shops are defined in Administration, « Boutiques ». Only administrators see stock quantities |
 | Payment approval / exit control | supervisors | Scan the receipt QR (USB reader or camera) |
-| Sales, entries, expenses history | sales roles | Search, period picker, reprint, edit with reason, admin summaries |
+| Sales, entries, expenses history | sales roles | Search, period picker, reprint, edit with reason, admin summaries. Administrators also find a receipt with the camera (`src/components/receipts/ReceiptFinder.tsx`) |
 | Products (`/products`) | admin, manager, stock | Catalogue, stock levels and availability (no prices: every price is typed at the till) |
-| Dashboard (`/dashboard`) | admin | Opening / closing stock, and per sold item a plain-language story: what it started with, what came in, what was sold, what is left |
-| Reports (`/reports`) | admin (password re-check) | Trend chart from zero (revenue, money in, validated expenses, net cash) with peak / lowest / average marks, any calendar month, KPIs, “(sales + money in) − validated expenses = net cash”, best products and customers, PDF report |
-| Audit log (`/audit`) | admin | Every user action; suspicious ones in red, with the reason and a review note |
+| Dashboard (`/dashboard`) | admin | Opening / closing stock, and per sold item a plain-language story: what it started with, what came in, what was sold, what is left. Opens as a table |
+| Reports (`/reports`) | admin (password re-check, required by the server for every figure) | Trend chart from zero (revenue, money in, validated expenses, net cash) with peak / lowest / average marks, any calendar month, KPIs, “(sales + money in) − validated expenses = net cash”, best products and customers, PDF report |
+| Audit log (`/audit`) | admin | Every user action; suspicious ones in red, with the reason and a review note. The server keeps two days (`AUDIT_RETENTION_DAYS`) |
+| Receipt settings (`/admin/receipts`) | admin | Message of a season with its first and last day (both included, Lubumbashi time), header and footer of every receipt, preview, printing on this device |
 | Exchange rate (`/rate`) | admin, manager | Warns when the new rate moves 10 % or more |
-| Administration (`/admin`) | admin | Accounts, roles, modules and actions of each user (`src/access/AccessEditor.tsx`), receipt settings |
+| Administration (`/admin`) | admin | Accounts, roles, modules and actions of each user (`src/access/AccessEditor.tsx`) |
 
 The menu only hides what the user was not given. **The server checks every request again** — a user who forces a URL
 or calls the API directly is refused and the attempt is recorded in the audit log.
+
+**The server first**: no operation is shown, printed or counted before the server has confirmed it, and receipts use what the
+server recorded. Creations carry a key (`src/lib/attemptKey.ts`) so that sending again after a lost answer never records twice.
+The exchange rate is the server's: a page with another one is refused (`RATE_CHANGED`), reloads it and asks to check again.
+
+**Inactivity**: a warning at 4 min 30; after five minutes without real use the app signs out, and the server ends the session by itself. Real use is
+reported by `src/lib/activityReport.ts`.
 
 There is no home page: `/` opens the first module the account may use.
 
@@ -129,7 +137,7 @@ Wi-Fi). The server never talks to a printer, and no extension or local program i
 - The sale is recorded before printing starts, so a printing problem never changes or repeats it. The first print
   needs no connection. Each **extra copy** is authorized by the server and recorded in the audit log.
 - The browser cannot tell whether paper came out. The app only says that the dialog was opened and closed.
-- *Administration → Receipt → Printing on this device*: paper width, printable width, margin, page length,
+- *Receipt settings → Printing on this device*: paper width, printable width, margin, page length,
   documents printed after a sale, preview and test print. These are stored per computer.
 - Set in the **printer driver**, not in the app: printer choice, 80 mm roll format, paper cut (after each page or each
   document), blank-paper saving and density. In the print dialog, choose margins “Default” or “None”, scale 100, and

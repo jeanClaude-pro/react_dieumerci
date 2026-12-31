@@ -76,8 +76,8 @@ export function applySync(incoming: unknown, { force = false, remote = false, al
   if (!incoming || typeof incoming !== "object") return false;
   const { rev, unread } = incoming as NotificationSync;
   if (!Number.isSafeInteger(rev) || !Number.isSafeInteger(unread)) return false;
-  // A mutation answer at the same revision is the server's word on our own
-  // optimistic guess; anything older is ignored.
+  // A mutation answer may carry the revision already shown; anything older is
+  // ignored.
   const sameRevision = allowEqual && state.sync?.rev === rev;
   if (!force && !sameRevision && !isNewerSync(state.sync, incoming)) return false;
   setState({
@@ -154,7 +154,8 @@ export function startNotifications(
     onEvent(event, data) {
       if (current !== generation) return;
       if (event === "notification") applyIncoming(data);
-      else if (event === "sync") applySync(data, { remote: true });
+      // The open bell follows too: read elsewhere, or emptied for a new day.
+      else if (event === "sync" && applySync(data, { remote: true }) && state.recentStatus === "ready") void refreshRecent();
     },
     reconcile: () => (current === generation ? reconcile() : Promise.resolve()),
     onStatus(status) { if (current === generation) setState({ connection: status }); },
@@ -181,97 +182,24 @@ export function stopNotifications({ keepBadge = false } = {}) {
 
 // ----------------------------------------------------------------- mutations
 
-type Snapshot = Pick<NotificationState, "recent" | "sync">;
+// The server first: nothing changes on the screen until it has confirmed.
 
-function optimistic(patch: (current: NotificationState) => Partial<NotificationState>): Snapshot {
-  const snapshot = { recent: state.recent, sync: state.sync };
-  setState(patch(state));
-  return snapshot;
+async function confirmed<T>(action: () => Promise<T>, patch: (recent: NotificationItem[]) => NotificationItem[]): Promise<T> {
+  const current = generation;
+  const result = await action();
+  if (current !== generation) return result; // signed out meanwhile
+  setState({ recent: patch(state.recent) });
+  applySync(result, { allowEqual: true });
+  return result;
 }
 
-function rollback(snapshot: Snapshot) {
-  // Only if nothing newer arrived from the server meanwhile.
-  if (state.sync?.rev === snapshot.sync?.rev) setState(snapshot);
-}
+const setRead = (id: string, read: boolean) => (recent: NotificationItem[]) => recent.map((item) => (item.id === id ? { ...item, read } : item));
 
-function withUnread(delta: number): Partial<NotificationState> {
-  return state.sync ? { sync: { rev: state.sync.rev, unread: Math.max(0, state.sync.unread + delta) } } : {};
-}
-
-export async function markRead(id: string) {
-  const target = state.recent.find((item) => item.id === id);
-  const snapshot = optimistic((current) => ({
-    recent: current.recent.map((item) => (item.id === id ? { ...item, read: true } : item)),
-    ...(target && !target.read ? withUnread(-1) : {}),
-  }));
-  try {
-    const result = await api.markNotificationRead(id);
-    applySync(result, { allowEqual: true });
-    return result;
-  } catch (error) {
-    rollback(snapshot);
-    throw error;
-  }
-}
-
-export async function markUnread(id: string) {
-  const target = state.recent.find((item) => item.id === id);
-  const snapshot = optimistic((current) => ({
-    recent: current.recent.map((item) => (item.id === id ? { ...item, read: false } : item)),
-    ...(target?.read ? withUnread(1) : {}),
-  }));
-  try {
-    const result = await api.markNotificationUnread(id);
-    applySync(result, { allowEqual: true });
-    return result;
-  } catch (error) {
-    rollback(snapshot);
-    throw error;
-  }
-}
-
-export async function markAllRead() {
-  const snapshot = optimistic((current) => ({
-    recent: current.recent.map((item) => ({ ...item, read: true })),
-    ...(current.sync ? { sync: { rev: current.sync.rev, unread: 0 } } : {}),
-  }));
-  try {
-    const result = await api.markAllNotificationsRead();
-    applySync(result, { allowEqual: true });
-    return result;
-  } catch (error) {
-    rollback(snapshot);
-    throw error;
-  }
-}
-
-export async function removeNotification(id: string) {
-  const target = state.recent.find((item) => item.id === id);
-  const snapshot = optimistic((current) => ({
-    recent: current.recent.filter((item) => item.id !== id),
-    ...(target && !target.read ? withUnread(-1) : {}),
-  }));
-  try {
-    const result = await api.deleteNotification(id);
-    applySync(result, { allowEqual: true });
-    return result;
-  } catch (error) {
-    rollback(snapshot);
-    throw error;
-  }
-}
-
-export async function clearRead() {
-  const snapshot = optimistic((current) => ({ recent: current.recent.filter((item) => !item.read) }));
-  try {
-    const result = await api.clearReadNotifications();
-    applySync(result, { allowEqual: true });
-    return result;
-  } catch (error) {
-    rollback(snapshot);
-    throw error;
-  }
-}
+export const markRead = (id: string) => confirmed(() => api.markNotificationRead(id), setRead(id, true));
+export const markUnread = (id: string) => confirmed(() => api.markNotificationUnread(id), setRead(id, false));
+export const markAllRead = () => confirmed(api.markAllNotificationsRead, (recent) => recent.map((item) => ({ ...item, read: true })));
+export const removeNotification = (id: string) => confirmed(() => api.deleteNotification(id), (recent) => recent.filter((item) => item.id !== id));
+export const clearRead = () => confirmed(api.clearReadNotifications, (recent) => recent.filter((item) => !item.read));
 
 /** Updates the bell's copy of an item after a change made elsewhere (page). */
 export function patchRecent(item: NotificationItem) {

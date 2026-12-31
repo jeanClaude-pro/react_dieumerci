@@ -141,8 +141,7 @@ export default function Sortie() {
   };
 
   function authHeader(): Record<string, string> {
-    const token =
-      localStorage.getItem("authToken") || localStorage.getItem("token") || "";
+    const token = localStorage.getItem("token") || "";
     return token ? { Authorization: `Bearer ${token}` } : {};
   }
 
@@ -188,8 +187,9 @@ export default function Sortie() {
         body: JSON.stringify(body),
       });
 
-      const data = (await readJsonSafe(res)) as { error?: string; text?: string };
+      const data = (await readJsonSafe(res)) as { code?: string; error?: string; text?: string };
       if (!res.ok) {
+        if (data?.code === "RATE_CHANGED") await loadExchangeRate();
         throw new Error(serverMessage(data?.error || data?.text, t("sortie.failedStatus", { status: res.status })));
       }
 

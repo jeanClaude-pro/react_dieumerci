@@ -11,6 +11,7 @@ import { formatDateTimeGMT2 } from "../../utils/dateUtils";
 import { useTranslation } from "react-i18next";
 import { useLiveRefresh } from "../../lib/live";
 import PageHeader from "../../components/ui/PageHeader";
+import { ReceiptScanButton } from "../../components/receipts/ReceiptFinder";
 import { formatFC, formatNumber, formatUSD } from "../../i18n/format";
 import { serverMessage } from "../../i18n/serverMessages";
 import { linkedPeriod, linkedSearch } from "../../utils/linkedHistory";
@@ -57,6 +58,7 @@ import { salePdf } from "../../printing/receiptPdf";
 import { useReceiptPdf } from "../../printing/useReceiptPdf";
 import { type SaleDocumentSelection } from "../../printing/printPreferences";
 import { requestReceiptToken } from "../../printing/receiptAuthorization";
+import { useShop } from "../../printing/shop";
 import { createReceiptQr } from "../../printing/receiptQr";
 import { buildSaleDocument, type SaleReceiptData } from "../../printing/saleDocuments";
 import { usePrintJob } from "../../printing/usePrintJob";
@@ -253,14 +255,7 @@ export default function SalesHistory() {
 
   const [sales, setSales] = useState<Sale[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
-  const [shopSettings, setShopSettings] = useState({
-    shopName: "ETS. DIEU MERCI",
-    shopAddress: "Av Manono Coin Munama N°39, C. Kenya, Lubumbashi",
-    shopNumber: "+243 977 771 421 / +243 853 549 102",
-    shopRegistration: "RCCM: 14-A-017885",
-    // Empty = the printed footer uses the translated default.
-    receiptFooter: "",
-  });
+  const shopSettings = useShop();
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState(linkedSearch);
   const [selectedSale, setSelectedSale] = useState<Sale | null>(null);
@@ -337,22 +332,6 @@ export default function SalesHistory() {
     fetchCurrentUserRef.current();
     fetchSalesRef.current();
     fetchProductsRef.current();
-    fetch(`${serverUrl}/settings/receipt`, {
-      headers: { Authorization: `Bearer ${getTokenRef.current()}` },
-    })
-      .then((r) => r.ok ? r.json() : null)
-      .then((data) => {
-        if (data) {
-          setShopSettings({
-            shopName: data.shopName || "ETS. DIEU MERCI",
-            shopAddress: data.shopAddress || "",
-            shopNumber: data.shopNumber || "",
-            shopRegistration: data.shopRegistration || "",
-            receiptFooter: data.receiptFooter || "",
-          });
-        }
-      })
-      .catch(() => {});
     const handleSalesUpdate = () => {
       fetchSalesRef.current();
       fetchScanStatsRef.current();
@@ -1184,6 +1163,7 @@ export default function SalesHistory() {
         title={t("salesHistory.title")}
         description={t("salesHistory.subtitle")}
         actions={<>
+          <ReceiptScanButton />
           <div className="input-group flex-1 sm:flex-none sm:w-72">
             <Search aria-hidden="true" />
             <input aria-label={t("salesHistory.searchLabel")} type="search" placeholder={t("salesHistory.searchPlaceholder")}

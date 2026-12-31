@@ -8,6 +8,8 @@
 export const AUTH_TOKEN_KEY = "token";
 /** Legacy key: the user is no longer stored in the browser (only removed). */
 export const AUTH_USER_KEY = "user";
+/** Legacy key: a session token saved by an old version. Never read, only removed. */
+export const LEGACY_TOKEN_KEY = "authToken";
 
 /**
  * The signed-in user exactly as the SERVER last confirmed it (GET
@@ -80,6 +82,23 @@ export function clearAuthStorage(): void {
   verifiedUser = null;
   localStorage.removeItem(AUTH_TOKEN_KEY);
   localStorage.removeItem(AUTH_USER_KEY);
+  localStorage.removeItem(LEGACY_TOKEN_KEY);
+}
+
+/**
+ * The page to open after signing in, or null when it is not a page of this
+ * app. The browser itself reads the address: "/\\site.com" and "/<tab>/site.com"
+ * look internal but lead to another site.
+ */
+export function safeReturnPath(path: string | null | undefined): string | null {
+  if (!path || !path.startsWith("/")) return null;
+  try {
+    const url = new URL(path, window.location.origin);
+    if (url.origin !== window.location.origin || url.pathname.startsWith("//")) return null;
+    return `${url.pathname}${url.search}`;
+  } catch {
+    return null;
+  }
 }
 
 // Reset on every hard navigation (module re-evaluates on page load), so this

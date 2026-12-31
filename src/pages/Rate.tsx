@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import PageHeader from "../components/ui/PageHeader";
 import { EmptyState, LoadingState } from "../components/ui/States";
 import { formatDateTimeGMT2 } from "../utils/dateUtils";
+import { createAttemptKey } from "../lib/attemptKey";
 import { serverUrl } from "../utils/constants";
 import { formatNumber } from "../i18n/format";
 import { serverMessage } from "../i18n/serverMessages";
@@ -73,6 +74,7 @@ export default function Rate() {
   const newRate = Number.parseFloat(form.rate);
   const jump = current?.rate && Number.isFinite(newRate) && newRate > 0 ? ((newRate - current.rate) / current.rate) * 100 : null;
 
+  const [attempt] = useState(createAttemptKey);
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!form.rate || !(newRate > 0)) {
@@ -83,11 +85,14 @@ export default function Rate() {
       setSubmitting(true);
       setError(null);
       setMessage(null);
+      // Without a chosen day, the server dates the rate itself.
+      const body = { rate: newRate, ...(form.effectiveFrom ? { effectiveFrom: form.effectiveFrom } : {}), notes: form.notes };
       const response = await fetch(`${serverUrl}/exchange-rates`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", ...authHeaders() },
-        body: JSON.stringify({ rate: newRate, effectiveFrom: form.effectiveFrom || new Date().toISOString(), notes: form.notes }),
+        headers: { "Content-Type": "application/json", "X-Idempotency-Key": attempt.for(body), ...authHeaders() },
+        body: JSON.stringify(body),
       });
+      if (response.ok) attempt.done();
       const data = await response.json().catch(() => ({}));
       if (isPendingApproval(response)) {
         setMessage(t("approvals.rateSentForApproval"));

@@ -6,6 +6,14 @@ import i18n from "./index";
  * Generated from jean-server routes (see /server.* keys).
  */
 const EXACT: Record<string, string> = {
+  "Message de fête invalide": "festiveInvalid",
+  "Un texte du message de fête est trop long": "festiveTooLong",
+  "Indiquez le premier et le dernier jour du message de fête": "festiveDates",
+  "Le dernier jour du message de fête doit suivre le premier": "festiveOrder",
+  "Écrivez le message de fête, ou désactivez-le": "festiveEmpty",
+  "Chaque ligne du reçu est un texte de 300 caractères au plus": "receiptLineTooLong",
+  "Le taux de change a été modifié. Vérifiez les montants puis validez à nouveau.": "rateChanged",
+  "Cette opération a déjà été envoyée. Actualisez pour voir si elle est enregistrée.": "alreadySent",
   "Aucun reçu ne correspond à ce code ou à ce numéro": "receiptNotFound",
   "La recherche du reçu a échoué": "receiptLookupFailed",
   "Choix invalide pour l'argent de la caisse": "closingChoiceInvalid",

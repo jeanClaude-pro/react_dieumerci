@@ -262,7 +262,6 @@ export default function Pos() {
       };
 
       const token =
-        localStorage.getItem("authToken") ||
         localStorage.getItem("token") ||
         "";
 

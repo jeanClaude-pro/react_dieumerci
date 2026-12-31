@@ -10,6 +10,7 @@ import Dialog from "../../components/ui/Dialog";
 import PageHeader from "../../components/ui/PageHeader";
 import { EmptyState, LoadingState } from "../../components/ui/States";
 import type { Product } from "../../types";
+import { createAttemptKey } from "../../lib/attemptKey";
 import { units, serverUrl } from "../../utils/constants";
 import CategoriesDropdown from "../../components/CategoriesDropdown";
 import StockCardDialog from "../../components/inventory/StockCardDialog";
@@ -55,6 +56,7 @@ export default function Products() {
   const isAdmin = user?.role === "admin";
   const canCreate = canDo(user, "/products", "create");
   const canRestock = canDo(user, "/products", "restock");
+  const [createAttempt] = useState(createAttemptKey);
   const authHeaders = () => ({ Authorization: `Bearer ${localStorage.getItem("token") || ""}` });
 
   const fetchProducts = async () => {
@@ -90,11 +92,12 @@ export default function Products() {
     try {
       const response = await fetch(`${serverUrl}/products`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", ...authHeaders() },
+        headers: { "Content-Type": "application/json", "X-Idempotency-Key": createAttempt.for(productData), ...authHeaders() },
         body: JSON.stringify(productData),
       });
       const data = await response.json().catch(() => ({}));
       if (response.ok) {
+        createAttempt.done();
         setProducts((previous) => [data, ...previous]);
         closeForm();
         toast.success(t("products.toast.created"));

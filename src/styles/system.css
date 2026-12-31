@@ -910,16 +910,11 @@ html[data-color-scheme="dark"] .filter-chip.is-active {
 
 /* Phones: one idea per line, readable text, comfortable touch =============== */
 @container ui-table (max-width: 26rem) {
-  /* A record reads as "label  value" lines instead of a tall stack. */
-  .ui-table-wrap[data-stack] tr { grid-template-columns: minmax(0, 1fr) !important; gap: 0; }
-  .ui-table-wrap[data-stack] td[data-label]:not([data-label=""], [data-primary], [data-actions], [data-index]) {
-    position: relative; min-height: 2.375rem; padding: 0.5rem 0 0.5rem calc(38% + 0.75rem) !important; border-top: 1px solid var(--hairline) !important; font-size: 0.875rem; line-height: 1.375rem;
-  }
-  .ui-table-wrap[data-stack] td[data-label]:not([data-label=""], [data-primary], [data-actions], [data-index])::before {
-    position: absolute; top: 0.5625rem; left: 0; width: 38%; margin: 0; font-size: 0.8125rem; line-height: 1.125rem; font-weight: 450; letter-spacing: 0; text-transform: none; overflow-wrap: normal; hyphens: auto;
-  }
-  .ui-table-wrap[data-stack] td[data-primary] { padding-bottom: 0.625rem !important; font-size: 0.9375rem; }
-  .ui-table-wrap[data-stack] td[data-actions] { margin-top: 0; padding-top: 0.75rem !important; }
+  /* Two values side by side: a record fits on a phone screen, buttons included. */
+  .ui-table-wrap[data-stack] tr { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 0.625rem 0.75rem; padding: 0.75rem 0.875rem; }
+  .ui-table-wrap[data-stack] td[data-label]:not([data-primary], [data-actions])::before { letter-spacing: 0; text-transform: none; font-weight: 500; font-size: 0.75rem; }
+  .ui-table-wrap[data-stack] td[data-primary] { font-size: 0.9375rem; }
+  .ui-table-wrap[data-stack] td[data-actions] { margin-top: 0; padding-top: 0.625rem !important; }
 }
 .closing-filters .field, .closing-filters .input { min-width: 0; }
 @media (max-width: 639px) {
@@ -1241,3 +1236,36 @@ a, button, label, summary, [role="radio"] { touch-action: manipulation; }
 
 .transfer-badges { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.375rem; }
 .audit-row-subject { color: var(--text-muted); font-size: 0.8125rem; overflow-wrap: anywhere; }
+
+/* Receipt settings: form and live preview side by side, one after the other on a phone. */
+.receipt-settings { display: grid; gap: 1rem; align-items: start; grid-template-columns: minmax(0, 1fr); }
+.receipt-settings > * { min-width: 0; }
+@media (min-width: 1100px) { .receipt-settings { grid-template-columns: minmax(0, 1fr) minmax(0, 26rem); } }
+.switch-row { display: flex; align-items: center; gap: 0.75rem; min-height: 2.75rem; font-weight: 600; cursor: pointer; }
+.switch-row input { flex: none; width: 1.375rem; height: 1.375rem; accent-color: var(--forest-600); }
+.receipt-settings .badge { white-space: normal; text-align: left; }
+.save-bar { position: sticky; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.5rem 0.75rem; padding: 0.75rem; border: 1px solid var(--hairline); border-radius: 0.75rem; background: var(--ivory-card); }
+.save-bar > span { flex: 1 1 10rem; }
+@media (max-width: 639px) { .save-bar .btn { flex: 1 1 100%; } }
+
+/* Phones: less scrolling, larger targets. */
+@media (max-width: 639px) {
+  .metric-card { padding: 0.625rem 0.75rem; gap: 0.125rem; }
+  .app-content .grid:has(> .metric-card) { gap: 0.5rem; }
+  .segmented > button { min-height: 2.5rem; }
+  .admin-tabs { display: grid !important; grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admin-tabs > button { min-height: 2.75rem; padding-inline: 0.5rem; line-height: 1.15; }
+  .audit-select .input { min-height: 2.75rem; }
+  .audit-toggle, .notif-check { min-height: 2.75rem; }
+  .app-content summary { min-height: 2.75rem; display: flex; align-items: center; }
+  .app-content input[type="checkbox"], .app-content input[type="radio"] { width: 1.375rem; height: 1.375rem; }
+  /* The finger may land beside the box that selects a record. */
+  .ui-table-wrap td[data-bare] > input[type="checkbox"] { outline: 0.6875rem solid transparent; margin: 0.25rem; }
+}
+@container ui-table (max-width: 45rem) {
+  .ui-table-wrap[data-stack] td[data-actions] > * { justify-content: flex-start; }
+  .ui-table-wrap[data-stack] td[data-actions] a { min-height: 2.75rem; display: inline-flex; flex-direction: row; align-items: center; justify-content: center; gap: 0.375rem; border: 1px solid var(--border); background: var(--surface-raised); }
+}
+@media (max-width: 429px) {
+  .period-presets > button { padding-inline: 0.25rem; font-size: 0.75rem; }
+}

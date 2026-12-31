@@ -71,7 +71,11 @@ export const formatDayGMT2 = (date: Date): string => {
  * Current date/time as a locale string for receipts/prints.
  * Returns: "12/01/2025 14:30"
  */
-export const formatNowGMT2 = (): string => {
+export const formatNowGMT2 = (): string => formatReceiptDateGMT2(new Date());
+
+/** Same, for the moment the server recorded: the clock of a till may be wrong. */
+export const formatReceiptDateGMT2 = (value: string | Date | undefined): string => {
+  const date = value ? new Date(value) : new Date();
   return new Intl.DateTimeFormat(activeLocale(), {
     timeZone: GMT2_TZ,
     day: '2-digit',
@@ -80,7 +84,7 @@ export const formatNowGMT2 = (): string => {
     hour: '2-digit',
     minute: '2-digit',
     hour12: false,
-  }).format(new Date());
+  }).format(Number.isNaN(date.getTime()) ? new Date() : date);
 };
 
 /** Month name from index (0–11): "janvier" */

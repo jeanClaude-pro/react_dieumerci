@@ -51,7 +51,7 @@ function health(row: Row): "out" | "low" | "ok" {
  */
 export default function SoldProductStory({ rows, endIsNow }: { rows: Row[]; endIsNow: boolean }) {
   const { t } = useTranslation();
-  const [view, setView] = useState<"story" | "table">("story");
+  const [view, setView] = useState<"story" | "table">("table");
   const [expanded, setExpanded] = useState(false);
 
   const headline = useMemo(() => {

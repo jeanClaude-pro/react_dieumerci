@@ -62,21 +62,8 @@
       "deactivated": "Compte désactivé",
       "deleted": "Utilisateur supprimé",
       "role": "Rôle mis à jour",
-      "settings": "Réglages du reçu mis à jour avec succès",
       "username": "Nom d'utilisateur mis à jour",
       "access": "Accès enregistrés"
-    },
-    "receipt": {
-      "address": "Adresse",
-      "footer": "Pied de page du reçu",
-      "footerHint": "Apparaît en bas de chaque reçu imprimé.",
-      "phones": "Numéro(s) de téléphone",
-      "preview": "Aperçu de l'en-tête du reçu",
-      "registration": "Numéro d'enregistrement (RCCM)",
-      "save": "Enregistrer les réglages",
-      "shopName": "Nom de l'établissement",
-      "subtitle": "Ces informations apparaissent sur tous les reçus imprimés",
-      "title": "Réglages du reçu"
     },
     "roleEditLabel": "Rôle : {{role}} — modifier",
     "roles": {
@@ -101,7 +88,6 @@
     "tabs": {
       "create": "Créer un compte",
       "permissions": "Accès",
-      "receipt": "Réglages reçu",
       "roles": "Rôles & droits",
       "users": "Utilisateurs",
       "shops": "Boutiques"
@@ -298,6 +284,7 @@
       "auth_register": "Tentative d'inscription publique",
       "auth_verify_password": "Confirmation du mot de passe",
       "auth_logout": "Déconnexion",
+      "auth_activity": "Signal d'activité",
       "auth_logout_all": "Déconnexion de tous les appareils",
       "category_create": "Création d'une catégorie",
       "creditor_archive": "Archivage d'un créancier",
@@ -563,7 +550,9 @@
       "info": "Normal",
       "warning": "À vérifier"
     },
-    "subtitle": "Toutes les actions faites par les utilisateurs. Ce qui est suspect apparaît en rouge, avec l'explication.",
+    "subtitle": "Les actions d'aujourd'hui. Le journal est vidé à la fin de chaque journée.",
+    "subtitleDays": "Les actions des {{count}} derniers jours, aujourd'hui compris. Les plus anciennes sont supprimées chaque jour.",
+    "subtitleAll": "Toutes les actions, sans suppression automatique.",
     "tiles": {
       "critical": "Suspectes",
       "criticalHelp": "À examiner en priorité",
@@ -637,10 +626,6 @@
     "networkError": "Pas de réponse du serveur : rien n'est confirmé. Vérifiez la connexion puis réessayez."
   },
   "customers": {
-    "addFailed": "Le client n'a pas pu être ajouté.",
-    "addSubmit": "Ajouter le client",
-    "addTitle": "Ajouter un nouveau client",
-    "added": "Client ajouté.",
     "col": {
       "contact": "Contact",
       "customer": "Client",
@@ -648,13 +633,9 @@
       "purchases": "Nombre d'achats",
       "spent": "Montant total dépensé"
     },
-    "confirmDelete": "Êtes-vous sûr de vouloir supprimer ce client ?",
-    "delete": "Supprimer le client",
-    "deleteFailed": "Le client n'a pas pu être supprimé.",
-    "deleted": "Client supprimé.",
     "detailsTitle": "Détails du client",
     "directory": "Répertoire clients",
-    "emptyBody": "Modifiez la recherche ou ajoutez un nouveau client.",
+    "emptyBody": "Aucun client ne correspond à la recherche.",
     "emptyTitle": "Aucun client trouvé",
     "firstPurchase": "Premier achat",
     "kpi": {
@@ -668,7 +649,6 @@
     },
     "lastPurchase": "Dernier achat",
     "loading": "Chargement des clients…",
-    "new": "Nouveau client",
     "phoneNumber": "Numéro de téléphone",
     "recalcFailed": "Erreur lors du recalcul.",
     "recalcUnavailable": "Fonction de recalcul non disponible. Pour corriger les statistiques :\n1. Allez dans l'historique des ventes\n2. Modifiez puis sauvegardez une vente de ce client\n3. Les statistiques seront automatiquement recalculées",
@@ -1205,9 +1185,9 @@
         "label": "Clôture de caisse",
         "short": "Clôture"
       },
-      "receipt-search": {
-        "label": "Rechercher un reçu",
-        "short": "Chercher"
+      "receipt-settings": {
+        "label": "Réglages des reçus",
+        "short": "Reçus"
       }
     },
     "logout": "Se déconnecter",
@@ -1329,7 +1309,7 @@
   },
   "notifications": {
     "title": "Notifications",
-    "subtitle": "Les événements importants qui demandent votre attention.",
+    "subtitle": "Les événements importants du jour. Elles sont effacées à la fin de chaque journée.",
     "bell": "Notifications",
     "short": "Alertes",
     "unreadLabel_one": "{{count}} notification non lue",
@@ -1351,7 +1331,7 @@
     "emptyFiltered": "Aucune notification ne correspond à ces filtres.",
     "loadFailed": "Impossible de charger les notifications.",
     "actionFailed": "L'action n'a pas pu être effectuée. Réessayez.",
-    "resourceGone": "L'élément concerné n'existe plus. La notification reste disponible dans l'historique.",
+    "resourceGone": "L'élément concerné n'existe plus.",
     "openFailed": "Impossible d'ouvrir cette notification.",
     "newHighPriority": "Nouvelle notification prioritaire : {{title}}",
     "live": "Mises à jour en direct",
@@ -1373,8 +1353,6 @@
       "priority": "Priorité",
       "anyCategory": "Toutes les catégories",
       "anyPriority": "Toutes les priorités",
-      "from": "Du",
-      "to": "Au",
       "reset": "Réinitialiser"
     },
     "categories": {
@@ -2353,6 +2331,8 @@
     "shop": "Boutique de destination"
   },
   "server": {
+    "rateChanged": "Le taux de change a été modifié. Vérifiez les montants puis validez à nouveau.",
+    "alreadySent": "Cette opération a déjà été envoyée. Actualisez pour voir si elle est enregistrée.",
     "accesLimiteAuxDonneesDuJour": "Accès limité aux données du jour.",
     "accesRefuse": "ACCÈS REFUSÉ",
     "accesRefuseReserveAuxAdministrateurs": "Accès refusé. Réservé aux administrateurs.",
@@ -2694,7 +2674,13 @@
     "slipUnknown": "BON DE TRANSFERT INTROUVABLE",
     "slipExitAllowed": "TRANSFERT CONFIRMÉ — SORTIE AUTORISÉE",
     "receiptLookupFailed": "La recherche du reçu a échoué.",
-    "closingChoiceInvalid": "Choix invalide pour l'argent de la caisse."
+    "closingChoiceInvalid": "Choix invalide pour l'argent de la caisse.",
+    "festiveInvalid": "Message de fête invalide",
+    "festiveTooLong": "Un texte du message de fête est trop long",
+    "festiveDates": "Indiquez le premier et le dernier jour du message de fête",
+    "festiveOrder": "Le dernier jour du message de fête doit suivre le premier",
+    "festiveEmpty": "Écrivez le message de fête, ou désactivez-le",
+    "receiptLineTooLong": "Chaque ligne du reçu est un texte de 300 caractères au plus"
   },
   "sortie": {
     "amount": "Montant",
@@ -3034,19 +3020,15 @@
       "withdrawn": "Retirée"
     },
     "reviewRequired": "À revoir",
-    "reviewExplain": "Des ventes, entrées ou dépenses de ce jour ont changé depuis la clôture. Les montants ci-dessous sont ceux du rapport maintenant ; révisez le rapprochement avant de continuer.",
+    "reviewExplain": "Des ventes, entrées ou dépenses de ce jour ont changé depuis la clôture. Les montants ci-dessous sont ceux du rapport maintenant ; révisez la clôture avant de continuer.",
     "netCash": "Trésorerie nette",
-    "expected": "Caisse physique théorique",
     "declared": "Caisse physique déclarée",
     "discrepancy": "Clôture de caisse",
     "opening": "Caisse d'ouverture",
     "validationStatus": "Validation",
     "carryStatus": "Destination de la caisse",
     "hint": {
-      "opening": "Argent reporté dans la caisse de ce jour.",
-      "openingUnknown": "Aucune caisse reportée sur ce jour.",
       "netCash": "Celle du rapport du jour : caisse de départ + ventes + entrées − dépenses.",
-      "expected": "Ouverture + espèces reçues − espèces dépensées.",
       "carry": "Se décide au moment de la validation.",
       "declared": "Total compté, en dollars.",
       "discrepancy": "Caisse physique − trésorerie nette."
@@ -3068,22 +3050,12 @@
     },
     "detail": {
       "title": "Rapprochement de caisse",
-      "drawer": "Contenu de la caisse",
       "cashSales": "Ventes en espèces encaissées",
       "cashEntries": "Entrées en espèces",
       "cashExpenses": "Dépenses en espèces validées",
-      "apart": "Non compté dans la caisse physique",
       "history": "Historique et révisions"
     },
-    "apart": {
-      "awaitingPayment": "Ventes en espèces sans paiement confirmé",
-      "awaitingExpenses": "Dépenses en espèces en attente de validation",
-      "nonCashSales": "Ventes hors espèces",
-      "nonCashEntries": "Entrées hors espèces",
-      "nonCashExpenses": "Dépenses hors espèces"
-    },
     "openingUnknown": "Aucune caisse n'a été reportée sur ce jour : l'argent déjà présent le matin apparaît comme inexpliqué.",
-    "rateValuation": "Effet du taux de change",
     "revision": "Révision {{number}}",
     "system": "Système",
     "approvedBy": "approuvé par {{name}}",
@@ -3097,7 +3069,7 @@
     "rejectBody": "La personne qui a compté verra votre motif, et la caisse devra être comptée à nouveau.",
     "reconcile": "Réviser le rapprochement",
     "reconcileTitle": "Réviser le rapprochement",
-    "reconcileBody": "La trésorerie nette et la caisse théorique sont recalculées avec les opérations actuelles. La caisse déclarée ne change pas et les anciens chiffres restent dans l'historique.",
+    "reconcileBody": "La trésorerie nette est reprise du rapport de ce jour. La caisse déclarée ne change pas et les anciens chiffres restent dans l'historique.",
     "atSubmission": "À la clôture",
     "now": "Maintenant",
     "correct": "Corriger le comptage",
@@ -3136,8 +3108,6 @@
     "fields": {
       "physicalCashUSD": "Caisse USD",
       "physicalCashFC": "Caisse FC",
-      "expectedPhysicalCashUSD": "Caisse théorique",
-      "expectedNativeUSD": "Théorique USD",
       "theoreticalNetCashUSD": "Trésorerie nette",
       "discrepancyUSD": "Clôture"
     },
@@ -3186,10 +3156,8 @@
       "rejected": "Le comptage d'aujourd'hui a été rejeté",
       "count": "Compter la caisse"
     },
-    "unexplained": "Reste inexpliqué (compté − théorique)",
     "netCashFrom": "Celle du rapport de ce jour, détaillée ci-dessous.",
     "reportOfDay": "Rapport de la journée",
-    "reportMore": "Ventes et moyens de paiement du rapport",
     "document": {
       "title": "Clôture de caisse",
       "counted": "Caisse physique comptée",
@@ -3460,6 +3428,41 @@
       "entry": "Reçu de",
       "expense": "Bénéficiaire",
       "transfer": "Boutique de destination"
+    }
+  },
+  "receiptSettings": {
+    "title": "Réglages des reçus",
+    "subtitle": "L'en-tête, le pied de page et le message de fête de tous les reçus imprimés.",
+    "lines": "En-tête et pied de page",
+    "linesHelp": "Les mêmes sur tous les reçus, quelle que soit la page d'où ils sont imprimés.",
+    "shopName": "Nom de l'établissement",
+    "shopAddress": "Adresse",
+    "shopNumber": "Numéro(s) de téléphone",
+    "shopRegistration": "Numéro d'enregistrement (RCCM)",
+    "receiptFooter": "Pied de page",
+    "footerHint": "En bas des reçus de vente et d'entrée.",
+    "publish": "Publier sur tous les reçus",
+    "published": "Réglages publiés : ils s'appliquent aux prochains reçus",
+    "unsaved": "Modifications non publiées",
+    "upToDate": "Tout est publié",
+    "festive": {
+      "title": "Message de fête",
+      "help": "Il s'imprime du premier au dernier jour, puis disparaît tout seul.",
+      "enabled": "Imprimer un message de fête",
+      "start": "Premier jour",
+      "end": "Dernier jour",
+      "badDates": "Indiquez les deux jours : le dernier doit suivre le premier.",
+      "titleText": "Titre",
+      "subtitleText": "Sous-titre",
+      "wishesText": "Vœux",
+      "yearText": "Année (en grand)",
+      "messageText": "Message",
+      "status": {
+        "active": "Imprimé en ce moment, jusqu'au {{end}} inclus",
+        "scheduled": "Commencera le {{start}}",
+        "ended": "Terminé depuis le {{end}} : il ne s'imprime plus",
+        "off": "Aucun message de fête sur les reçus"
+      }
     }
   }
 }

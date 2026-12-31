@@ -26,7 +26,9 @@ import {
   Filter,
   Shield, X, CheckCircle, AlertTriangle } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { useShop } from "../printing/shop";
 import PageHeader from "../components/ui/PageHeader";
+import { ReceiptScanButton } from "../components/receipts/ReceiptFinder";
 import { formatNumber, formatUSD } from "../i18n/format";
 import { activeLocale } from "../i18n/translate";
 import { serverMessage } from "../i18n/serverMessages";
@@ -118,14 +120,7 @@ export default function EntryHistory() {
   const { t } = useTranslation();
   const [entries, setEntries] = useState<Entry[]>([]);
   const [loading, setLoading] = useState(true);
-  const [shopSettings, setShopSettings] = useState({
-    shopName: "ETS. DIEU MERCI",
-    shopAddress: "Av Manono Coin Munama N°39, C. Kenya, Lubumbashi",
-    shopNumber: "+243 977 771 421 / +243 853 549 102",
-    shopRegistration: "RCCM: 14-A-017885",
-    // null = settings not loaded yet: the printed footer then uses the translated default.
-    receiptFooter: null as string | null,
-  });
+  const shopSettings = useShop();
   const [searchTerm, setSearchTerm] = useState(linkedSearch);
   const [selectedEntry, setSelectedEntry] = useState<Entry | null>(null);
   const [showModal, setShowModal] = useState(false);
@@ -196,22 +191,6 @@ export default function EntryHistory() {
   useEffect(() => {
     fetchCurrentUser();
     fetchEntriesRef.current();
-    fetch(`${serverUrl}/settings/receipt`, {
-      headers: { Authorization: `Bearer ${localStorage.getItem("token") || ""}` },
-    })
-      .then((r) => r.ok ? r.json() : null)
-      .then((data) => {
-        if (data) {
-          setShopSettings({
-            shopName: data.shopName || "ETS. DIEU MERCI",
-            shopAddress: data.shopAddress || "",
-            shopNumber: data.shopNumber || "",
-            shopRegistration: data.shopRegistration || "",
-            receiptFooter: data.receiptFooter || "",
-          });
-        }
-      })
-      .catch(() => {});
   }, []);
 
   // Fetch entries when timeframe or filters change
@@ -432,7 +411,7 @@ export default function EntryHistory() {
     amount: formatOriginalAmount(entry),
     agent: entry.createdBy?.username || t("entryHistory.notSpecified"),
     footer: [
-      shopSettings.receiptFooter === null ? t("receipt.defaultFooter") : shopSettings.receiptFooter || t("receipt.entrySaved"),
+      shopSettings.receiptFooter || t("receipt.entrySaved"),
       t("receipt.keepAsProof"),
     ],
   });
@@ -650,6 +629,7 @@ export default function EntryHistory() {
         title={t("entryHistory.title")}
         description={t("entryHistory.subtitle")}
         actions={<>
+          <ReceiptScanButton />
           <div className="input-group flex-1 sm:flex-none sm:w-72">
             <Search aria-hidden="true" />
             <input aria-label={t("entryHistory.searchLabel")} type="search" placeholder={t("entryHistory.searchPlaceholder")}

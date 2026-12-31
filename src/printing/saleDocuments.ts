@@ -113,7 +113,7 @@ export function buildSaleDocument(
       </div>
       ${agentBox(t, data)}
       ${qrBlock(t, qr)}
-      ${festiveGreetingHtml()}
+      ${festiveGreetingHtml(data.festive)}
       <div class="footer">
         <div>${escapeHtml(data.receiptFooter || t("newSale.receipt.thanks"))}</div>
         <div class="small">${escapeHtml(t("newSale.receipt.noExchange"))}</div>

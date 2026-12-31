@@ -63,7 +63,7 @@ function entryBody(t: TFunction, data: EntryPrintData, stub: boolean): string {
       <div class="box is-centered">${line(t("receipt.recordedBy"), data.agent.toUpperCase())}</div>`;
 }
 
-/** Finds the entry again (administrators, "Rechercher un reçu"). */
+/** Finds the entry again (administrators, "Scanner un reçu"). */
 const entryQrBlock = (t: TFunction, qr: QrImage) => `<div class="receipt-qr">${qrImageHtml(qr, t("receiptPdf.qrAlt"))}</div>`;
 
 /** Cash-in receipt and/or stub. `history` uses the compact layout of the reprint. */
@@ -81,7 +81,7 @@ export function buildEntryDocument(
       <div class="title-bar is-strong">${escapeHtml(t("receipt.entryConfirmed"))}</div>
       ${entryBody(t, data, false)}
       ${qr ? entryQrBlock(t, qr) : ""}
-      ${festiveGreetingHtml()}
+      ${festiveGreetingHtml(data.shop.festive)}
       <div class="footer">${footerLines(data.footer)}</div>`,
     stub: () => `${shopHeader({ ...data.shop, shopRegistration: undefined }, t("receipt.tel"))}
       ${info(t, data)}
@@ -132,7 +132,7 @@ export function buildExpenseDocument(t: TFunction, data: ExpensePrintData, qr?: 
         ${line(t("receipt.on"), data.validatedAt)}
       </div>
       ${qr ? expenseQrBlock(t, qr) : ""}
-      ${festiveGreetingHtml()}
+      ${festiveGreetingHtml(data.shop.festive)}
       <div class="footer">${footerLines([
         t("receipt.expenseStub"),
         t("receipt.keepStub"),

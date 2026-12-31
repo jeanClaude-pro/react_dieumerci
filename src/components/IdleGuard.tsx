@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { TimerReset } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { APP_USED_EVENT, IDLE_LIMIT_MS, IDLE_WARNING_MS, idleTimeLeft, markUse } from "../lib/idleSession";
+import { flushUse, reportUse, stopReports } from "../lib/activityReport";
 import Dialog from "./ui/Dialog";
 
 // Real use only: neither a page refreshing itself nor a page scrolled by the app.
@@ -38,20 +39,27 @@ export default function IdleGuard({ onIdle }: { onIdle: () => void }) {
       if (warned && !ANSWERS.includes(event.type)) return;
       warned = false;
       markUse();
+      reportUse();
       setSecondsLeft(null);
     };
     const events = [...new Set([...USES, ...ANSWERS])];
     check();
     const timer = window.setInterval(check, 1000);
     for (const name of events) window.addEventListener(name, used, { capture: true, passive: true });
+    const hidden = () => { if (document.visibilityState === "hidden") flushUse(); };
     document.addEventListener("visibilitychange", check);
+    document.addEventListener("visibilitychange", hidden);
     window.addEventListener("pageshow", check);
+    window.addEventListener("pagehide", flushUse);
     return () => {
       ended = true;
       window.clearInterval(timer);
       for (const name of events) window.removeEventListener(name, used, { capture: true });
       document.removeEventListener("visibilitychange", check);
+      document.removeEventListener("visibilitychange", hidden);
       window.removeEventListener("pageshow", check);
+      window.removeEventListener("pagehide", flushUse);
+      stopReports();
     };
   }, []);
 

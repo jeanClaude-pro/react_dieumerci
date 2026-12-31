@@ -61,8 +61,10 @@ function Change({ value }: { value: number | null }) {
   );
 }
 
-export default function FinancialTrend({ range, previous, refreshKey = 0 }: {
+export default function FinancialTrend({ range, access, previous, refreshKey = 0 }: {
   range: PeriodRange;
+  /** Proof that the password was confirmed (see Analytics.tsx). */
+  access: string;
   previous?: PreviousTotals;
   refreshKey?: number;
 }) {
@@ -80,12 +82,12 @@ export default function FinancialTrend({ range, previous, refreshKey = 0 }: {
     setLoading(true);
     setError(null);
     const params = new URLSearchParams({ from: range.from, to: range.to, granularity: choice });
-    requestJson<SeriesResponse>(`analytics/timeseries?${params}`, { signal: controller.signal })
+    requestJson<SeriesResponse>(`analytics/timeseries?${params}`, { signal: controller.signal, headers: access ? { "X-Reports-Access": access } : {} })
       .then((response) => setData(Array.isArray(response?.points) ? response : { period: { from: range.from, to: range.to, granularity: "day" }, points: [] }))
       .catch((reason: Error) => { if (reason.name !== "AbortError") setError(reason.message); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [range.from, range.to, choice, refreshKey]);
+  }, [range.from, range.to, choice, refreshKey, access]);
 
   const view = VIEWS.find((item) => item.id === viewId)!;
   const single = view.metrics.length === 1;

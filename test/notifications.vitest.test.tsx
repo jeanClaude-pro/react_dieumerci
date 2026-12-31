@@ -153,6 +153,19 @@ test("a live event updates the bell immediately, without a refresh", async () =>
   await waitFor(() => expect(screen.getByRole("button", { name: "Notifications" })).toBeInTheDocument());
 });
 
+test("a new day empties the open bell without a refresh", async () => {
+  server.sync = { rev: 2, unread: 1 };
+  server.pages = [{ items: [item(N1)], nextCursor: null, hasMore: false }];
+  renderWith("admin", <><NotificationRuntime /><NotificationBell /></>);
+  fireEvent.click(await screen.findByRole("button", { name: /1 notification non lue/ }));
+  const dialog = await screen.findByRole("dialog", { name: "Notifications" });
+  expect(await within(dialog).findByText("Demande de modification de vente")).toBeInTheDocument();
+  server.sync = { rev: 3, unread: 0 };
+  act(() => { send("sync", { rev: 3, unread: 0, newDay: true }); });
+  await waitFor(() => expect(within(dialog).queryByText("Demande de modification de vente")).not.toBeInTheDocument());
+  expect(within(dialog).getByText("Aucune notification")).toBeInTheDocument();
+});
+
 test("the dropdown shows recent notifications in French, marks all read and is keyboard-closable", async () => {
   server.sync = { rev: 2, unread: 2 };
   server.pages = [{ items: [item(N1), item(N2, { type: "expense.recorded", category: "finance", priority: "normal", params: { expenseId: "EXP-7", actor: "Paul" } })], nextCursor: null, hasMore: false }];

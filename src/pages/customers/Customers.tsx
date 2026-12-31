@@ -3,7 +3,6 @@ import ResponsiveTable from "../../components/ui/ResponsiveTable";
 import Dialog from "../../components/ui/Dialog";
 import { EmptyState, LoadingState } from "../../components/ui/States";
 
-import type React from "react";
 import { formatDateGMT2, formatDateTimeGMT2 } from "../../utils/dateUtils";
 import { useState, useEffect, useRef } from "react";
 import { serverUrl } from "../../utils/constants";
@@ -11,13 +10,11 @@ import { apiRequest } from "../../lib/api";
 import { useTranslation } from "react-i18next";
 import PageHeader from "../../components/ui/PageHeader";
 import { formatNumber, formatUSD } from "../../i18n/format";
-import { serverMessage } from "../../i18n/serverMessages";
 import {
   CheckCircle,
   Users,
   Search,
   Eye,
-  Trash2,
   Phone,
   Mail,
   Calendar,
@@ -25,7 +22,7 @@ import {
   ShoppingBag,
   RefreshCw,
   AlertCircle,
-  Plus, X } from "lucide-react";
+  X } from "lucide-react";
 
 interface Customer {
   _id: string;
@@ -48,12 +45,6 @@ export default function Customers() {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
   const [showModal, setShowModal] = useState(false);
-  const [showAddModal, setShowAddModal] = useState(false);
-  const [formData, setFormData] = useState({
-    name: "",
-    phone: "",
-    email: "",
-  });
   const [refreshing, setRefreshing] = useState(false);
   const [recalculating, setRecalculating] = useState<string | null>(null);
 
@@ -172,60 +163,6 @@ export default function Customers() {
 
   const formatCurrency = (amount: number) => formatUSD(amount);
 
-  const handleAddCustomer = async (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-      const response = await fetch(`${serverUrl}/customers`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${localStorage.getItem("token") || ""}`,
-        },
-        body: JSON.stringify(formData),
-      });
-
-      if (response.ok) {
-        setShowAddModal(false);
-        setFormData({ name: "", phone: "", email: "" });
-        setNotice({ kind: "success", text: t("customers.added") });
-        await fetchCustomers();
-      } else {
-        console.error("Failed to add customer:", response.status);
-        const data = await response.json().catch(() => ({}));
-        setNotice({ kind: "danger", text: serverMessage(data.error || data.message, t("customers.addFailed")) });
-      }
-    } catch (error) {
-      console.error("Error adding customer:", error);
-      setNotice({ kind: "danger", text: t("customers.addFailed") });
-    }
-  };
-
-  const handleDeleteCustomer = async (customerId: string) => {
-    if (confirm(t("customers.confirmDelete"))) {
-      try {
-        const response = await fetch(`${serverUrl}/customers/${customerId}`, {
-          method: "DELETE",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${localStorage.getItem("token") || ""}`,
-          },
-        });
-
-        if (response.ok) {
-          setNotice({ kind: "success", text: t("customers.deleted") });
-          await fetchCustomers();
-        } else {
-          console.error("Failed to delete customer:", response.status);
-          const data = await response.json().catch(() => ({}));
-          setNotice({ kind: "danger", text: serverMessage(data.error || data.message, t("customers.deleteFailed")) });
-        }
-      } catch (error) {
-        console.error("Error deleting customer:", error);
-        setNotice({ kind: "danger", text: t("customers.deleteFailed") });
-      }
-    }
-  };
-
   const recalculateCustomerStats = async (customerId: string) => {
     try {
       setRecalculating(customerId);
@@ -277,10 +214,6 @@ export default function Customers() {
           <button type="button" aria-label={t("customers.refreshLabel")} onClick={refreshCustomers} disabled={refreshing} className="btn btn-secondary">
             <RefreshCw className={refreshing ? "animate-spin" : ""} aria-hidden="true" />
             {refreshing ? t("customers.refreshing") : t("common.refresh")}
-          </button>
-          <button type="button" onClick={() => setShowAddModal(true)} className="btn btn-primary">
-            <Plus aria-hidden="true" />
-            {t("customers.new")}
           </button>
         </>}
       />
@@ -383,9 +316,6 @@ export default function Customers() {
                       <button type="button" aria-label={t("customers.recalculate")} title={t("customers.recalculate")} onClick={() => recalculateCustomerStats(customer._id)} disabled={recalculating === customer._id} className="btn btn-ghost btn-sm">
                         <RefreshCw className={recalculating === customer._id ? "animate-spin" : ""} aria-hidden="true" /><span className="ui-action-label">{t("customers.recalculateShort")}</span>
                       </button>
-                      <button type="button" aria-label={t("customers.delete")} title={t("customers.delete")} onClick={() => handleDeleteCustomer(customer._id)} className="btn btn-ghost btn-sm text-red-600">
-                        <Trash2 aria-hidden="true" /><span className="ui-action-label">{t("common.delete")}</span>
-                      </button>
                     </div>
                   </td>
                 </tr>
@@ -394,35 +324,6 @@ export default function Customers() {
           </ResponsiveTable>
         )}
       </section>
-
-      {showAddModal && (
-        <Dialog label={t("customers.addTitle")} onClose={() => setShowAddModal(false)}>
-          <form onSubmit={handleAddCustomer} className="dialog-panel max-w-md">
-            <header className="dialog-head">
-              <h3 className="dialog-title">{t("customers.addTitle")}</h3>
-              <button type="button" aria-label={t("common.close")} onClick={() => setShowAddModal(false)} className="btn btn-ghost btn-icon btn-sm"><X aria-hidden="true" /></button>
-            </header>
-            <div className="dialog-body space-y-3">
-              <label className="field">
-                <span className="field-label">{t("entryHistory.name")} *</span>
-                <input className="input" type="text" required value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} />
-              </label>
-              <label className="field">
-                <span className="field-label">{t("entryHistory.phone")} *</span>
-                <input className="input" type="tel" required value={formData.phone} onChange={(e) => setFormData({ ...formData, phone: e.target.value })} />
-              </label>
-              <label className="field">
-                <span className="field-label">{t("entryHistory.email")} {t("common.optional")}</span>
-                <input className="input" type="email" value={formData.email} onChange={(e) => setFormData({ ...formData, email: e.target.value })} />
-              </label>
-            </div>
-            <footer className="dialog-foot">
-              <button type="button" onClick={() => setShowAddModal(false)} className="btn btn-secondary">{t("common.cancel")}</button>
-              <button type="submit" className="btn btn-primary"><Plus aria-hidden="true" />{t("customers.addSubmit")}</button>
-            </footer>
-          </form>
-        </Dialog>
-      )}
 
       {showModal && selectedCustomer && (
         <Dialog label={t("customers.detailsTitle")} onClose={() => setShowModal(false)}>

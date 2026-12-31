@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { AlertTriangle, ArrowDownToLine, SlidersHorizontal, X } from "lucide-react";
 import Dialog from "../ui/Dialog";
 import type { Product } from "../../types";
+import { createAttemptKey } from "../../lib/attemptKey";
 import { formatQuantity, requestJson } from "../../utils/inventoryFormat";
 import { useTranslation } from "react-i18next";
 
@@ -25,6 +26,7 @@ export default function StockMovementDialog({ product, canAdjust, onClose, onSav
   const [reason, setReason] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [attempt] = useState(createAttemptKey);
 
   const amount = Number(quantity);
   const signed = kind === "restock" ? amount : amount * direction;
@@ -38,11 +40,14 @@ export default function StockMovementDialog({ product, canAdjust, onClose, onSav
     if (!valid || saving) return;
     setSaving(true);
     setError(null);
+    const body = { type: kind, quantity: signed, reason: reason.trim() };
     try {
       const updated = await requestJson<Product>(`products/${product._id}/stock-movements`, {
         method: "POST",
-        body: JSON.stringify({ type: kind, quantity: signed, reason: reason.trim() }),
+        headers: { "X-Idempotency-Key": attempt.for(body) },
+        body: JSON.stringify(body),
       });
+      attempt.done();
       onSaved(updated);
     } catch (reasonError) {
       setError((reasonError as Error).message);

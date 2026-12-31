@@ -30,14 +30,18 @@ beforeEach(() => {
 });
 afterEach(async () => { cleanup(); await vi.advanceTimersByTimeAsync(4000); vi.useRealTimers(); localStorage.clear(); vi.unstubAllGlobals(); });
 
+test("the warning comes at 4 min 30, the end at 5 min", () => {
+  expect([IDLE_LIMIT_MS - IDLE_WARNING_MS, IDLE_LIMIT_MS]).toEqual([4.5 * MINUTE, 5 * MINUTE]);
+});
+
 test("five minutes without use: a warning, then the server ends the session", async () => {
   await open();
   await pass(IDLE_LIMIT_MS - IDLE_WARNING_MS - 2000);
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   await pass(12_000);
-  expect(screen.getByRole("dialog", { name: "Toujours là ?" })).toHaveTextContent("50 secondes");
+  expect(screen.getByRole("dialog", { name: "Toujours là ?" })).toHaveTextContent("20 secondes");
   expect(ended()).toBe(false);
-  await pass(51_000);
+  await pass(21_000);
   expect(logouts).toEqual([{ body: { reason: "inactivity" }, auth: `Bearer ${token}`, keepalive: true }]);
   expect(localStorage.getItem("token")).toBeNull();
   expect(location.href).toBe("/login?reason=inactivity&returnTo=%2Fsales%3Fpage%3D2");

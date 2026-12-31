@@ -11,7 +11,8 @@ const fetchMock = vi.fn();
 beforeEach(() => {
   localStorage.setItem("token", "entry-test-token");
   setVerifiedUser(user);
-  vi.stubGlobal("fetch", fetchMock);
+  // The published receipt header is read apart from the entry itself.
+  vi.stubGlobal("fetch", (url: string, init?: RequestInit) => (String(url).endsWith("/settings/receipt") ? Promise.resolve(Response.json({})) : fetchMock(url, init)));
   vi.spyOn(window, "open").mockReturnValue(null);
   fetchMock.mockReset();
 });

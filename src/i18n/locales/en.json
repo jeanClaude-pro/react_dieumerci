@@ -62,21 +62,8 @@
       "deactivated": "Account deactivated",
       "deleted": "User deleted",
       "role": "Role updated",
-      "settings": "Receipt settings updated",
       "username": "Username updated",
       "access": "Access saved"
-    },
-    "receipt": {
-      "address": "Address",
-      "footer": "Receipt footer",
-      "footerHint": "Shown at the bottom of every printed receipt.",
-      "phones": "Phone number(s)",
-      "preview": "Receipt header preview",
-      "registration": "Registration number (RCCM)",
-      "save": "Save the settings",
-      "shopName": "Business name",
-      "subtitle": "This information appears on every printed receipt",
-      "title": "Receipt settings"
     },
     "roleEditLabel": "Role: {{role}} — edit",
     "roles": {
@@ -101,7 +88,6 @@
     "tabs": {
       "create": "Create an account",
       "permissions": "Access",
-      "receipt": "Receipt settings",
       "roles": "Roles & rights",
       "users": "Users",
       "shops": "Shops"
@@ -298,6 +284,7 @@
       "auth_register": "Public sign-up attempt",
       "auth_verify_password": "Password confirmation",
       "auth_logout": "Sign-out",
+      "auth_activity": "Activity signal",
       "auth_logout_all": "Sign-out from all devices",
       "category_create": "Category created",
       "creditor_archive": "Creditor archived",
@@ -563,7 +550,9 @@
       "info": "Normal",
       "warning": "Check"
     },
-    "subtitle": "Every action users perform. Anything suspicious is shown in red, with the reason.",
+    "subtitle": "Today's actions. The journal is emptied at the end of each day.",
+    "subtitleDays": "Actions of the last {{count}} days, today included. Older ones are deleted every day.",
+    "subtitleAll": "Every action, without automatic deletion.",
     "tiles": {
       "critical": "Suspicious",
       "criticalHelp": "Review first",
@@ -637,10 +626,6 @@
     "networkError": "No answer from the server: nothing is confirmed. Check the connection and try again."
   },
   "customers": {
-    "addFailed": "The customer could not be added.",
-    "addSubmit": "Add the customer",
-    "addTitle": "Add a new customer",
-    "added": "Customer added.",
     "col": {
       "contact": "Contact",
       "customer": "Customer",
@@ -648,13 +633,9 @@
       "purchases": "Purchases",
       "spent": "Total spent"
     },
-    "confirmDelete": "Are you sure you want to delete this customer?",
-    "delete": "Delete the customer",
-    "deleteFailed": "The customer could not be deleted.",
-    "deleted": "Customer deleted.",
     "detailsTitle": "Customer details",
     "directory": "Customer directory",
-    "emptyBody": "Change the search or add a new customer.",
+    "emptyBody": "No customer matches the search.",
     "emptyTitle": "No customer found",
     "firstPurchase": "First purchase",
     "kpi": {
@@ -668,7 +649,6 @@
     },
     "lastPurchase": "Last purchase",
     "loading": "Loading customers…",
-    "new": "New customer",
     "phoneNumber": "Phone number",
     "recalcFailed": "Recalculation failed.",
     "recalcUnavailable": "Recalculation is not available. To fix the statistics:\n1. Open the sales history\n2. Edit and save a sale of this customer\n3. The statistics are then recalculated automatically",
@@ -1205,9 +1185,9 @@
         "label": "Cash closing",
         "short": "Closing"
       },
-      "receipt-search": {
-        "label": "Find a receipt",
-        "short": "Find"
+      "receipt-settings": {
+        "label": "Receipt settings",
+        "short": "Receipts"
       }
     },
     "logout": "Sign out",
@@ -1329,7 +1309,7 @@
   },
   "notifications": {
     "title": "Notifications",
-    "subtitle": "Important events that need your attention.",
+    "subtitle": "Today's important events. They are cleared at the end of each day.",
     "bell": "Notifications",
     "short": "Alerts",
     "unreadLabel_one": "{{count}} unread notification",
@@ -1351,7 +1331,7 @@
     "emptyFiltered": "No notification matches these filters.",
     "loadFailed": "Notifications could not be loaded.",
     "actionFailed": "The action could not be completed. Try again.",
-    "resourceGone": "The related item no longer exists. The notification stays in your history.",
+    "resourceGone": "This item no longer exists.",
     "openFailed": "This notification could not be opened.",
     "newHighPriority": "New priority notification: {{title}}",
     "live": "Live updates",
@@ -1373,8 +1353,6 @@
       "priority": "Priority",
       "anyCategory": "All categories",
       "anyPriority": "All priorities",
-      "from": "From",
-      "to": "To",
       "reset": "Reset"
     },
     "categories": {
@@ -2353,6 +2331,8 @@
     "shop": "Destination shop"
   },
   "server": {
+    "rateChanged": "The exchange rate has changed. Check the amounts, then submit again.",
+    "alreadySent": "This operation has already been sent. Refresh to see whether it is recorded.",
     "accesLimiteAuxDonneesDuJour": "Access is limited to today's data.",
     "accesRefuse": "ACCESS DENIED",
     "accesRefuseReserveAuxAdministrateurs": "Access denied. Administrators only.",
@@ -2694,7 +2674,13 @@
     "slipUnknown": "TRANSFER SLIP NOT FOUND",
     "slipExitAllowed": "TRANSFER CONFIRMED — EXIT ALLOWED",
     "receiptLookupFailed": "The receipt search failed.",
-    "closingChoiceInvalid": "Invalid choice for the drawer cash."
+    "closingChoiceInvalid": "Invalid choice for the drawer cash.",
+    "festiveInvalid": "Invalid festive message",
+    "festiveTooLong": "A text of the festive message is too long",
+    "festiveDates": "Give the first and last day of the festive message",
+    "festiveOrder": "The last day of the festive message must follow the first",
+    "festiveEmpty": "Write the festive message, or turn it off",
+    "receiptLineTooLong": "Each line of the receipt is a text of 300 characters at most"
   },
   "sortie": {
     "amount": "Amount",
@@ -3034,19 +3020,15 @@
       "withdrawn": "Taken"
     },
     "reviewRequired": "Needs review",
-    "reviewExplain": "Sales, entries or expenses of this day changed after the closing. The amounts below are those of the report now; revise the reconciliation before continuing.",
+    "reviewExplain": "Sales, entries or expenses of this day changed after the closing. The amounts below are those of the report now; revise the closing before continuing.",
     "netCash": "Net cash",
-    "expected": "Expected physical cash",
     "declared": "Declared physical cash",
     "discrepancy": "Cash closing",
     "opening": "Opening cash balance",
     "validationStatus": "Validation",
     "carryStatus": "Where the cash goes",
     "hint": {
-      "opening": "Money carried into this day's drawer.",
-      "openingUnknown": "No cash carried into this day.",
       "netCash": "The day's report: starting cash + sales + entries − expenses.",
-      "expected": "Opening + cash received − cash spent.",
       "carry": "Decided when validating.",
       "declared": "Total counted, in dollars.",
       "discrepancy": "Physical cash − net cash."
@@ -3068,22 +3050,12 @@
     },
     "detail": {
       "title": "Cash reconciliation",
-      "drawer": "Drawer contents",
       "cashSales": "Cash sales received",
       "cashEntries": "Cash entries",
       "cashExpenses": "Validated cash expenses",
-      "apart": "Not counted in the physical cash",
       "history": "History and revisions"
     },
-    "apart": {
-      "awaitingPayment": "Cash sales without confirmed payment",
-      "awaitingExpenses": "Cash expenses awaiting validation",
-      "nonCashSales": "Non-cash sales",
-      "nonCashEntries": "Non-cash entries",
-      "nonCashExpenses": "Non-cash expenses"
-    },
     "openingUnknown": "No cash was carried into this day: money already present in the morning shows as unexplained.",
-    "rateValuation": "Exchange-rate effect",
     "revision": "Revision {{number}}",
     "system": "System",
     "approvedBy": "approved by {{name}}",
@@ -3097,7 +3069,7 @@
     "rejectBody": "The person who counted will see your reason, and the cash must be counted again.",
     "reconcile": "Revise the reconciliation",
     "reconcileTitle": "Revise the reconciliation",
-    "reconcileBody": "The net cash and the expected cash are recalculated from the current transactions. The declared cash does not change and the former figures stay in the history.",
+    "reconcileBody": "The net cash is taken again from this day's report. The declared cash does not change and the former figures stay in the history.",
     "atSubmission": "At closing",
     "now": "Now",
     "correct": "Correct the count",
@@ -3136,8 +3108,6 @@
     "fields": {
       "physicalCashUSD": "Cash USD",
       "physicalCashFC": "Cash FC",
-      "expectedPhysicalCashUSD": "Expected cash",
-      "expectedNativeUSD": "Expected USD",
       "theoreticalNetCashUSD": "Net cash",
       "discrepancyUSD": "Closing"
     },
@@ -3186,10 +3156,8 @@
       "rejected": "Today's count was rejected",
       "count": "Count the cash"
     },
-    "unexplained": "Unexplained (counted − expected)",
     "netCashFrom": "The one of this day's report, detailed below.",
     "reportOfDay": "Report of the day",
-    "reportMore": "Sales and payment methods of the report",
     "document": {
       "title": "Cash closing",
       "counted": "Physical cash counted",
@@ -3460,6 +3428,41 @@
       "entry": "Received from",
       "expense": "Recipient",
       "transfer": "Destination shop"
+    }
+  },
+  "receiptSettings": {
+    "title": "Receipt settings",
+    "subtitle": "The header, footer and festive message of every printed receipt.",
+    "lines": "Header and footer",
+    "linesHelp": "The same on every receipt, whatever page it is printed from.",
+    "shopName": "Shop name",
+    "shopAddress": "Address",
+    "shopNumber": "Phone number(s)",
+    "shopRegistration": "Registration number (RCCM)",
+    "receiptFooter": "Footer",
+    "footerHint": "At the bottom of sale and entry receipts.",
+    "publish": "Publish on all receipts",
+    "published": "Settings published: they apply to the next receipts",
+    "unsaved": "Changes not published",
+    "upToDate": "Everything is published",
+    "festive": {
+      "title": "Festive message",
+      "help": "It is printed from the first to the last day, then disappears by itself.",
+      "enabled": "Print a festive message",
+      "start": "First day",
+      "end": "Last day",
+      "badDates": "Give both days: the last one must follow the first.",
+      "titleText": "Title",
+      "subtitleText": "Subtitle",
+      "wishesText": "Wishes",
+      "yearText": "Year (large)",
+      "messageText": "Message",
+      "status": {
+        "active": "Printed at the moment, until {{end}} included",
+        "scheduled": "Starts on {{start}}",
+        "ended": "Ended on {{end}}: it is no longer printed",
+        "off": "No festive message on the receipts"
+      }
     }
   }
 }

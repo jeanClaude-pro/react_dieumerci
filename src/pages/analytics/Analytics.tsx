@@ -11,6 +11,7 @@ import PeriodPicker from "../../components/inventory/PeriodPicker";
 import FinancialTrend from "../../components/finance/FinancialTrend";
 import { initialPeriodSelection, usePeriodRange } from "../../hooks/usePeriodRange";
 import { describePeriod, presetRange, REPORT_PRESETS } from "../../utils/dashboardPeriod";
+import { serverMessage } from "../../i18n/serverMessages";
 import { serverUrl } from "../../utils/constants";
 import { formatNumber, formatPercent, formatTimeOfDay, formatUSD } from "../../i18n/format";
 import { generateCompanyReport, type ReportSections } from "./reportGenerator";
@@ -122,13 +123,17 @@ export default function Analytics() {
     shopRegistration: "RCCM: 14-A-017885",
   });
 
-  // Access gate: the administrator re-confirms the password (checked by the
-  // server) before any financial figure is requested.
+  // Access gate: the user re-confirms the password before any financial figure
+  // is requested. The server answers with a proof, tied to this session, that it
+  // requires for every figure. Kept in this page only, never stored.
+  const reportsAccess = useRef("");
+  const reportHeaders = () => ({ ...authHeaders(), ...(reportsAccess.current ? { "X-Reports-Access": reportsAccess.current } : {}) });
   const [accessVerified, setAccessVerified] = useState(false);
   const [accessPassword, setAccessPassword] = useState("");
   const [accessError, setAccessError] = useState("");
   const [accessLoading, setAccessLoading] = useState(false);
 
+  const blocked = useRef(false);
   const verifyPassword = useCallback(async (password: string, purpose: string): Promise<boolean> => {
     try {
       const response = await fetch(`${serverUrl}/auth/verify-password`, {
@@ -136,8 +141,10 @@ export default function Analytics() {
         headers: authHeaders(),
         body: JSON.stringify({ password, purpose }),
       });
+      if (response.status === 429) blocked.current = true;
       if (!response.ok) return false;
       const body = await response.json().catch(() => ({}));
+      if (purpose === "reports") reportsAccess.current = typeof body?.reportsAccess === "string" ? body.reportsAccess : "";
       return body?.verified !== false;
     } catch {
       return false;
@@ -168,9 +175,10 @@ export default function Analytics() {
     setLoading(true);
     setError(null);
     const params = new URLSearchParams({ from: range.from, to: range.to });
-    fetch(`${serverUrl}/analytics/summary?${params}`, { headers: authHeaders() })
+    fetch(`${serverUrl}/analytics/summary?${params}`, { headers: reportHeaders() })
       .then(async (response) => {
         const payload = await response.json().catch(() => ({}));
+        if (payload?.code === "REPORTS_PASSWORD_REQUIRED") setAccessVerified(false); // ask again
         if (!response.ok) throw new Error(payload?.error || payload?.message || t("reports.loadError", { status: response.status }));
         if (payload.source !== "mongodb-aggregation" || payload.paginated !== false) throw new Error(t("reports.invalidSource"));
         if (id === requestId.current) {
@@ -193,7 +201,7 @@ export default function Analytics() {
     const period = `${range.from}|${range.to}`;
     if (positionFor.current !== period) setCashPosition(null);
     positionFor.current = period;
-    fetch(`${serverUrl}/analytics/cash-position?${new URLSearchParams({ from: range.from, to: range.to })}`, { headers: authHeaders() })
+    fetch(`${serverUrl}/analytics/cash-position?${new URLSearchParams({ from: range.from, to: range.to })}`, { headers: reportHeaders() })
       .then((response) => (response.ok ? response.json() : null))
       .then((payload) => { if (current) setCashPosition(payload?.data ?? null); })
       .catch(() => {});
@@ -212,7 +220,7 @@ export default function Analytics() {
     if (countedFor.current !== period) setCounted(null);
     countedFor.current = period;
     setCountedFailed(false);
-    closingApi.counted(range.from, range.to)
+    closingApi.counted(range.from, range.to, reportsAccess.current)
       .then((data) => {
         if (!Array.isArray(data?.days) || !data.totals) throw new Error("Unexpected answer");
         if (current) setCounted(data);
@@ -227,10 +235,9 @@ export default function Analytics() {
     setAccessLoading(true);
     try {
       if (await verifyPassword(accessPassword, "reports")) setAccessVerified(true);
-      else {
-        setAccessError(t("reports.gate.wrong"));
-        setAccessPassword("");
-      }
+      else setAccessError(blocked.current ? serverMessage("Too many attempts. Please try again later.") : t("reports.gate.wrong"));
+      blocked.current = false;
+      setAccessPassword("");
     } finally {
       setAccessLoading(false);
     }
@@ -329,7 +336,7 @@ export default function Analytics() {
       {/* First screen: the trend and the key figures (side by side on
           computers, stacked on tablets) — visible before any scrolling. */}
       <div className="reports-top">
-        {range && <FinancialTrend range={range} refreshKey={refreshKey} previous={previous ? { totalRevenue: previous.totalRevenue, totalEntries: previous.totalEntries, totalValidatedExpenses: previous.totalValidatedExpenses, netCash: previous.netCash } : undefined} />}
+        {range && <FinancialTrend range={range} access={reportsAccess.current} refreshKey={refreshKey} previous={previous ? { totalRevenue: previous.totalRevenue, totalEntries: previous.totalEntries, totalValidatedExpenses: previous.totalValidatedExpenses, netCash: previous.netCash } : undefined} />}
         {analytics && (
           <section className={`reports-kpis ${loading ? "is-refreshing" : ""}`} aria-labelledby="kpi-title" aria-busy={loading}>
             <div className="section-row">

@@ -11,7 +11,7 @@ import { useLiveRefresh } from "../../lib/live";
 import { loadShop } from "../../printing/shop";
 import { usePrintJob } from "../../printing/usePrintJob";
 import { useReceiptPdf } from "../../printing/useReceiptPdf";
-import { closingApi, type CashLine, type DayReport, type ClosingDetail as Detail, type ClosingEvent, type FullClosing } from "../../cashClosing/api";
+import { closingApi, type DayReport, type ClosingDetail as Detail, type ClosingEvent, type FullClosing } from "../../cashClosing/api";
 import { inDollars, parseCash } from "../../cashClosing/logic";
 import { ApiError } from "../../lib/request";
 import { formatDateTime, formatFC, formatUSD } from "../../i18n/format";
@@ -38,68 +38,20 @@ function Result({ closing }: { closing: FullClosing }) {
 /** The day as the reports show it: what the net cash is made of. */
 function Report({ report }: { report: DayReport }) {
   const { t } = useTranslation();
-  const { net, others, payments } = reportLines(t, report);
-  return <>
+  return (
     <div className="table-scroll"><table className="closing-table" aria-label={t("cashClosing.reportOfDay")}>
       <thead><tr><th scope="col">{t("cashClosing.reportOfDay")}</th><th scope="col" className="num">USD</th></tr></thead>
       <tbody>
-        {net.map(({ sign, label, count, value }) => <tr key={label}><th scope="row">{sign && <span aria-hidden="true">{sign} </span>}{label}{count !== undefined && <small> · {count}</small>}</th><td className="num">{value}</td></tr>)}
+        {reportLines(t, report).map(({ sign, label, count, value }) => <tr key={label}><th scope="row">{sign && <span aria-hidden="true">{sign} </span>}{label}{count !== undefined && <small> · {count}</small>}</th><td className="num">{value}</td></tr>)}
         <tr className="is-total"><th scope="row">{t("cashClosing.netCash")}</th><td className="num">{formatUSD(report.netCash)}</td></tr>
       </tbody>
     </table></div>
-    <details className="closing-more">
-      <summary>{t("cashClosing.reportMore")}</summary>
-      <dl className="debt-list">{[...others, ...payments].map(([label, value]) => <div key={label}><dt>{label}</dt><dd className="num">{value}</dd></div>)}</dl>
-    </details>
-  </>;
-}
-
-/** What the drawer should hold, in dollars: francs received or spent are converted. Explains the closing. */
-function Drawer({ closing }: { closing: FullClosing }) {
-  const { t } = useTranslation();
-  const { breakdown: part } = closing;
-  const line = (label: string, value: CashLine, sign: "" | "+" | "−") => (
-    <tr>
-      <th scope="row">{sign && <span aria-hidden="true">{sign} </span>}{label}{value.count > 0 && <small> · {value.count}</small>}</th>
-      <td className="num">{formatUSD(value.usd)}</td>
-    </tr>
   );
-  const unexplained = Math.round((closing.normalizedPhysicalCashUSD - closing.expectedPhysicalCashUSD) * 100) / 100;
-  return (
-    <table className="closing-table">
-      <caption className="sr-only">{t("cashClosing.detail.drawer")}</caption>
-      <thead><tr><th scope="col">{t("cashClosing.detail.drawer")}</th><th scope="col" className="num">USD</th></tr></thead>
-      <tbody>
-        {line(t("cashClosing.opening"), part.opening, "")}
-        {line(t("cashClosing.detail.cashSales"), part.cashSales, "+")}
-        {line(t("cashClosing.detail.cashEntries"), part.cashEntries, "+")}
-        {line(t("cashClosing.detail.cashExpenses"), part.cashExpenses, "−")}
-        {closing.rateValuationUSD !== 0 && <tr><th scope="row">{t("cashClosing.rateValuation")}</th><td className="num">{signedUSD(closing.rateValuationUSD)}</td></tr>}
-        <tr className="is-total"><th scope="row">{t("cashClosing.expected")}</th><td className="num">{formatUSD(closing.expectedPhysicalCashUSD)}</td></tr>
-        <tr className="is-total"><th scope="row">{t("cashClosing.unexplained")}</th><td className="num">{signedUSD(unexplained)}</td></tr>
-      </tbody>
-    </table>
-  );
-}
-
-/** Expenses whose money left on another day than their validation: they explain a difference. */
-function Handover({ closing }: { closing: FullClosing }) {
-  const { t } = useTranslation();
-  return <>
-    {(["toHandOver", "earlierHandedOver"] as const).map((key) => {
-      const value = closing.breakdown[key];
-      return value && value.count > 0 && (
-        <div key={key} className="alert alert-info" role="note"><HandCoins aria-hidden="true" /><span>
-          <strong className="num">{t(`cashClosing.handover.${key}`, { count: value.count, amount: formatUSD(value.usd) })}</strong> {t(`cashClosing.handover.${key}Help`)}
-        </span></div>
-      );
-    })}
-  </>;
 }
 
 function History({ events }: { events: ClosingEvent[] }) {
   const { t } = useTranslation();
-  const FIELDS = ["physicalCashUSD", "physicalCashFC", "expectedPhysicalCashUSD", "expectedNativeUSD", "theoreticalNetCashUSD", "discrepancyUSD"];
+  const FIELDS = ["physicalCashUSD", "physicalCashFC", "theoreticalNetCashUSD", "discrepancyUSD"];
   const show = (field: string, value: unknown) => (typeof value !== "number" ? "—" : field.endsWith("FC") ? formatFC(value) : formatUSD(value));
   return (
     <ol className="closing-history">
@@ -166,7 +118,6 @@ export default function ClosingDetail({ id, onClose, onChanged }: { id: string; 
     setAction(next);
   };
   const usdValue = parseCash(usd);
-  const expectedNow = detail ? inDollars(detail.live.expectedNativeUSD, detail.live.expectedNativeFC, rate) : 0;
 
   const run = async (reason: string) => {
     if (!action || !closing || sending.current) return;
@@ -258,24 +209,11 @@ export default function ClosingDetail({ id, onClose, onChanged }: { id: string; 
             {closing.reviewRequired && <div className="alert alert-warning" role="status"><AlertTriangle aria-hidden="true" /><span>
               {t("cashClosing.reviewExplain")}{" "}
               <strong className="num">{t("cashClosing.netCash")} : {formatUSD(closing.theoreticalNetCashUSD)} → {formatUSD(detail.live.theoreticalNetCashUSD)}</strong>
-              {expectedNow !== closing.expectedPhysicalCashUSD && <span className="num"> · {t("cashClosing.expected")} : {formatUSD(closing.expectedPhysicalCashUSD)} → {formatUSD(expectedNow)}</span>}
             </span></div>}
             {detail.correctionPending && <div className="alert alert-info" role="status"><span>{t("cashClosing.adminCorrectionPending")} <Link to="/admin/sale-edit-approvals" className="link-button">{t("nav.items.sale-edit-approvals.label")}</Link></span></div>}
-            {!shown.breakdown.openingKnown && <p className="alert alert-info">{t("cashClosing.openingUnknown")}</p>}
 
             <div className="table-scroll"><Result closing={shown} /></div>
             <Report report={detail.report} />
-            <div className="table-scroll"><Drawer closing={shown} /></div>
-            <Handover closing={shown} />
-
-            <details className="closing-more">
-              <summary>{t("cashClosing.detail.apart")}</summary>
-              <dl className="debt-list">
-                {(["awaitingPayment", "awaitingExpenses", "nonCashSales", "nonCashEntries", "nonCashExpenses"] as const).map((key) => (
-                  <div key={key}><dt>{t(`cashClosing.apart.${key}`)}</dt><dd className="num">{formatUSD(shown.breakdown[key].usd)}<small>{shown.breakdown[key].count}</small></dd></div>
-                ))}
-              </dl>
-            </details>
 
             {closing.observations && <div><h3 className="field-label">{t("cashClosing.observations")}</h3><p className="closing-note">“{closing.observations}”</p></div>}
             {closing.status === "rejected" && <div className="alert alert-danger"><span><strong>{t("cashClosing.rejectionReason")}</strong> {closing.rejectionReason}</span></div>}
@@ -329,8 +267,7 @@ export default function ClosingDetail({ id, onClose, onChanged }: { id: string; 
       {closing && detail && action === "reconcile" && dialog(t("cashClosing.reconcileTitle"), t("cashClosing.reconcile"), <>
         <p>{t("cashClosing.reconcileBody")}</p>
         <dl className="closing-facts"><div><dt>{t("cashClosing.netCash")} — {t("cashClosing.atSubmission")}</dt><dd className="num">{formatUSD(closing.theoreticalNetCashUSD)}</dd></div>
-          <div><dt>{t("cashClosing.netCash")} — {t("cashClosing.now")}</dt><dd className="num">{formatUSD(detail.live.theoreticalNetCashUSD)}</dd></div>
-          <div><dt>{t("cashClosing.expected")} — {t("cashClosing.now")}</dt><dd className="num">{formatUSD(expectedNow)}</dd></div></dl></>, { reason: t("cashClosing.reason") })}
+          <div><dt>{t("cashClosing.netCash")} — {t("cashClosing.now")}</dt><dd className="num">{formatUSD(detail.live.theoreticalNetCashUSD)}</dd></div></dl></>, { reason: t("cashClosing.reason") })}
       {action === "correction" && dialog(t("cashClosing.correctTitle"), t("cashClosing.correct"), <><p>{t("cashClosing.correctBody")}</p>{amountInputs}</>, { reason: t("cashClosing.reason"), disabled: !amountsValid })}
       {action === "adjust-opening" && dialog(t("cashClosing.adjustTitle"), t("cashClosing.adjust"), <><p>{t("cashClosing.adjustBody")}</p>{amountInputs}{dayInput}</>, { reason: t("cashClosing.reason"), disabled: !amountsValid || !dayValid })}
       {closing && detail && action === "settle" && dialog(t("cashClosing.settle.title"), t(`cashClosing.settle.confirm.${destination === "taken" ? "taken" : "carry"}`), <>

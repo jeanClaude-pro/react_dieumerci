@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next";
-import { formatDateTime, formatNumber, formatUSD } from "../i18n/format";
+import { formatDateTime, formatUSD } from "../i18n/format";
 import { escapeHtml } from "../printing/html";
 import type { PrintDocument } from "../printing/printDocument";
 import type { ReceiptPdf } from "../printing/receiptPdf";
@@ -11,27 +11,17 @@ type Row = [label: string, value: string];
 
 /** The lines of the day's report, named as on the reports page. Nothing is computed here. */
 export function reportLines(t: TFunction, report: DayReport) {
-  const net: { sign: "" | "+" | "−"; label: string; count?: number; value: string }[] = [
+  const lines: { sign: "" | "+" | "−"; label: string; count?: number; value: string }[] = [
     { sign: "", label: t("reports.bridge.opening"), value: formatUSD(report.openingCash) },
     { sign: "+", label: t("reports.kpi.revenue"), count: report.totalSales, value: formatUSD(report.totalRevenue) },
     { sign: "+", label: t("reports.kpi.entries"), count: report.entryCount, value: formatUSD(report.totalEntries) },
     { sign: "−", label: t("reports.kpi.expenses"), count: report.validatedExpenseCount, value: formatUSD(report.totalValidatedExpenses) },
   ];
-  const others: Row[] = [
-    [t("reports.kpi.sales"), formatNumber(report.totalSales, 0)],
-    [t("reports.kpi.averageTicketLabel"), formatUSD(report.averageTicket)],
-    [t("reports.kpi.units"), formatNumber(report.unitsSold, 3)],
-    [t("reports.kpi.customers"), formatNumber(report.totalCustomers, 0)],
-  ];
-  const payments = report.paymentMethods.map((row): Row => [`${t(`payment.${row._id || "other"}`, { defaultValue: row._id || t("payment.other") })} (${row.count})`, formatUSD(row.amount)]);
-  return { net, others, payments };
+  return lines;
 }
 
 /** One content for the paper and the PDF, so that they can never disagree. */
 function content(t: TFunction, { reported: closing, report }: ClosingDetail) {
-  const { breakdown: part } = closing;
-  const { net, others, payments } = reportLines(t, report);
-  const unexplained = Math.round((closing.normalizedPhysicalCashUSD - closing.expectedPhysicalCashUSD) * 100) / 100;
   const destination = closing.carryForwardStatus === "carried_forward" ? t("cashClosing.document.toDay", { date: longDay(closing.carryForwardBusinessDate!) })
     : t(closing.carryForwardStatus === "withdrawn" ? "cashClosing.document.taken" : "cashClosing.document.undecided");
   const people: Row[] = [
@@ -41,18 +31,9 @@ function content(t: TFunction, { reported: closing, report }: ClosingDetail) {
     ...(closing.observations ? [[t("cashClosing.observations"), closing.observations] as Row] : []),
   ];
   const tables: NonNullable<ReceiptPdf["tables"]> = [
-    { title: t("cashClosing.reportOfDay"), rows: net.map(({ sign, label, count, value }): Row => [`${sign ? `${sign} ` : ""}${label}${count === undefined ? "" : ` (${count})`}`, value]), total: [t("cashClosing.netCash"), formatUSD(report.netCash)] },
+    { title: t("cashClosing.reportOfDay"), rows: reportLines(t, report).map(({ sign, label, count, value }): Row => [`${sign ? `${sign} ` : ""}${label}${count === undefined ? "" : ` (${count})`}`, value]), total: [t("cashClosing.netCash"), formatUSD(report.netCash)] },
     { title: t("cashClosing.document.result"), rows: [[t("cashClosing.document.counted"), formatUSD(closing.normalizedPhysicalCashUSD)], [`− ${t("cashClosing.netCash")}`, formatUSD(closing.theoreticalNetCashUSD)]],
       total: [t("cashClosing.discrepancy"), signedUSD(closing.discrepancyUSD)] },
-    { title: t("cashClosing.detail.drawer"), rows: [
-      [t("cashClosing.opening"), formatUSD(part.opening.usd)],
-      [`+ ${t("cashClosing.detail.cashSales")}`, formatUSD(part.cashSales.usd)],
-      [`+ ${t("cashClosing.detail.cashEntries")}`, formatUSD(part.cashEntries.usd)],
-      [`− ${t("cashClosing.detail.cashExpenses")}`, formatUSD(part.cashExpenses.usd)],
-      ...(closing.rateValuationUSD ? [[t("cashClosing.rateValuation"), signedUSD(closing.rateValuationUSD)] as Row] : []),
-      [t("cashClosing.expected"), formatUSD(closing.expectedPhysicalCashUSD)],
-    ], total: [t("cashClosing.unexplained"), signedUSD(unexplained)] },
-    { title: t("cashClosing.reportMore"), rows: [...others, ...payments] },
   ];
   return { closing, people, tables, outcome: t(`cashClosing.outcome.${closing.outcome}`), signatures: [t("cashClosing.document.signCounter"), t("cashClosing.document.signAdmin")] };
 }

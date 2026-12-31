@@ -3,7 +3,7 @@ import ExchangeRateChip from "../components/ui/ExchangeRateChip";
 import { EmptyState } from "../components/ui/States";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useEffect, useMemo, useState, useRef } from "react";
-import { formatNowGMT2 } from "../utils/dateUtils";
+import { formatReceiptDateGMT2 } from "../utils/dateUtils";
 import { useAuth } from "../hooks/useAuth";
 import { AlertTriangle, CheckCircle2, IdCard, Loader2, Lock, Minus, Package, PackageX, Plus, Search, Send, ShoppingCart, Trash2, UserRound, XCircle } from "lucide-react";
 import { serverUrl } from "../utils/constants";
@@ -24,6 +24,7 @@ import PrintStatus from "../components/printing/PrintStatus";
 import SalePrintButtons from "../components/printing/SalePrintButtons";
 import { loadPrintPreferences, type SaleDocumentSelection } from "../printing/printPreferences";
 import { requestReceiptToken } from "../printing/receiptAuthorization";
+import { useShop } from "../printing/shop";
 import { createReceiptQr } from "../printing/receiptQr";
 import { buildSaleDocument, saleDocumentKinds, type SaleReceiptData } from "../printing/saleDocuments";
 import { salePdf } from "../printing/receiptPdf";
@@ -127,14 +128,7 @@ export default function NewSale() {
   const [loadingRate, setLoadingRate] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [showSearchResults, setShowSearchResults] = useState(false);
-  const [shopSettings, setShopSettings] = useState({
-    shopName: "ETS. DIEU MERCI",
-    shopAddress: "Av Manono Coin Munama N°39, C. Kenya, Lubumbashi",
-    shopNumber: "+243 977 771 421 / +243 853 549 102",
-    shopRegistration: "RCCM: 14-A-017885",
-    // Empty = the printed footer uses the translated default.
-    receiptFooter: "",
-  });
+  const shopSettings = useShop();
   const searchRef = useRef<HTMLDivElement>(null);
 
   // Get the current user from your auth context
@@ -181,27 +175,6 @@ export default function NewSale() {
     };
   }, []);
 
-  // Load shop settings for receipts
-  const loadShopSettings = async () => {
-    try {
-      const res = await fetch(`${API_BASE}/settings/receipt`, {
-        headers: { Authorization: `Bearer ${localStorage.getItem("token") || ""}` },
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setShopSettings({
-          shopName: data.shopName || "ETS. DIEU MERCI",
-          shopAddress: data.shopAddress || "",
-          shopNumber: data.shopNumber || "",
-          shopRegistration: data.shopRegistration || "",
-          receiptFooter: data.receiptFooter || "",
-        });
-      }
-    } catch (err) {
-      console.warn("Could not load shop settings, using defaults:", err);
-    }
-  };
-
   // Load exchange rate
   const loadExchangeRate = async () => {
     try {
@@ -215,6 +188,7 @@ export default function NewSale() {
       if (response.ok) {
         const data = await response.json();
         setExchangeRate(data);
+        return data as ExchangeRate;
       } else {
         console.warn('Failed to load exchange rate');
       }
@@ -233,11 +207,10 @@ export default function NewSale() {
       setError(null);
       
       try {
-        // Load products, exchange rate and shop settings concurrently
+        // Load products and exchange rate concurrently
         await Promise.all([
           loadProducts(),
           loadExchangeRate(),
-          loadShopSettings(),
         ]);
       } catch (e: any) {
         if (!cancelled) setError(e?.message || tr("newSale.loadFailed", "Chargement initial impossible"));
@@ -613,8 +586,7 @@ export default function NewSale() {
   }
 
   function authHeader(): Record<string, string> {
-    const token =
-      localStorage.getItem("authToken") || localStorage.getItem("token") || "";
+    const token = localStorage.getItem("token") || "";
     return token ? { Authorization: `Bearer ${token}` } : {};
   }
 
@@ -640,6 +612,16 @@ export default function NewSale() {
     if (token !== sale.receiptToken) throw new Error(t("printing.error.saleChanged"));
     return salePdf(t, sale.receipt, await createReceiptQr(token));
   });
+
+  /** The rate in force changed: the cart follows it, and the cashier checks again. */
+  async function followRate() {
+    const rate = (await loadExchangeRate())?.rate;
+    if (!rate) return;
+    setCart((current) => current.map((item) => {
+      const price = createPriceSnapshot(item.enteredPrice, item.enteredCurrency, rate);
+      return { ...item, ...price, unitPrice: price.priceUSD, total: price.priceUSD * item.quantity };
+    }));
+  }
 
   async function handleSale(e: React.FormEvent) {
     e.preventDefault();
@@ -693,6 +675,7 @@ export default function NewSale() {
         // A definitive client refusal is safe to correct and submit as a new
         // operation. Keep the key after 5xx/network ambiguity for reconciliation.
         if (res.status < 500) saleAttemptIdRef.current = null;
+        if (data?.code === "RATE_CHANGED") await followRate();
         const msg =
           (data as any)?.error ||
           (data as any)?.text ||
@@ -710,12 +693,13 @@ export default function NewSale() {
           ...shopSettings,
           customerName: receiptCustomerName(form),
           customerPhone: form.isWalkIn ? "" : form.customerPhone,
-          items: cart,
-          subtotal: cartTotal,
-          total: cartTotal,
+          // What the server recorded, not what the page had.
+          items: Array.isArray(data.items) && data.items.length ? data.items : cart,
+          subtotal: data.subtotal ?? cartTotal,
+          total: data.total ?? cartTotal,
           paymentMethod: form.paymentMethod,
-          salesPerson: currentUser?.username || "Agent",
-          date: formatNowGMT2(),
+          salesPerson: data.salesPerson || currentUser?.username || "Agent",
+          date: formatReceiptDateGMT2(data.createdAt),
           receiptNumber,
         },
       };

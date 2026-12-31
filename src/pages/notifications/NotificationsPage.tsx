@@ -30,7 +30,7 @@ import {
 import type { NotificationFilters, NotificationItem, NotificationPreferences } from "../../notifications/types";
 
 const PAGE_SIZE = 20;
-const EMPTY_FILTERS: NotificationFilters = { status: "all", category: "", priority: "", from: "", to: "" };
+const EMPTY_FILTERS: NotificationFilters = { status: "all", category: "", priority: "" };
 const OPEN_ID = /^[a-f0-9]{24}$/;
 
 /** Administrator notification centre: history, filters, actions and device settings. */
@@ -101,12 +101,10 @@ export default function NotificationsPage() {
 
   const act = async (id: string | null, action: () => Promise<unknown>, apply: () => void) => {
     setBusyId(id);
-    const before = items;
-    apply();
     try {
       await action();
+      apply(); // once the server has confirmed
     } catch {
-      setItems(before);
       toast.error(t("notifications.actionFailed"));
     } finally {
       setBusyId(null);
@@ -130,8 +128,7 @@ export default function NotificationsPage() {
   };
 
   const open = async (item: NotificationItem) => {
-    setItems((current) => current.map((entry) => (entry.id === item.id ? { ...entry, read: true } : entry)));
-    await openNotification(item);
+    if ((await openNotification(item)) !== "failed") setItems((current) => current.map((entry) => (entry.id === item.id ? { ...entry, read: true } : entry)));
   };
 
   const readAll = () => void act(null, markAllRead, () => setItems((current) => current.map((entry) => ({ ...entry, read: true }))
@@ -184,12 +181,6 @@ export default function NotificationsPage() {
             <option value="">{t("notifications.filters.anyPriority")}</option>
             {NOTIFICATION_PRIORITIES.map((value) => <option key={value} value={value}>{t(`notifications.priorities.${value}`)}</option>)}
           </select>
-        </label>
-        <label><span>{t("notifications.filters.from")}</span>
-          <input className="input" type="date" value={filters.from} max={filters.to || undefined} onChange={(event) => setFilter("from", event.target.value)} />
-        </label>
-        <label><span>{t("notifications.filters.to")}</span>
-          <input className="input" type="date" value={filters.to} min={filters.from || undefined} onChange={(event) => setFilter("to", event.target.value)} />
         </label>
       </div>
       <div className="notif-filter-actions">

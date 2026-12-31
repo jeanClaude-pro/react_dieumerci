@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
-import { serverUrl } from "../utils/constants";
+import { useEffect, useRef, useState } from "react";
+import { createAttemptKey } from "../lib/attemptKey";
+import { request } from "../lib/request";
 import { Info, Landmark, Plus } from "lucide-react";
 import PageHeader from "../components/ui/PageHeader";
 import { EmptyState } from "../components/ui/States";
@@ -8,10 +9,8 @@ import { useAuth } from "../hooks/useAuth";
 import type { CreditorHistory } from "../types/records";
 import { useTranslation } from "react-i18next";
 import { formatDate, formatUSD } from "../i18n/format";
-import { serverMessage } from "../i18n/serverMessages";
 
 type Creditor = { _id: string; name: string; type: "person" | "bank" | "company"; phone: string; address: string; isActive: boolean; totalBorrowed: number; totalRepaid: number; remainingBalance: number };
-const headers = () => ({ "Content-Type": "application/json", Authorization: `Bearer ${localStorage.getItem("authToken") || localStorage.getItem("token") || ""}` });
 const money = (n: number) => formatUSD(n || 0);
 
 export default function Remboursements() {
@@ -24,11 +23,43 @@ export default function Remboursements() {
   const [form, setForm] = useState({ name: "", type: "person", phone: "", address: "" });
   const [loan, setLoan] = useState({ enteredAmount: "", enteredCurrency: "USD", exchangeRate: "", borrowedAt: new Date().toISOString().slice(0, 10), reference: "", note: "" });
 
-  const load = async () => { const r = await fetch(`${serverUrl}/creditors`, { headers: headers() }); if (r.ok) setCreditors(await r.json()); };
-  const loadHistory = async (id: string) => { setSelected(id); const r = await fetch(`${serverUrl}/creditors/${id}/history`, { headers: headers() }); setHistory(r.ok ? await r.json() : null); };
-  useEffect(() => { load(); }, []);
-  const createCreditor = async (e: React.FormEvent) => { e.preventDefault(); const r = await fetch(`${serverUrl}/creditors`, { method: "POST", headers: headers(), body: JSON.stringify(form) }); const data = await r.json(); setMessage(r.ok ? t("debts.creditorAdded") : serverMessage(data.error)); if (r.ok) { setForm({ name: "", type: "person", phone: "", address: "" }); load(); } };
-  const addLoan = async (e: React.FormEvent) => { e.preventDefault(); const amount = Number(loan.enteredAmount); const rate = loan.enteredCurrency === "FC" ? Number(loan.exchangeRate) : (Number(loan.exchangeRate) || 1); const body = { ...loan, enteredAmount: amount, exchangeRate: rate, amount: amount, amountUSD: loan.enteredCurrency === "FC" ? amount / rate : amount, amountFC: loan.enteredCurrency === "FC" ? amount : amount * rate }; const r = await fetch(`${serverUrl}/creditors/${selected}/loans`, { method: "POST", headers: headers(), body: JSON.stringify(body) }); const data = await r.json(); setMessage(r.ok ? t("debts.loanRecorded") : serverMessage(data.error)); if (r.ok) { setLoan({ ...loan, enteredAmount: "", reference: "", note: "" }); await load(); await loadHistory(selected); } };
+  const busy = useRef(false);
+  const [attempts] = useState(() => ({ creditor: createAttemptKey(), loan: createAttemptKey() }));
+
+  const load = async () => { setCreditors((await request<Creditor[]>("GET", "/creditors")).data); };
+  const loadHistory = async (id: string) => { setSelected(id); setHistory(null); setHistory((await request<CreditorHistory>("GET", `/creditors/${id}/history`)).data); };
+  /** Runs one operation at a time; says what the server refused, or that nothing is confirmed. */
+  const run = async (action: () => Promise<void>) => {
+    if (busy.current) return;
+    busy.current = true;
+    try { await action(); } catch (reason) { setMessage((reason as Error).message); } finally { busy.current = false; }
+  };
+  const failed = (reason: Error) => setMessage(reason.message);
+  useEffect(() => { load().catch(failed); }, []);
+  const createCreditor = (e: React.FormEvent) => {
+    e.preventDefault();
+    void run(async () => {
+      await request("POST", "/creditors", form, { "X-Idempotency-Key": attempts.creditor.for(form) });
+      attempts.creditor.done();
+      setMessage(t("debts.creditorAdded"));
+      setForm({ name: "", type: "person", phone: "", address: "" });
+      await load();
+    });
+  };
+  const addLoan = (e: React.FormEvent) => {
+    e.preventDefault();
+    void run(async () => {
+      const amount = Number(loan.enteredAmount);
+      const rate = loan.enteredCurrency === "FC" ? Number(loan.exchangeRate) : (Number(loan.exchangeRate) || 1);
+      const body = { ...loan, enteredAmount: amount, exchangeRate: rate, amount: amount, amountUSD: loan.enteredCurrency === "FC" ? amount / rate : amount, amountFC: loan.enteredCurrency === "FC" ? amount : amount * rate };
+      await request("POST", `/creditors/${selected}/loans`, body, { "X-Idempotency-Key": attempts.loan.for({ selected, ...body }) });
+      attempts.loan.done();
+      setMessage(t("debts.loanRecorded"));
+      setLoan({ ...loan, enteredAmount: "", reference: "", note: "" });
+      await load();
+      await loadHistory(selected);
+    });
+  };
 
   return <div className="page space-y-5">
     <PageHeader eyebrow={t("nav.sections.steering")} icon={<Landmark aria-hidden="true" />} title={t("debts.title")} description={t("debts.subtitle")} />
@@ -62,7 +93,7 @@ export default function Remboursements() {
         <div className="card-header"><h2 id="creditors-title" className="section-title">{t("debts.creditors")}</h2><span className="badge num">{creditors.length}</span></div>
         {creditors.length === 0
           ? <EmptyState title={t("debts.noCreditor")} icon={<Landmark aria-hidden="true" />}>{t("debts.noCreditorHint")}</EmptyState>
-          : <ul className="divide-y divide-gray-100">{creditors.map(c => <li key={c._id}><button type="button" onClick={() => loadHistory(c._id)} aria-pressed={selected===c._id} className={`w-full text-left px-5 py-3.5 transition-colors hover:bg-gray-50 ${selected===c._id?"bg-blue-50":""}`}>
+          : <ul className="divide-y divide-gray-100">{creditors.map(c => <li key={c._id}><button type="button" onClick={() => void loadHistory(c._id).catch(failed)} aria-pressed={selected===c._id} className={`w-full text-left px-5 py-3.5 transition-colors hover:bg-gray-50 ${selected===c._id?"bg-blue-50":""}`}>
               <div className="font-semibold text-sm flex items-center gap-2">{c.name} {!c.isActive && <span className="badge badge-danger">{t("debts.archived")}</span>}</div>
               <div className="text-xs text-gray-600 num mt-0.5">{t("debts.creditorLine", { debt: money(c.remainingBalance), borrowed: money(c.totalBorrowed) })}</div>
             </button></li>)}</ul>}

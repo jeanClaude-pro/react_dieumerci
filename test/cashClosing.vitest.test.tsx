@@ -182,7 +182,7 @@ test("the administrator sees the comparison in words, not only in colours", asyn
   handler = adminApi(() => detail(full()));
   open("admin");
   const latest = await screen.findByRole("region", { name: /Dernière clôture/ });
-  for (const text of ["Caisse d'ouverture", "Trésorerie nette", "$5,200.00", "Caisse physique déclarée", "$4,850.00", "Clôture de caisse", "−$350.00", "Sous la nette", "Validée", "À décider"]) {
+  for (const text of ["Caisse de départ", "Trésorerie nette", "$5,200.00", "Caisse physique déclarée", "$4,850.00", "Clôture de caisse", "−$350.00", "Sous la nette", "Validée", "À décider"]) {
     expect(latest).toHaveTextContent(text);
   }
   const row = within(await screen.findByRole("table")).getAllByRole("row")[1];
@@ -193,12 +193,11 @@ test("everything is in dollars; only a closing made earlier still shows its fran
   let current = detail(full({ breakdown: { ...full().breakdown, cashSales: { count: 3, usd: 5000, nativeUSD: 4000, nativeFC: 2800000 } }, currencySplitReliable: false }));
   handler = adminApi(() => current);
   open("admin", `/reports/cash-closing?closing=${ID}`);
-  await within(await screen.findByRole("dialog")).findByText("Contenu de la caisse", { selector: "th" });
+  await within(await screen.findByRole("dialog")).findByText("Rapport de la journée", { selector: "th" });
   const amounts = () => within(screen.getByRole("dialog")).getAllByRole("row").flatMap((row) => row.querySelector("td")?.textContent ?? []);
   expect(amounts()).toEqual([
     "$4,850.00", "$5,200.00", "−$350.00", // counted − net cash = closing
     "$0.00", "$5,200.00", "$0.00", "$0.00", "$5,200.00", // the report of the day
-    "$0.00", "$5,000.00", "$0.00", "$0.00", "$5,000.00", "−$150.00", // the drawer, and what stays unexplained
   ]);
   expect(document.body).not.toHaveTextContent(/\bFC\b|francs?|devise/i);
   cleanup();
@@ -296,11 +295,12 @@ test("the printed closing and its PDF carry the same amounts as the screen", () 
   const { sections } = buildClosingDocument(i18n.t, shop, data);
   expect(sections).toHaveLength(1);
   const page = closingPdf(i18n.t, shop, data);
-  for (const text of ["$4,850.00", "$5,200.00", "−$350.00", "$5,000.00", "−$150.00", "Awa", "Patron", "Caisse de départ du mardi 22 décembre 2026"]) {
+  for (const text of ["$4,850.00", "$5,200.00", "−$350.00", "Dépenses validées", "Awa", "Patron", "Caisse de départ du mardi 22 décembre 2026"]) {
     expect(sections[0].html).toContain(text);
     expect(JSON.stringify(page)).toContain(text);
   }
   expect(JSON.stringify(page)).not.toMatch(/undefined|NaN/);
+  for (const paper of [sections[0].html, JSON.stringify(page)]) expect(paper).not.toMatch(/espèces|inexpliqué|théorique|Panier|\$5,000\.00/);
 });
 
 test("validating decides in one step where the money goes: the next day, another one, or taken", async () => {
@@ -341,7 +341,7 @@ test("a closing to review cannot be validated before its audited revision", asyn
   expect(await screen.findByRole("button", { name: "Valider" })).toBeDisabled();
   await actor.click(screen.getByRole("button", { name: "Réviser le rapprochement" }));
   const dialog = screen.getByRole("dialog", { name: "Réviser le rapprochement" });
-  expect(dialog).toHaveTextContent(/Trésorerie nette — .*\$5,200\.00.*Trésorerie nette — .*\$5,230\.00.*\$5,030\.00/);
+  expect(dialog).toHaveTextContent(/Trésorerie nette — .*\$5,200\.00.*Trésorerie nette — .*\$5,230\.00/);
   await actor.type(within(dialog).getByLabelText(/Motif/), "Entrée corrigée");
   await actor.click(within(dialog).getByRole("button", { name: "Réviser le rapprochement" }));
   await waitFor(() => expect(sent("POST", `/cash-closings/${ID}/reconcile`)[0].body).toEqual({ reason: "Entrée corrigée" }));
@@ -364,22 +364,22 @@ test("the notification says the outcome and amount inside the application", () =
   expect(text("balanced", 0).body).toContain("Égale à la nette");
 });
 
-test("the closing explains money given on another day; earlier closings show nothing", async () => {
-  const base = full();
-  let current = detail(full({ breakdown: { ...base.breakdown, toHandOver: { count: 2, usd: 40, nativeUSD: 30, nativeFC: 28000 }, earlierHandedOver: { count: 1, usd: 15, nativeUSD: 15, nativeFC: 0 } } }));
-  handler = adminApi(() => current);
+test("the closing shows the lines of the reports and no other amount", async () => {
+  // As "Rapports" shows this day: every entry, whatever the closing recorded beside it.
+  const day = { ...report, openingCash: 100, totalEntries: 320, entryCount: 4, totalValidatedExpenses: 45, validatedExpenseCount: 2, netCash: 5575 };
+  const base = full({ theoreticalNetCashUSD: 5575, discrepancyUSD: -725 });
+  const line = (usd: number, count = 1) => ({ count, usd, nativeUSD: usd, nativeFC: 0 });
+  const closing = { ...base, rateValuationUSD: 7, breakdown: { ...base.breakdown, openingKnown: false, cashEntries: line(270, 3), nonCashEntries: line(50), cashExpenses: line(33), awaitingPayment: line(88), toHandOver: line(40, 2), earlierHandedOver: line(15) } };
+  handler = adminApi(() => detail(closing, { report: day }));
   open("admin", `/reports/cash-closing?closing=${ID}`);
-  const buttons = await screen.findAllByRole("button", { name: /Examiner/ });
-  fireEvent.click(buttons[0]);
   const dialog = await screen.findByRole("dialog");
-  expect(await within(dialog).findByText(/2 dépenses validées non remises : \$40\.00/)).toBeInTheDocument();
-  expect(within(dialog).getByText(/1 dépense d'un jour précédent remise ce jour : \$15\.00/)).toBeInTheDocument();
-  cleanup();
-  current = detail(base);
-  open("admin");
-  fireEvent.click((await screen.findAllByRole("button", { name: /Examiner/ }))[0]);
-  await within(await screen.findByRole("dialog")).findByText("Contenu de la caisse", { selector: "th" });
-  expect(document.body).not.toHaveTextContent(/non remise/);
+  const table = await within(dialog).findByRole("table", { name: "Rapport de la journée" });
+  expect(within(table).getAllByRole("row").slice(1).map((row) => row.textContent)).toEqual([
+    "Caisse de départ$100.00", "+ Revenu des ventes · 4$5,200.00", "+ Entrées d'argent · 4$320.00", "− Dépenses validées · 2$45.00", "Trésorerie nette$5,575.00",
+  ]);
+  expect(within(dialog).getAllByRole("table")).toHaveLength(2);
+  expect(dialog).not.toHaveTextContent(/espèces|inexpliqué|théorique|non remise|Panier|\$270|\$50\.00|\$33|\$88|\$40\.00|\$15\.00|\$7\.00/);
+  expect(await screen.findByRole("region", { name: /Dernière clôture/ })).toHaveTextContent(/Caisse de départ\s*\$100\.00/);
 });
 
 test("the supervisor is reminded of receipts not scanned before counting", async () => {

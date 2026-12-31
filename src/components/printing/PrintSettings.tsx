@@ -60,14 +60,14 @@ export default function PrintSettings({ shop }: { shop: ShopIdentity & { receipt
       receiptNumber: "TEST-0000",
     }, await renderQr(TEST_QR), selection, t("printing.settings.testNotice"));
 
-  const { shopName, shopAddress, shopNumber, shopRegistration, receiptFooter } = shop;
+  const { shopName, shopAddress, shopNumber, shopRegistration, receiptFooter, festive } = shop;
   useEffect(() => {
     let current = true;
     void buildTest("receipt").then((source) => { if (current) setPreviewHtml(renderPrintHtml(source, preferences)); });
     return () => { current = false; };
     // buildTest only depends on the values listed here.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [t, preferences, shopName, shopAddress, shopNumber, shopRegistration, receiptFooter]);
+  }, [t, preferences, shopName, shopAddress, shopNumber, shopRegistration, receiptFooter, festive]);
 
   const limits = PRINT_LIMITS[preferences.paperWidth];
   const bounds = { printableWidth: limits.printableWidth, margin: PRINT_LIMITS.margin };
@@ -120,7 +120,7 @@ export default function PrintSettings({ shop }: { shop: ShopIdentity & { receipt
         <div className="field">
           <span className="field-label">{t("printing.settings.preview")}</span>
           <iframe title={t("printing.settings.preview")} srcDoc={previewHtml} sandbox="allow-same-origin"
-            style={{ width: `${preferences.paperWidth + 6}mm`, maxWidth: "100%", height: "150mm", border: "1px solid #ccc", background: "#fff" }} />
+            style={{ width: `${preferences.paperWidth + 6}mm`, maxWidth: "100%", height: "min(215mm, 85dvh)", border: "1px solid #ccc", background: "#fff" }} />
         </div>
 
         <PrintStatus state={state} />

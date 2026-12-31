@@ -26,8 +26,6 @@ export interface NotificationFilters {
   status: "all" | "unread" | "read";
   category: NotificationCategory | "";
   priority: NotificationPriority | "";
-  from: string;
-  to: string;
 }
 
 export interface NotificationPreferences {

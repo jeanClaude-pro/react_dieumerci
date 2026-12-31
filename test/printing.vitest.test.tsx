@@ -15,6 +15,7 @@ const t = i18n.t.bind(i18n);
 const TOKEN = `EDM1:${"aB3_-".repeat(8)}xyz`;
 const prefs = DEFAULT_PRINT_PREFERENCES;
 const shop = { shopName: "ETS. DIEU MERCI", shopAddress: "Av Manono", shopNumber: "+243 1", shopRegistration: "RCCM: 14-A" };
+const festive = { enabled: true, start: "2026-11-10", end: "2027-01-15", title: "★ JOYEUX NOËL ★", subtitle: "", wishes: "Nos vœux", year: "2027", message: "<b>Merci</b>" };
 const sale: SaleReceiptData = {
   ...shop, receiptFooter: "", customerName: "Alice", customerPhone: "+243 99",
   items: [{ name: "Savon", quantity: 3, total: 6, priceUSD: 2, priceFC: 5700, enteredCurrency: "FC", enteredPrice: 5700, exchangeRate: 2850 }],
@@ -85,19 +86,22 @@ describe("cash documents and the seasonal greeting", () => {
   const entry = { shop, date: "d", receiptNumber: "ENTRY-1", receivedFrom: { name: "Bob", phone: "1" }, source: "S", category: "C", paymentMethod: "cash", amount: "$5.00", agent: "Jean", footer: ["Merci", "Garder"] };
 
   it("puts the greeting after the payment and before the footer, on customer receipts only", async () => {
-    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-24T10:00:00Z") });
-    const expense = { shop, date: "d", receiptNumber: "E-1", reason: "R", recipientName: "P", recipientPhone: "1", paymentMethod: "cash", amount: "$1", validatedBy: "A", validatedAt: "d" };
-    const documents = [buildEntryDocument(t, entry, ["receipt", "stub"]), buildEntryDocument(t, entry, ["receipt"], "history"), buildExpenseDocument(t, expense), buildSaleDocument(t, sale, await createReceiptQr(TOKEN), "both")];
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-01-15T21:59:00Z") }); // last minute of the last day
+    const entryToday = { ...entry, shop: { ...shop, festive } };
+    const expense = { shop: entryToday.shop, date: "d", receiptNumber: "E-1", reason: "R", recipientName: "P", recipientPhone: "1", paymentMethod: "cash", amount: "$1", validatedBy: "A", validatedAt: "d" };
+    const documents = [buildEntryDocument(t, entryToday, ["receipt", "stub"]), buildEntryDocument(t, entryToday, ["receipt"], "history"), buildExpenseDocument(t, expense), buildSaleDocument(t, { ...sale, festive }, await createReceiptQr(TOKEN), "both")];
     for (const source of documents) {
       const doc = parse(source);
       const greetings = doc.querySelectorAll(".festive-greeting");
       expect(greetings).toHaveLength(1);
+      expect(greetings[0].textContent).toContain("<b>Merci</b>"); // text, never markup
       expect(greetings[0].closest("[data-print-section]")!.getAttribute("data-print-section")).toBe("receipt");
       expect(greetings[0].nextElementSibling!.className).toBe("footer");
       expect(greetings[0].compareDocumentPosition(doc.querySelector(".total-section")!) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
     }
-    vi.setSystemTime(new Date("2027-02-01T10:00:00Z"));
-    expect(parse(buildEntryDocument(t, entry, ["receipt"])).querySelector(".festive-greeting")).toBeNull();
+    vi.setSystemTime(new Date("2027-01-15T22:00:00Z")); // midnight in Lubumbashi
+    const qr = await createReceiptQr(TOKEN);
+    for (const source of [buildEntryDocument(t, entryToday, ["receipt"]), buildExpenseDocument(t, expense), buildSaleDocument(t, { ...sale, festive }, qr, "both")]) expect(parse(source).querySelector(".festive-greeting")).toBeNull();
   });
 
   it("prints the cash-in receipt then its stub", () => {

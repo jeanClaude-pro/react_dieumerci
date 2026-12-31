@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef } from "react";
+import { Fragment, lazy, Suspense, useEffect, useRef } from "react";
 
 import {
   BrowserRouter as Router,
@@ -39,7 +39,7 @@ const AdminPanel = lazy(() => import("./pages/admin/AdminPanel"));
 const CashClosing = lazy(() => import("./pages/cashClosing/CashClosing"));
 const SaleEditApprovals = lazy(() => import("./pages/admin/SaleEditApprovals"));
 const ReceiptScannerPage = lazy(() => import("./components/ReceiptScannerPage"));
-const ReceiptSearch = lazy(() => import("./pages/receipts/ReceiptSearch"));
+const ReceiptSettings = lazy(() => import("./pages/admin/ReceiptSettings"));
 const Remboursements = lazy(() => import("./pages/Remboursements"));
 const Dashboard = lazy(() => import("./pages/dashboard/Dashboard"));
 const AuditLog = lazy(() => import("./pages/audit/AuditLog"));
@@ -69,6 +69,11 @@ function AppLayout({ children }: { children: React.ReactNode }) {
       {!isLogin && <MobileNavigation />}
     </div>
   );
+}
+
+/** A receipt opened from the history itself: the page starts again at that receipt. */
+function Linked({ children }: { children: React.ReactNode }) {
+  return <Fragment key={useLocation().key}>{children}</Fragment>;
 }
 
 /** For some users the cash closing is the only report. */
@@ -121,7 +126,7 @@ export default function App() {
                   path="/entryhistory"
                   element={
                     <RequireAuth>
-                      <RequireModule module="/entryhistory"><EntryHistory /></RequireModule>
+                      <RequireModule module="/entryhistory"><Linked><EntryHistory /></Linked></RequireModule>
                     </RequireAuth>
                   }
                 />
@@ -145,7 +150,7 @@ export default function App() {
                   path="/sortiehistory"
                   element={
                     <RequireAuth>
-                      <RequireModule module="/sortiehistory"><SortieHistory /></RequireModule>
+                      <RequireModule module="/sortiehistory"><Linked><SortieHistory /></Linked></RequireModule>
                     </RequireAuth>
                   }
                 />
@@ -161,7 +166,7 @@ export default function App() {
                   path="/sales"
                   element={
                     <RequireAuth>
-                      <RequireModule module="/sales"><SalesHistory /></RequireModule>
+                      <RequireModule module="/sales"><Linked><SalesHistory /></Linked></RequireModule>
                     </RequireAuth>
                   }
                 />
@@ -203,8 +208,8 @@ export default function App() {
                   }
                 />
                 <Route
-                  path="/receipt-search"
-                  element={<RequireAuth><RequireRole roles={["admin"]}><ReceiptSearch /></RequireRole></RequireAuth>}
+                  path="/admin/receipts"
+                  element={<RequireAuth><RequireRole roles={["admin"]}><ReceiptSettings /></RequireRole></RequireAuth>}
                 />
                 <Route
                   path="/dashboard"
@@ -234,6 +239,8 @@ export default function App() {
                   path="/notifications"
                   element={<RequireAuth><RequireRole roles={["admin"]}><NotificationsPage /></RequireRole></RequireAuth>}
                 />
+                {/* Its former page: the scan is now in the histories. */}
+                <Route path="/receipt-search" element={<Navigate to="/sales" replace />} />
                 <Route path="/login" element={<LoginRoute />} />
               </Routes></Suspense>
         </AppLayout>

@@ -67,8 +67,6 @@ export function fetchNotifications(
   if (filters.status && filters.status !== "all") params.set("status", filters.status);
   if (filters.category) params.set("category", filters.category);
   if (filters.priority) params.set("priority", filters.priority);
-  if (filters.from) params.set("from", filters.from);
-  if (filters.to) params.set("to", filters.to);
   if (filters.cursor) params.set("cursor", filters.cursor);
   if (filters.limit) params.set("limit", String(filters.limit));
   const query = params.toString();

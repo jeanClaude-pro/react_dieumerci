@@ -1,5 +1,4 @@
 "use client";
-import PrintSettings from "../../components/printing/PrintSettings";
 import ResponsiveTable from "../../components/ui/ResponsiveTable";
 import { EmptyState, LoadingState } from "../../components/ui/States";
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -30,9 +29,7 @@ import {
   ToggleRight,
   Lock,
   ChevronDown,
-  Store,
   BookOpen,
-  Save,
   Pencil,
   KeyRound,
   IdCard,
@@ -77,14 +74,6 @@ interface AppUser {
   createdAt: string;
 }
 
-interface ShopSettings {
-  shopName: string;
-  shopAddress: string;
-  shopNumber: string;
-  shopRegistration: string;
-  receiptFooter: string;
-}
-
 const ROLE_LABELS: Record<AppRole, string> = {
   admin: "Administrateur",
   manager: "Gestionnaire",
@@ -113,7 +102,7 @@ function avatarColor(username: string) {
   return AVATAR_COLORS[username.charCodeAt(0) % AVATAR_COLORS.length];
 }
 
-type Tab = "users" | "create" | "permissions" | "shops" | "receipt" | "roles" | "account";
+type Tab = "users" | "create" | "permissions" | "shops" | "roles" | "account";
 
 export default function AdminPanel() {
   const { t } = useTranslation();
@@ -153,15 +142,6 @@ export default function AdminPanel() {
   const [selectedUserId, setSelectedUserId] = useState<string>("");
 
   // Receipt settings
-  const [shopSettings, setShopSettings] = useState<ShopSettings>({
-    shopName: "",
-    shopAddress: "",
-    shopNumber: "",
-    shopRegistration: "",
-    receiptFooter: "",
-  });
-  const [savingSettings, setSavingSettings] = useState(false);
-  const [loadingSettings, setLoadingSettings] = useState(false);
 
   const { token, user: currentUser } = useAuth();
 
@@ -189,34 +169,9 @@ export default function AdminPanel() {
   const fetchUsersRef = useRef(fetchUsers);
   fetchUsersRef.current = fetchUsers;
 
-  const fetchShopSettings = async () => {
-    setLoadingSettings(true);
-    try {
-      const res = await fetch(`${API_BASE}/settings/receipt`, {
-        headers: authHeaders(),
-      });
-      if (!res.ok) throw new Error(tr("admin.err.loadSettings", "Impossible de charger les réglages"));
-      const data = await res.json();
-      setShopSettings({
-        shopName: data.shopName || "",
-        shopAddress: data.shopAddress || "",
-        shopNumber: data.shopNumber || "",
-        shopRegistration: data.shopRegistration || "",
-        receiptFooter: data.receiptFooter || "",
-      });
-    } catch (err: any) {
-      toast.error(err.message);
-    } finally {
-      setLoadingSettings(false);
-    }
-  };
-  // Latest fetchShopSettings for the effect below (its trigger list stays unchanged).
-  const fetchShopSettingsRef = useRef(fetchShopSettings);
-  fetchShopSettingsRef.current = fetchShopSettings;
 
   useEffect(() => {
     fetchUsersRef.current();
-    fetchShopSettingsRef.current();
   }, []);
 
   // ─── Username editing ────────────────────────────────────────────────────────
@@ -401,29 +356,6 @@ export default function AdminPanel() {
     }
   };
 
-  // ─── Receipt settings ─────────────────────────────────────────────────────────
-
-  const handleSaveSettings = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSavingSettings(true);
-    try {
-      const res = await fetch(`${API_BASE}/settings/receipt`, {
-        method: "PUT",
-        headers: authHeaders(),
-        body: JSON.stringify(shopSettings),
-      });
-      if (!res.ok) {
-        const d = await res.json();
-        throw new Error(serverMessage(d.message, t("admin.err.save")));
-      }
-      toast.success(t("admin.ok.settings"));
-    } catch (err: any) {
-      toast.error(err.message);
-    } finally {
-      setSavingSettings(false);
-    }
-  };
-
   // ─── Derived values ───────────────────────────────────────────────────────────
 
   const filteredUsers = users.filter(
@@ -440,7 +372,6 @@ export default function AdminPanel() {
     { key: "create" as Tab, label: t("admin.tabs.create"), icon: UserPlus },
     { key: "permissions" as Tab, label: t("admin.tabs.permissions"), icon: Lock },
     { key: "shops" as Tab, label: t("admin.tabs.shops"), icon: ArrowRightLeft },
-    { key: "receipt" as Tab, label: t("admin.tabs.receipt"), icon: Store },
     { key: "roles" as Tab, label: t("admin.tabs.roles"), icon: BookOpen },
     { key: "account" as Tab, label: t("account.title"), icon: KeyRound },
   ] as const;
@@ -472,7 +403,7 @@ export default function AdminPanel() {
         </div>
 
         {/* ─── Tabs ─── */}
-        <div className="segmented flex! w-full overflow-x-auto mb-5" role="tablist" aria-label={t("admin.sections")}>
+        <div className="segmented admin-tabs flex w-full overflow-x-auto mb-5" role="tablist" aria-label={t("admin.sections")}>
           {TABS.map(({ key, label, icon: Icon }) => (
             <button
               key={key}
@@ -932,152 +863,6 @@ export default function AdminPanel() {
             </header>
             <div className="card-body"><ShopList /></div>
           </section>
-        )}
-
-        {/* ══════════════ RECEIPT SETTINGS TAB ══════════════ */}
-        {tab === "receipt" && (
-          <div className="max-w-2xl mx-auto">
-            <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-              <div className="p-6 border-b border-gray-100">
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 bg-orange-100 rounded-xl flex items-center justify-center">
-                    <Store className="w-5 h-5 text-orange-600" />
-                  </div>
-                  <div>
-                    <h2 className="text-lg font-semibold text-gray-900">{t("admin.receipt.title")}</h2>
-                    <p className="text-sm text-gray-500">{t("admin.receipt.subtitle")}</p>
-                  </div>
-                </div>
-              </div>
-
-              {loadingSettings ? (
-                <div className="flex items-center justify-center py-16 text-gray-400">
-                  <RefreshCw className="w-6 h-6 animate-spin mr-2 opacity-40" aria-hidden="true" />
-                  {t("newSale.loading")}
-                </div>
-              ) : (
-                <form onSubmit={handleSaveSettings} className="p-6 space-y-5">
-                  <div>
-                    <label htmlFor="adminpanel-field-52350" className="block text-sm font-medium text-gray-700 mb-1.5">
-                      {t("admin.receipt.shopName")}
-                    </label>
-                    <input id="adminpanel-field-52350"
-                      type="text"
-                      value={shopSettings.shopName}
-                      onChange={(e) =>
-                        setShopSettings((s) => ({ ...s, shopName: e.target.value }))
-                      }
-                      placeholder="ETS. DIEU MERCI"
-                      className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
-                      required
-                    />
-                  </div>
-
-                  <div>
-                    <label htmlFor="adminpanel-field-53080" className="block text-sm font-medium text-gray-700 mb-1.5">
-                      {t("admin.receipt.address")}
-                    </label>
-                    <input id="adminpanel-field-53080"
-                      type="text"
-                      value={shopSettings.shopAddress}
-                      onChange={(e) =>
-                        setShopSettings((s) => ({ ...s, shopAddress: e.target.value }))
-                      }
-                      placeholder="Av Manono Coin Munama N°39, C. Kenya, Lubumbashi"
-                      className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
-                    />
-                  </div>
-
-                  <div>
-                    <label htmlFor="adminpanel-field-53832" className="block text-sm font-medium text-gray-700 mb-1.5">
-                      {t("admin.receipt.phones")}
-                    </label>
-                    <input id="adminpanel-field-53832"
-                      type="text"
-                      value={shopSettings.shopNumber}
-                      onChange={(e) =>
-                        setShopSettings((s) => ({ ...s, shopNumber: e.target.value }))
-                      }
-                      placeholder="+243 977 771 421 / +243 853 549 102"
-                      className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
-                    />
-                  </div>
-
-                  <div>
-                    <label htmlFor="adminpanel-field-54577" className="block text-sm font-medium text-gray-700 mb-1.5">
-                      {t("admin.receipt.registration")}
-                    </label>
-                    <input id="adminpanel-field-54577"
-                      type="text"
-                      value={shopSettings.shopRegistration}
-                      onChange={(e) =>
-                        setShopSettings((s) => ({ ...s, shopRegistration: e.target.value }))
-                      }
-                      placeholder="RCCM: 14-A-017885"
-                      className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
-                    />
-                  </div>
-
-                  <div>
-                    <label htmlFor="adminpanel-field-55306" className="block text-sm font-medium text-gray-700 mb-1.5">
-                      {t("admin.receipt.footer")}
-                    </label>
-                    <textarea id="adminpanel-field-55306"
-                      value={shopSettings.receiptFooter}
-                      onChange={(e) =>
-                        setShopSettings((s) => ({ ...s, receiptFooter: e.target.value }))
-                      }
-                      placeholder={t("receipt.defaultFooter")}
-                      rows={3}
-                      className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm resize-none"
-                    />
-                    <p className="text-xs text-gray-400 mt-1">
-                      {t("admin.receipt.footerHint")}
-                    </p>
-                  </div>
-
-                  {/* Live preview */}
-                  <div className="bg-gray-50 border border-dashed border-gray-300 rounded-xl p-4">
-                    <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">
-                      {t("admin.receipt.preview")}
-                    </p>
-                    <div className="bg-white border border-gray-200 rounded-lg p-4 text-center font-mono text-xs leading-relaxed">
-                      <p className="font-bold text-base">{shopSettings.shopName || "ETS. DIEU MERCI"}</p>
-                      {shopSettings.shopAddress && (
-                        <p className="text-gray-600">{shopSettings.shopAddress}</p>
-                      )}
-                      {shopSettings.shopNumber && (
-                        <p className="text-gray-600">{t("receipt.tel")}: {shopSettings.shopNumber}</p>
-                      )}
-                      {shopSettings.shopRegistration && (
-                        <p className="text-gray-500 text-[10px]">{shopSettings.shopRegistration}</p>
-                      )}
-                      <div className="border-t border-dashed border-gray-300 my-2" />
-                      <p className="text-gray-400 italic text-[10px]">
-                        {shopSettings.receiptFooter || t("admin.receipt.footer")}
-                      </p>
-                    </div>
-                  </div>
-
-                  <button
-                    type="submit"
-                    disabled={savingSettings}
-                    className="w-full bg-orange-600 hover:bg-orange-700 text-white py-3 rounded-xl font-semibold text-sm transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
-                  >
-                    {savingSettings ? (
-                      <><RefreshCw className="w-4 h-4 animate-spin" aria-hidden="true" />{t("common.saving")}</>
-                    ) : (
-                      <><Save className="w-4 h-4" aria-hidden="true" />{t("admin.receipt.save")}</>
-                    )}
-                  </button>
-                </form>
-              )}
-            </div>
-          </div>
-        )}
-
-        {tab === "receipt" && !loadingSettings && (
-          <div className="max-w-2xl mx-auto mt-6"><PrintSettings shop={shopSettings} /></div>
         )}
 
         {/* ══════════════ ROLES & RIGHTS TAB ══════════════ */}

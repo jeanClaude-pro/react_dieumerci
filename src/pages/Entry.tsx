@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useRef } from "react";
 import PageHeader from "../components/ui/PageHeader";
 import ExchangeRateChip from "../components/ui/ExchangeRateChip";
-import { formatNowGMT2 } from "../utils/dateUtils";
+import { formatReceiptDateGMT2 } from "../utils/dateUtils";
 import { useAuth } from "../hooks/useAuth";
 import { AlertTriangle, CheckCircle2, CircleArrowDown, DollarSign, RefreshCw, FileText, User, Calculator } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -11,13 +11,13 @@ import { serverMessage } from "../i18n/serverMessages";
 import { entryCategoryLabel, entrySourceLabel, uiPaymentLabel } from "../utils/entryLabels";
 import { serverUrl } from "../utils/constants";
 import { createAttemptKey } from "../lib/attemptKey";
-import { createAmountSnapshot } from "../utils/salePricing";
+import { createAmountSnapshot, type AmountSnapshot } from "../utils/salePricing";
 import { apiRequest } from "../lib/api";
 import PrintStatus from "../components/printing/PrintStatus";
 import { buildEntryDocument, type EntryPrintData } from "../printing/cashDocuments";
 import { entryPdf } from "../printing/receiptPdf";
 import { createReferenceQr } from "../printing/receiptQr";
-import { loadShop } from "../printing/shop";
+import { useShop } from "../printing/shop";
 import { useReceiptPdf } from "../printing/useReceiptPdf";
 import { usePrintJob } from "../printing/usePrintJob";
 
@@ -43,10 +43,6 @@ interface Entry {
 }
 
 interface EntryReceiptData {
-  shopName: string;
-  shopAddress: string;
-  shopNumber: string;
-  shopRegistration: string;
   date: string;
   amount: number;
   enteredAmount: number;
@@ -89,6 +85,11 @@ async function readJsonSafe(res: Response) {
   return { __nonJson: true, text };
 }
 
+/** The amounts of the recorded entry, those the server gave. */
+const recordedAmounts = (data: Partial<AmountSnapshot>): Partial<AmountSnapshot> => Object.fromEntries(
+  (["enteredAmount", "enteredCurrency", "amountUSD", "amountFC", "exchangeRate"] as const).filter((key) => data[key] != null).map((key) => [key, data[key]]),
+);
+
 export default function Entry() {
   const { t } = useTranslation();
   const [submitting, setSubmitting] = useState(false);
@@ -97,6 +98,7 @@ export default function Entry() {
   const [loadingRate, setLoadingRate] = useState(true);
   const { state: printState, busy: printBusy, run: runPrintJob } = usePrintJob();
   const pdf = useReceiptPdf();
+  const shop = useShop();
   const submittingRef = useRef(false);
   const [attempt] = useState(createAttemptKey);
 
@@ -224,7 +226,7 @@ export default function Entry() {
     : `$${data.enteredAmount.toFixed(2)}`;
 
   const printData = (data: EntryReceiptData): EntryPrintData => ({
-    shop: data,
+    shop,
     date: data.date,
     receiptNumber: data.receiptNumber,
     receivedFrom: data.receivedFrom,
@@ -235,17 +237,14 @@ export default function Entry() {
     amount: enteredAmountText(data),
     usdEquivalent: data.enteredCurrency === "FC" ? `$${data.amountUSD.toFixed(2)}` : undefined,
     agent: data.agent,
-    footer: [t("receipt.entrySaved"), t("receipt.keepAsProof"), t("receipt.thanksTrust"), t("receipt.seeYou")],
+    footer: [shop.receiptFooter || t("receipt.entrySaved"), t("receipt.keepAsProof")],
   });
 
   const printEntry = (data: EntryReceiptData, kinds: Array<"receipt" | "stub">) =>
     runPrintJob(`entry:${data.receiptNumber}:${kinds.join("+")}`, async () =>
       buildEntryDocument(t, printData(data), kinds, "cashier", await createReferenceQr(data.receiptNumber)));
 
-  const sendEntryPDF = (data: EntryReceiptData) => pdf.send(async () => {
-    const [shop, qr] = await Promise.all([loadShop(), createReferenceQr(data.receiptNumber)]);
-    return entryPdf(t, { ...printData(data), shop }, qr);
-  });
+  const sendEntryPDF = (data: EntryReceiptData) => pdf.send(async () => entryPdf(t, printData(data), await createReferenceQr(data.receiptNumber)));
 
   async function handleEntry(e: React.FormEvent) {
     e.preventDefault();
@@ -289,6 +288,7 @@ export default function Entry() {
       const data = await readJsonSafe(res);
       
       if (!res.ok) {
+        if (data?.code === "RATE_CHANGED") await loadExchangeRate();
         throw new Error(serverMessage(data?.error || data?.message || data?.text, t("entry.failedStatus", { status: res.status })));
       }
 
@@ -298,12 +298,10 @@ export default function Entry() {
       
       // Enhanced receipt data
       const newReceiptData = {
-        shopName: "ETS. DIEU MERCI",
-        shopAddress: "Av Manono Coin Munama N°39, C. Kenya, Lubumbashi",
-        shopNumber: "+243 977 771 421 / +243 853 549 102",
-        shopRegistration: "RCCM: 14-A-017885",
-        amount: amountSnapshot.amountUSD,
+        // What the server recorded, not what the page had.
         ...amountSnapshot,
+        ...recordedAmounts(data),
+        amount: data.amountUSD ?? amountSnapshot.amountUSD,
         source: form.source,
         category: form.category,
         paymentMethod: form.paymentMethod, // Keep UI payment method for display
@@ -314,7 +312,7 @@ export default function Entry() {
           email: form.receivedFromEmail,
         },
         agent: currentUser?.username || "Agent",
-        date: formatNowGMT2(),
+        date: formatReceiptDateGMT2(data.createdAt),
         receiptNumber: entryId,
         stubNumber: entryId,
         exchangeRate: exchangeRate?.rate

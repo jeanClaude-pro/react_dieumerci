@@ -5,6 +5,7 @@ import { AuthContext } from "./auth-context";
 import {
   AUTH_TOKEN_KEY,
   AUTH_USER_KEY,
+  LEGACY_TOKEN_KEY,
   clearAuthStorage,
   getTokenExpiry,
   invalidateSession,
@@ -111,6 +112,7 @@ export const AuthProvider: React.FC<React.PropsWithChildren> = ({
     // The user is never read from storage any more; drop what older
     // versions saved there.
     localStorage.removeItem(AUTH_USER_KEY);
+    localStorage.removeItem(LEGACY_TOKEN_KEY);
     const token = localStorage.getItem(AUTH_TOKEN_KEY);
 
     if (!token) {
