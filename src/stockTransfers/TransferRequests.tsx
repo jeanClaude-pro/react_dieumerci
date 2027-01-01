@@ -1,10 +1,15 @@
+import PeriodPicker from "../components/inventory/PeriodPicker";
+import ExportButtons from "../exports/ExportButtons";
+import { fetchAllRows, type TableReport } from "../exports/tableReport";
+import { initialPeriodSelection, usePeriodRange } from "../hooks/usePeriodRange";
+import { describePeriod } from "../utils/dashboardPeriod";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AlertTriangle, Ban, Check, CheckCircle2, ClipboardList, Clock3, PackageCheck, PackageOpen, Printer, Send, Store, X, XCircle } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 import Pager from "../components/inventory/Pager";
 import { EmptyState, ErrorState, LoadingState } from "../components/ui/States";
-import { formatDateTime } from "../i18n/format";
+import { formatDateTime, formatStamp } from "../i18n/format";
 import { formatQuantity } from "../utils/inventoryFormat";
 import PrintStatus from "../components/printing/PrintStatus";
 import { transferPdf } from "../printing/receiptPdf";
@@ -109,15 +114,21 @@ export default function TransferRequests({ isAdmin, focused, version, onChanged 
   const { state: printState, busy: printing, run } = usePrintJob();
   const pdf = useReceiptPdf();
 
+  // "Toutes" is a history: it opens on the current day. What waits is always shown in full.
+  const [selection, setSelection] = useState(() => initialPeriodSelection(focused ? "all" : "day"));
+  const range = usePeriodRange(selection);
+  const dated = status === "";
+  const period = useCallback((): Record<string, string> => (dated && isAdmin && range && selection.unit !== "all" ? { from: range.from, to: range.to } : {}), [dated, isAdmin, range, selection.unit]);
+
   const load = useCallback(async () => {
     const current = ++sequence.current;
     try {
-      const next = await transferApi.list({ page: String(page), limit: "10", ...(status ? { status } : {}) });
+      const next = await transferApi.list({ page: String(page), limit: "10", ...period(), ...(status ? { status } : {}) });
       if (current === sequence.current) { setList(next); setError(""); }
     } catch (reason) {
       if (current === sequence.current) setError((reason as Error).message);
     }
-  }, [page, status]);
+  }, [page, status, period]);
   useEffect(() => { void load(); }, [load, version]);
 
   const act = async (transfer: Transfer, work: () => Promise<Transfer>, done: string, stockMoved: boolean) => {
@@ -156,6 +167,18 @@ export default function TransferRequests({ isAdmin, focused, version, onChanged 
     return transferPdf(t, shop, transfer, qr);
   });
 
+  const exportTransfers = async (): Promise<TableReport> => {
+    const params = new URLSearchParams({ ...period(), ...(status ? { status } : {}) });
+    const { rows } = await fetchAllRows<Transfer, TransferList>("/stock-transfers", params, (answer) => ({ rows: answer.data, hasNextPage: answer.pagination.hasNextPage }));
+    return {
+      name: "transferts", title: t("transfers.title"), subtitle: dated && isAdmin && range ? describePeriod(range) : t(status === "pending" ? "transfers.filter.pending" : status ? "transfers.filter.toControl" : "transfers.filter.all"),
+      columns: [
+        { label: t("common.date"), width: 20 }, { label: t("exports.col.number"), width: 22 }, { label: t("scanner.shop"), width: 22 }, { label: t("exports.col.items"), width: 46 },
+        { label: t("transfers.slip.requestedBy"), width: 18 }, { label: t("common.status"), width: 16 },
+      ],
+      rows: rows.map((row) => [formatStamp(row.requestedAt), row.number, row.shopName, row.items.map((item) => `${item.quantity} x ${item.name}`).join(", "), row.requestedByName, t(`transfers.status.${row.status}`)]),
+    };
+  };
   const filter = (value: Filter) => { setPage(1); setList(null); setStatus(value); };
   return (
     <div className="grid gap-3">
@@ -164,6 +187,10 @@ export default function TransferRequests({ isAdmin, focused, version, onChanged 
         <button type="button" role="radio" aria-checked={status === "to_control"} onClick={() => filter("to_control")}>{t("transfers.filter.toControl")}{Boolean(list?.toControlCount) && <span className="transfer-count">{list!.toControlCount}</span>}</button>
         <button type="button" role="radio" aria-checked={status === ""} onClick={() => filter("")}>{t("transfers.filter.all")}</button>
       </div>}
+      <div className="module-tools">
+        {isAdmin && dated && <PeriodPicker all value={selection} onChange={(next) => { setPage(1); setSelection(next); }} range={range} />}
+        <ExportButtons disabled={!list} prepare={exportTransfers} />
+      </div>
       <PrintStatus state={printState} />
       {error && !list ? <ErrorState action={<button type="button" className="btn btn-primary" onClick={() => void load()}>{t("common.retry")}</button>}>{error}</ErrorState>
         : !list ? <LoadingState />

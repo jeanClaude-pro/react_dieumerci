@@ -29,7 +29,7 @@ import { useTranslation } from "react-i18next";
 import { useShop } from "../printing/shop";
 import PageHeader from "../components/ui/PageHeader";
 import { ReceiptScanButton } from "../components/receipts/ReceiptFinder";
-import { formatNumber, formatUSD } from "../i18n/format";
+import { formatNumber, formatUSD, formatStamp } from "../i18n/format";
 import { activeLocale } from "../i18n/translate";
 import { serverMessage } from "../i18n/serverMessages";
 import { entryCategoryLabel, entrySourceLabel, uiPaymentLabel } from "../utils/entryLabels";
@@ -39,7 +39,10 @@ import { getVerifiedUserRaw } from "../lib/sessionManager";
 import PrintStatus from "../components/printing/PrintStatus";
 import { buildEntryDocument, type EntryPrintData } from "../printing/cashDocuments";
 import { entryPdf } from "../printing/receiptPdf";
-import { createReferenceQr } from "../printing/receiptQr";
+import { createEntryQr, createReferenceQr } from "../printing/receiptQr";
+import { entryReceiptCode, type Reception } from "../expenseReceipts/api";
+import ExportButtons from "../exports/ExportButtons";
+import { fetchAllRows, type TableReport } from "../exports/tableReport";
 import { useReceiptPdf } from "../printing/useReceiptPdf";
 import { usePrintJob } from "../printing/usePrintJob";
 
@@ -70,6 +73,8 @@ interface Entry {
     email: string;
   };
   status: string;
+  /** Has the cashier supervisor scanned its receipt? Absent on earlier entries. */
+  reception?: Reception;
   createdAt: string;
   updatedAt: string;
   createdBy?: {
@@ -269,7 +274,7 @@ export default function EntryHistory() {
       const timeframeParams = periodKey;
       
       // Add status filter for edited entries view
-      const statusParam = showEditedEntries ? "&status=all" : "&status=active";
+      const statusParam = showEditedEntries ? "&status=all&edited=1" : "&status=active";
       const pageParam = `&page=${currentPage}&limit=50`;
       const searchParam = searchTerm.trim() ? `&search=${encodeURIComponent(searchTerm.trim())}` : "";
       
@@ -417,8 +422,11 @@ export default function EntryHistory() {
   });
 
   const printEntryReceipt = (entry: Entry) =>
-    runPrintJob(`entry:${entry.entryId}:receipt`, async () =>
-      buildEntryDocument(t, receiptData(entry), ["receipt"], "history", await createReferenceQr(entry.entryId)));
+    // Both papers again, with the code of this entry: one scan, whatever the copies.
+    runPrintJob(`entry:${entry.entryId}:receipt`, async () => {
+      const code = await entryReceiptCode(entry._id);
+      return buildEntryDocument(t, receiptData(entry), ["receipt", "stub"], "history", code ? await createEntryQr(code) : await createReferenceQr(entry.entryId), Boolean(code));
+    });
 
   const sendEntryPDF = (entry: Entry) => pdf.send(async () => entryPdf(t, receiptData(entry), await createReferenceQr(entry.entryId)));
 
@@ -619,6 +627,28 @@ export default function EntryHistory() {
     );
   };
 
+  const receptionBadge = (entry: Entry) => entry.reception && entry.status === "active" && (
+    <span className={`badge ${entry.reception.status === "received" ? "badge-success" : "badge-warning"}`}>{t(`entryReceipt.status.${entry.reception.status}`)}</span>
+  );
+  /** Every entry of the period, not only the page on screen. */
+  const exportEntries = async (): Promise<TableReport> => {
+    const params = new URLSearchParams(periodKey ?? "");
+    params.set("status", showEditedEntries ? "all" : "active");
+    if (showEditedEntries) params.set("edited", "1");
+    if (searchTerm.trim()) params.set("search", searchTerm.trim());
+    const { rows, first } = await fetchAllRows<Entry, { data: Entry[]; summary: EntrySummary; pagination: PaginationMetadata }>("/entries", params, (answer) => ({ rows: answer.data, hasNextPage: answer.pagination.hasNextPage }));
+    return {
+      name: "entrees",
+      title: showEditedEntries ? t("entryHistory.editedEntries") : t("entryHistory.title"),
+      subtitle: canPickPeriod && periodRange ? describePeriod(periodRange) : t("period.today"),
+      columns: [
+        { label: t("common.date"), width: 16 }, { label: t("exports.col.number"), width: 32 }, { label: t("entryHistory.col.sender"), width: 21 }, { label: t("entry.source"), width: 19 },
+        { label: t("entry.category"), width: 17 }, { label: t("entryHistory.col.payment"), width: 11 }, { label: t("sortie.recordedBy"), width: 13 }, { label: t("sortie.amount"), width: 14, align: "right" },
+      ],
+      rows: rows.map((entry) => [formatStamp(entry.createdAt), entry.entryId, entry.receivedFrom?.name ?? "", entrySourceLabel(t, entry.source), entryCategoryLabel(t, entry.category), uiPaymentLabel(t, entry.paymentMethod), entry.createdBy?.username ?? "", formatCurrency(entry.amountUSD ?? entry.amount)]),
+      totals: [[t("entryHistory.kpi.entries"), formatNumber(first.summary.active.count, 0)], [t("entryHistory.kpi.total"), formatCurrency(first.summary.totalAmount)]],
+    };
+  };
   const listTitle = showEditedEntries ? t("entryHistory.editedEntries") : t("entryHistory.allEntries");
 
   return (
@@ -630,6 +660,7 @@ export default function EntryHistory() {
         description={t("entryHistory.subtitle")}
         actions={<>
           <ReceiptScanButton />
+          <ExportButtons prepare={exportEntries} disabled={loading || periodKey === null} />
           <div className="input-group flex-1 sm:flex-none sm:w-72">
             <Search aria-hidden="true" />
             <input aria-label={t("entryHistory.searchLabel")} type="search" placeholder={t("entryHistory.searchPlaceholder")}
@@ -648,7 +679,7 @@ export default function EntryHistory() {
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
           <h2 id="entries-period-title" className="section-title flex items-center gap-2 min-w-0">
             <Calendar className="w-4 h-4 text-gray-500 shrink-0" aria-hidden="true" />
-            <span className="truncate">{listTitle} · {!canPickPeriod ? t("period.presets.today") : periodRange ? describePeriod(periodRange) : t("period.invalidShort")}</span>
+            <span className="truncate">{listTitle} · {!canPickPeriod ? t("period.today") : periodRange ? describePeriod(periodRange) : t("period.invalidShort")}</span>
           </h2>
           <button type="button" aria-label={t("common.refresh")} onClick={fetchEntries} disabled={loading} className="btn btn-secondary btn-sm">
             <RefreshCw className={loading ? "animate-spin" : ""} aria-hidden="true" />
@@ -682,7 +713,7 @@ export default function EntryHistory() {
           <h2 id="entries-list-title" className="section-title flex items-center gap-2">
             <FileText className="w-4 h-4 text-gray-500" aria-hidden="true" />
             {showEditedEntries ? t("entryHistory.editedEntries") : t("entryHistory.moneyEntries")}
-            <span className="badge num">{filteredEntries.length}</span>
+            <span className="badge num">{formatNumber(pagination?.totalRecords ?? filteredEntries.length, 0)}</span>
           </h2>
         </div>
         {loading ? (
@@ -719,7 +750,7 @@ export default function EntryHistory() {
                   <td className="is-text">{entryCategoryLabel(t, entry.category)}</td>
                   <td className="num is-num whitespace-nowrap"><strong>{formatOriginalAmount(entry)}</strong></td>
                   <td className="is-text"><span className="badge">{uiPaymentLabel(t, entry.paymentMethod)}</span></td>
-                  <td className="is-text">{statusBadge(entry)}</td>
+                  <td className="is-text"><div className="expense-badges">{statusBadge(entry)}{receptionBadge(entry)}</div></td>
                   <td className="is-text whitespace-nowrap text-gray-500">{formatDate(entry.createdAt)}</td>
                   {showEditedEntries && <td className="is-text whitespace-nowrap text-gray-500">{entry.editedAt ? formatDate(entry.editedAt) : t("common.notAvailable")}</td>}
                   <td className="is-text is-actions">
@@ -784,8 +815,11 @@ export default function EntryHistory() {
               <dl className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm">
                 <div><dt className="text-gray-500">{t("common.date")}</dt><dd className="font-medium">{formatDate(selectedEntry.createdAt)}</dd></div>
                 <div><dt className="text-gray-500">{t("sortie.paymentMethod")}</dt><dd className="font-medium">{uiPaymentLabel(t, selectedEntry.paymentMethod)}</dd></div>
-                <div><dt className="text-gray-500">{t("common.status")}</dt><dd>{statusBadge(selectedEntry)}</dd></div>
+                <div><dt className="text-gray-500">{t("common.status")}</dt><dd className="expense-badges">{statusBadge(selectedEntry)}{receptionBadge(selectedEntry)}</dd></div>
                 <div><dt className="text-gray-500">{t("sortie.recordedBy")}</dt><dd className="font-medium">{selectedEntry.createdBy?.username || t("entryHistory.notSpecified")}</dd></div>
+                {selectedEntry.reception?.receivedAt && (
+                  <div className="col-span-2"><dt className="text-gray-500">{t("entryReceipt.receivedBy")}</dt><dd className="font-medium">{selectedEntry.reception.receivedByName} · {formatDate(selectedEntry.reception.receivedAt)}</dd></div>
+                )}
                 {selectedEntry.editedBy && (
                   <div className="col-span-2"><dt className="text-gray-500">{t("entryHistory.lastEdit")}</dt>
                     <dd className="font-medium">{t("entryHistory.editedByAt", { name: selectedEntry.editedBy, date: selectedEntry.editedAt ? formatDate(selectedEntry.editedAt) : t("common.notAvailable") })}</dd></div>

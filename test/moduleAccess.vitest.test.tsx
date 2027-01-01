@@ -29,6 +29,7 @@ beforeEach(() => {
     if (url.endsWith("/users")) return Response.json(people);
     if (url.includes("/products")) return Response.json([{ _id: "p1", name: "Savon", availability: "in", price: 5, unit: "pcs", category: "Soins", status: "active" }]);
     if (url.includes("/exchange-rates/current")) return Response.json({ rate: 2850 });
+    if (url.includes("/creditors/overview")) return Response.json({ creditors: [{ _id: "c1", name: "Rawbank", type: "bank", isActive: true, totalBorrowed: 1, totalRepaid: 0, remainingBalance: 1, period: { borrowed: 0, repaid: 0 } }], movements: [], summary: { borrowed: 0, repaid: 0, outstanding: 1 } });
     if (url.endsWith("/creditors")) return Response.json([{ _id: "c1", name: "Rawbank", type: "bank", isActive: true, totalBorrowed: 1, totalRepaid: 0, remainingBalance: 1 }]);
     if (url.includes("/history") && url.includes("creditors")) return Response.json({ creditor: { name: "Rawbank" }, loans: [], repayments: [], reconciliation: { borrowed: 1, repaid: 0, storedOutstanding: 1 } });
     return Response.json([]);

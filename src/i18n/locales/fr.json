@@ -182,7 +182,7 @@
           "restock": "Enregistrer une livraison"
         },
         "payment-approval": {
-          "expenses": "Remettre l'argent d'une sortie (scan du reçu)"
+          "expenses": "Confirmer l'argent des sorties et des entrées (scan du reçu)"
         },
         "remboursements": {
           "create": "Ajouter un créancier",
@@ -274,6 +274,18 @@
       "by": "par {{name}}",
       "showAll": "Voir les {{count}} demandes",
       "showLess": "Réduire"
+    },
+    "history": {
+      "title": "Décisions prises",
+      "empty": "Aucune décision pour cette période",
+      "request": "Demande",
+      "by": "Demandé par",
+      "decision": "Décision",
+      "admin": "Administrateur",
+      "approved": "Approuvées",
+      "rejected": "Refusées",
+      "isApproved": "Approuvée",
+      "isRejected": "Refusée"
     }
   },
   "audit": {
@@ -357,7 +369,7 @@
       "closing_reconcile": "Rapprochement de caisse révisé",
       "closing_carry_forward": "Report de caisse",
       "closing_adjust_opening": "Ajustement de la caisse d'ouverture",
-      "closing_withdraw": "Caisse marquée comme retirée",
+      "closing_withdraw": "Caisse non reportée",
       "user_phone_change": "Changement de téléphone d'un compte",
       "user_password_reset": "Mot de passe d'un compte changé",
       "expense_receipt_print": "Reçu de dépense imprimé",
@@ -371,7 +383,9 @@
       "shop_update": "Modification d'une boutique",
       "transfer_receipt_print": "Impression d'un bon de transfert",
       "transfer_exit_confirm": "Contrôle de sortie d'un transfert",
-      "receipt_lookup": "Recherche d'un reçu"
+      "receipt_lookup": "Recherche d'un reçu",
+      "entry_receipt_print": "Impression d'un reçu d'entrée",
+      "entry_reception_confirm": "Argent d'une entrée reçu"
     },
     "anonymous": "Non connecté",
     "categories": {
@@ -810,7 +824,10 @@
       "bank": "Banque",
       "company": "Entreprise",
       "person": "Personne"
-    }
+    },
+    "movement": "Mouvement",
+    "creditor": "Créancier",
+    "balanceToday": "Reste à payer aujourd'hui"
   },
   "entry": {
     "amountFcPlaceholder": "Entrer le montant en FC",
@@ -1226,6 +1243,7 @@
     "failed": "La vente n'a pas pu être effectuée",
     "failedStatus": "La vente a échoué ({{status}})",
     "hintAddItem": "Ajoutez au moins un article pour valider.",
+    "hintWalkIn": "Écrivez le nom du client pour valider.",
     "hintCustomer": "Nom et téléphone du client enregistré requis.",
     "inCurrency": "en {{currency}}",
     "inStock": "En stock",
@@ -1305,7 +1323,15 @@
     "walkIn": "De passage",
     "walkInHint": "Aucun téléphone requis. Le nom figure sur le reçu ; aucune fiche client n'est créée.",
     "walkInName": "Client de passage",
-    "noSell": "Vous n'avez pas le droit d'enregistrer une vente. Demandez-le à l'administrateur si nécessaire."
+    "noSell": "Vous n'avez pas le droit d'enregistrer une vente. Demandez-le à l'administrateur si nécessaire.",
+    "panes": {
+      "label": "Étapes de la vente",
+      "entry": "Client & article",
+      "cart_one": "Panier ({{count}})",
+      "cart_other": "Panier ({{count}})",
+      "add": "Ajouter",
+      "next": "Voir le panier"
+    }
   },
   "notifications": {
     "title": "Notifications",
@@ -1479,8 +1505,8 @@
           "body": "{{actor}} a reporté la caisse du {{businessDate}} au {{destinationDate}}."
         },
         "withdrawn": {
-          "title": "Caisse marquée comme retirée",
-          "body": "{{actor}} a marqué la caisse du {{businessDate}} comme retirée."
+          "title": "Caisse non reportée",
+          "body": "{{actor}} a décidé de ne pas reporter la caisse du {{businessDate}} : le jour suivant commence à $0.00."
         }
       },
       "debt": {
@@ -1631,6 +1657,7 @@
       "cashMovementNote": "Ventes + entrées − dépenses, espèces",
       "closingCash": "Caisse de clôture",
       "closingCashNote": "Espèces en fin de période",
+      "startingZeroNote": "Journée commencée à zéro",
       "startingCashNote": "D'une clôture validée"
     },
     "fullReport": "Rapport complet d'entreprise",
@@ -1677,24 +1704,28 @@
     "validationNote": "NOTE DE VALIDATION"
   },
   "period": {
-    "from": "Du",
-    "invalid": "Date de début après la date de fin, ou dans le futur.",
-    "invalidShort": "Période invalide",
     "label": "Période",
-    "month": "Mois",
-    "presets": {
-      "custom": "Personnalisée",
-      "last30": "30 derniers jours",
-      "month": "Ce mois",
-      "pickMonth": "Choisir un mois",
-      "quarter": "90 derniers jours",
-      "today": "Aujourd'hui",
-      "week": "Cette semaine",
-      "year": "Cette année",
-      "yesterday": "Hier"
-    },
     "range": "Du {{from}} au {{to}}",
-    "to": "Au"
+    "invalidShort": "Période à venir",
+    "allTime": "Depuis le début",
+    "today": "Aujourd'hui",
+    "calendar": "Calendrier",
+    "before": "Période précédente",
+    "after": "Période suivante",
+    "choose": "Ouvrir le calendrier, {{period}}",
+    "units": {
+      "day": "Jour",
+      "week": "Semaine",
+      "month": "Mois",
+      "year": "Année",
+      "all": "Tout"
+    },
+    "pick": {
+      "day": "Choisir un jour",
+      "week": "Choisir une semaine",
+      "month": "Choisir un mois",
+      "year": "Choisir une année"
+    }
   },
   "pricing": {
     "amountPositive": "Le montant saisi doit être supérieur à zéro",
@@ -1759,7 +1790,10 @@
       "category": "Catégorie",
       "product": "Article",
       "status": "Statut",
-      "stock": "Stock"
+      "stock": "Stock",
+      "received": "Entrées",
+      "sold": "Vendus",
+      "transferred": "Transférés"
     },
     "emptyBody": "Modifiez la recherche, la catégorie ou le filtre sélectionné.",
     "emptyTitle": "Aucun article trouvé",
@@ -1824,7 +1858,8 @@
       "edit": "Modifier l'article",
       "title": "Détails de l'article",
       "weight": "Poids"
-    }
+    },
+    "periodHint": "Entrées et ventes de la période. Le stock est celui de maintenant."
   },
   "pwa": {
     "offline": "Connexion Internet indisponible",
@@ -1919,7 +1954,11 @@
     "thanksTrust": "Merci pour votre confiance",
     "totalAmount": "MONTANT TOTAL",
     "usdEquivalent": "ÉQUIVALENT USD",
-    "validatedBy": "Validé par"
+    "validatedBy": "Validé par",
+    "clientCopy": "Exemplaire du client",
+    "recipientCopy": "Exemplaire du bénéficiaire",
+    "cashierCopy": "Exemplaire caisse",
+    "expenseKept": "REÇU DE SORTIE DE CAISSE"
   },
   "reports": {
     "bridge": {
@@ -2028,9 +2067,9 @@
       "netCashHint": "(Caisse de départ + ventes + entrées) − dépenses validées : tous modes de paiement.",
       "noComparison": "Pas de comparaison",
       "revenue": "Revenu des ventes",
-      "revenueHint": "Total encaissé sur les ventes valides (hors ventes annulées).",
+      "revenueHint": "Total encaissé sur les ventes terminées.",
       "sales": "Nombre de ventes",
-      "salesHint": "Tickets de vente valides sur la période.",
+      "salesHint": "Ventes terminées sur la période.",
       "title": "Indicateurs clés",
       "units": "Pièces vendues",
       "unitsHint": "Nombre total de pièces vendues sur la période.",
@@ -2075,7 +2114,7 @@
       "movement": "Mouvement net de la période",
       "differences": "Écarts constatés aux comptages",
       "closing": "Caisse de clôture",
-      "withdrawn": "Caisse retirée"
+      "withdrawn": "Caisse non reportée"
     },
     "cash": {
       "title": "Clôture de caisse",
@@ -2125,6 +2164,15 @@
       "awaiting_other": "{{count}} ventes en espèces attendent la confirmation du paiement ({{amount}}). Si l'argent est déjà en caisse, cela peut l'expliquer.",
       "why": "D'où vient cette différence",
       "allExplained": "Les opérations enregistrées expliquent toute la différence."
+    },
+    "openingState": {
+      "carried": "Report de la clôture du {{closing}}",
+      "not_carried": "Caisse du {{closing}} non reportée, décidé par {{by}} : la journée commence à $0.00",
+      "rejected": "Clôture du {{closing}} rejetée par {{by}} : la journée commence à $0.00",
+      "put_aside": "Caisse du {{closing}} reportée au {{destination}} : la journée commence à $0.00",
+      "empty": "La caisse du {{closing}} était vide",
+      "waiting": "Clôture du {{closing}} : en attente de la décision de l'administrateur",
+      "none": "Aucune clôture avant ce jour"
     }
   },
   "roles": {
@@ -2283,7 +2331,7 @@
     "voidSale": "Annuler la vente",
     "voided": "Vente annulée avec succès.",
     "walkInBadge": "Passage",
-    "walkInToggle": "Client de passage (nom facultatif, sans téléphone)"
+    "walkInToggle": "Client de passage (sans téléphone)"
   },
   "scanner": {
     "approveSubtitle": "Le scan valide automatiquement le paiement.",
@@ -2318,12 +2366,12 @@
     "alreadyPaid": "N'encaissez pas une deuxième fois.",
     "customer": "Client",
     "goods": "Articles à contrôler",
-    "expenseReceipt": "REÇU DE DÉPENSE",
+    "expenseReceipt": "REÇU DE LA CAISSE",
     "expenseReceiptHelp": "Seul le superviseur caisse le scanne, dans « Validation paiement ».",
-    "approveBothSubtitle": "Reçus de vente par défaut. Choisissez les dépenses pour remettre l'argent d'une sortie.",
+    "approveBothSubtitle": "Reçus de vente par défaut. Choisissez la caisse pour l'argent d'une dépense ou d'une entrée.",
     "choice": "Que scannez-vous ?",
     "saleReceipts": "Reçus de vente",
-    "expenseReceipts": "Reçus de dépense",
+    "expenseReceipts": "Dépenses et entrées",
     "eitherPaper": "Le reçu du client ou la souche : un seul des deux suffit.",
     "saleTitle": "Paiement d'une vente",
     "transferSlip": "BON DE TRANSFERT",
@@ -2625,7 +2673,7 @@
     "jourDeDestinationInvalide": "Choisissez un jour après la clôture, dans les 31 jours à venir",
     "jourDejaCloture": "Ce jour est déjà clôturé : confirmez et indiquez le motif",
     "jourDejaOuvert": "Ce jour a déjà une caisse d'ouverture : confirmez pour y ajouter ce montant et indiquez le motif",
-    "caisseDejaRetiree": "Cette caisse est déjà marquée comme retirée",
+    "caisseDejaRetiree": "Il est déjà décidé de ne pas reporter cette caisse",
     "leMotDePasseDoitComporterEntre8": "Le mot de passe doit comporter entre 8 et 128 caractères",
     "motDePasseAdministrateurIncorrect": "Votre mot de passe administrateur est incorrect",
     "utilisezMonCompte": "Pour votre propre mot de passe, utilisez l'onglet « Mon compte »",
@@ -2680,7 +2728,14 @@
     "festiveDates": "Indiquez le premier et le dernier jour du message de fête",
     "festiveOrder": "Le dernier jour du message de fête doit suivre le premier",
     "festiveEmpty": "Écrivez le message de fête, ou désactivez-le",
-    "receiptLineTooLong": "Chaque ligne du reçu est un texte de 300 caractères au plus"
+    "receiptLineTooLong": "Chaque ligne du reçu est un texte de 300 caractères au plus",
+    "entreeCodeInvalide": "Ce code n'est pas un reçu d'entrée",
+    "entreeRecuInconnu": "Reçu d'entrée inconnu",
+    "entreeSupprimee": "Cette entrée a été supprimée",
+    "entreeRemplacee": "Cette entrée a été modifiée : utilisez le nouveau reçu",
+    "entreeDejaRecue": "Reçu déjà utilisé : l'argent a déjà été reçu",
+    "entreeRecuSupprime": "Cette entrée a été supprimée : son reçu ne peut plus être imprimé",
+    "demandesIndisponibles": "Impossible de charger les demandes"
   },
   "sortie": {
     "amount": "Montant",
@@ -2907,7 +2962,7 @@
       "netCash": "Trésorerie nette"
     },
     "meaning": {
-      "revenue": "Ligne verte : l'argent encaissé sur les ventes valides.",
+      "revenue": "Ligne verte : l'argent encaissé sur les ventes terminées.",
       "entries": "Ligne jaune : l'argent reçu hors ventes (dépôts, prêts, autres).",
       "validatedExpenses": "Ligne rouge en pointillés : les sorties de caisse validées.",
       "netCash": "(Ventes + entrées) − dépenses validées."
@@ -3006,7 +3061,7 @@
       "validated": "Validée",
       "rejected": "Rejetée",
       "carried": "Reportée",
-      "withdrawn": "Retirée"
+      "withdrawn": "Non reportée"
     },
     "outcome": {
       "balanced": "Égale à la nette",
@@ -3017,7 +3072,7 @@
       "none": "Pas encore possible",
       "eligible": "À décider",
       "carried_forward": "Reportée",
-      "withdrawn": "Retirée"
+      "withdrawn": "Non reportée"
     },
     "reviewRequired": "À revoir",
     "reviewExplain": "Des ventes, entrées ou dépenses de ce jour ont changé depuis la clôture. Les montants ci-dessous sont ceux du rapport maintenant ; révisez la clôture avant de continuer.",
@@ -3088,7 +3143,7 @@
       "carry-forward": "Caisse reportée",
       "adjust-opening": "Caisse d'ouverture ajustée",
       "correction": "Comptage corrigé",
-      "withdraw": "Caisse marquée comme retirée",
+      "withdraw": "Caisse non reportée : le jour suivant commence à $0.00",
       "validate-carry": "Clôture validée : l'argent est reporté"
     },
     "events": {
@@ -3103,7 +3158,7 @@
       "reconciled": "Rapprochement révisé",
       "carried_forward": "Reportée en caisse d'ouverture",
       "opening_adjusted": "Caisse d'ouverture ajustée",
-      "withdrawn": "Marquée comme retirée"
+      "withdrawn": "Non reportée : le jour suivant commence à $0.00"
     },
     "fields": {
       "physicalCashUSD": "Caisse USD",
@@ -3119,24 +3174,24 @@
     },
     "addNote": "Ajouter une note",
     "sentTitle": "C'est envoyé, merci !",
-    "withdrawnInfo": "Retirée de la caisse, noté par {{name}}, le {{at}}",
+    "withdrawnInfo": "Non reportée : le {{date}} commence à $0.00. Décidé par {{name}}, le {{at}}",
     "settle": {
       "open": "Décider de cette caisse",
-      "putBack": "Remettre en caisse",
+      "putBack": "Reporter finalement",
       "title": "Que devient cette caisse ?",
       "next": "Entrée du lendemain",
       "day": "Entrée d'un autre jour",
       "dayHelp": "Choisissez la date sur le calendrier",
-      "taken": "Marquer comme retirée",
-      "takenHelp": "L'argent a quitté la caisse",
+      "taken": "Ne pas reporter",
+      "takenHelp": "Le jour suivant commence à $0.00",
       "openingDay": "Jour où cet argent sera en caisse",
       "dayInvalid": "Choisissez un jour après la clôture, dans les 31 jours à venir.",
       "carryNote": "Cet argent sera l'argent de départ de la caisse du {{date}}, compté une seule fois. Il n'apparaît pas dans l'historique des entrées.",
-      "takenNote": "Aucune entrée et aucune dépense ne sont créées : la caisse suivante commence à zéro.",
+      "takenNote": "Cet argent n'est compté sur aucun autre jour : le {{date}} commencera à $0.00. Aucune entrée et aucune dépense ne sont créées.",
       "note": "Note (à qui, pourquoi)",
       "confirm": {
         "carry": "Confirmer l'entrée",
-        "taken": "Confirmer le retrait"
+        "taken": "Ne pas reporter"
       }
     },
     "handover": {
@@ -3165,7 +3220,7 @@
       "validatedBy": "Validée par",
       "destination": "Destination de la caisse",
       "toDay": "Caisse de départ du {{date}}",
-      "taken": "Retirée de la caisse",
+      "taken": "Non reportée, jour suivant à $0.00",
       "undecided": "À décider",
       "result": "Résultat",
       "signCounter": "Signature de la personne qui a compté",
@@ -3203,18 +3258,18 @@
       "paid": "Argent remis"
     },
     "scan": {
-      "title": "Remettre l'argent d'une dépense",
-      "help": "Scannez le reçu de dépense en remettant l'argent. Un seul scan suffit.",
+      "title": "Argent d'une dépense ou d'une entrée",
+      "help": "Dépense : scannez en remettant l'argent. Entrée : scannez en le recevant. Un des deux exemplaires, une seule fois.",
       "ready": "Prêt à scanner",
       "checking": "Vérification…",
       "camera": "Scanner avec la caméra",
       "paid": "Argent remis, c'est confirmé",
       "paidBy": "Remis par {{name}}, le {{date}}",
-      "network": "Pas de réponse du serveur. Scannez à nouveau avant de remettre l'argent."
+      "network": "Pas de réponse du serveur. Scannez à nouveau avant de toucher à l'argent."
     },
     "confirmTitle": "Imprimer le reçu de dépense",
     "confirmPrint": "Imprimer",
-    "confirmOnce": "Ce reçu ne s'imprime qu'une seule fois. Vérifiez que l'imprimante est prête et qu'il y a du papier.",
+    "confirmOnce": "Deux reçus vont s'imprimer : celui du bénéficiaire, puis celui de la caisse. Une seule impression est permise : vérifiez l'imprimante et le papier.",
     "finishPrint": "Terminer l'impression",
     "reopen": "Donner une autre chance",
     "reopenConfirm": "Autoriser",
@@ -3463,6 +3518,49 @@
         "ended": "Terminé depuis le {{end}} : il ne s'imprime plus",
         "off": "Aucun message de fête sur les reçus"
       }
+    }
+  },
+  "exports": {
+    "label": "Exporter ou imprimer",
+    "pdf": "Télécharger la liste en PDF",
+    "print": "Imprimer la liste",
+    "records_one": "{{count}} enregistrement",
+    "records_other": "{{count}} enregistrements",
+    "empty": "Aucun enregistrement pour cette période.",
+    "printedAt": "Édité le {{date}}",
+    "seePdf": "Les 50 derniers mouvements sur {{count}} sont affichés. Le PDF les contient tous.",
+    "accountsActive_one": "{{count}} compte actif",
+    "accountsActive_other": "{{count}} comptes actifs",
+    "validSales": "Ventes terminées",
+    "cancelledSales": "Annulées ou remboursées (non comptées)",
+    "validTotal": "Total des ventes terminées",
+    "validatedExpenses": "Dépenses validées",
+    "col": {
+      "number": "N°",
+      "items": "Articles",
+      "seller": "Vendeur",
+      "action": "Action",
+      "subject": "Objet",
+      "alert": "Alerte",
+      "opening": "Début",
+      "returned": "Retours",
+      "closing": "Reste",
+      "message": "Message"
+    }
+  },
+  "entryReceipt": {
+    "status": {
+      "pending": "À confirmer par la caisse",
+      "received": "Argent reçu"
+    },
+    "receivedBy": "Argent reçu par",
+    "print": {
+      "scan": "À SCANNER À LA RÉCEPTION DE L'ARGENT",
+      "qrAlt": "QR code de l'entrée"
+    },
+    "scan": {
+      "received": "Argent reçu, c'est confirmé",
+      "receivedBy": "Reçu par {{name}}, le {{date}}"
     }
   }
 }

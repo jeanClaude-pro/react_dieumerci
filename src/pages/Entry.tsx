@@ -16,7 +16,7 @@ import { apiRequest } from "../lib/api";
 import PrintStatus from "../components/printing/PrintStatus";
 import { buildEntryDocument, type EntryPrintData } from "../printing/cashDocuments";
 import { entryPdf } from "../printing/receiptPdf";
-import { createReferenceQr } from "../printing/receiptQr";
+import { createEntryQr, createReferenceQr } from "../printing/receiptQr";
 import { useShop } from "../printing/shop";
 import { useReceiptPdf } from "../printing/useReceiptPdf";
 import { usePrintJob } from "../printing/usePrintJob";
@@ -43,6 +43,8 @@ interface Entry {
 }
 
 interface EntryReceiptData {
+  /** Code of the two papers, given by the server. */
+  receiptToken?: string;
   date: string;
   amount: number;
   enteredAmount: number;
@@ -240,9 +242,10 @@ export default function Entry() {
     footer: [shop.receiptFooter || t("receipt.entrySaved"), t("receipt.keepAsProof")],
   });
 
+  /** The client's paper and the cashier's one: the same code, scanned once by the cashier supervisor. */
   const printEntry = (data: EntryReceiptData, kinds: Array<"receipt" | "stub">) =>
     runPrintJob(`entry:${data.receiptNumber}:${kinds.join("+")}`, async () =>
-      buildEntryDocument(t, printData(data), kinds, "cashier", await createReferenceQr(data.receiptNumber)));
+      buildEntryDocument(t, printData(data), kinds, "cashier", data.receiptToken ? await createEntryQr(data.receiptToken) : await createReferenceQr(data.receiptNumber), Boolean(data.receiptToken)));
 
   const sendEntryPDF = (data: EntryReceiptData) => pdf.send(async () => entryPdf(t, printData(data), await createReferenceQr(data.receiptNumber)));
 
@@ -314,6 +317,7 @@ export default function Entry() {
         agent: currentUser?.username || "Agent",
         date: formatReceiptDateGMT2(data.createdAt),
         receiptNumber: entryId,
+        receiptToken: typeof data.receiptToken === "string" ? data.receiptToken : undefined,
         stubNumber: entryId,
         exchangeRate: exchangeRate?.rate
       };

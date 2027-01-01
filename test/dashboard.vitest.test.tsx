@@ -111,7 +111,7 @@ test("choosing another period requests that period and never shows the previous 
   fetchMock.mockImplementationOnce(() => new Promise(() => undefined));
   renderDashboard();
   await screen.findByRole("region", { name: "Mouvements de stock" });
-  fireEvent.click(screen.getByRole("radio", { name: "Hier" }));
+  fireEvent.click(screen.getByRole("button", { name: "Période précédente" }));
   await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
   const [first, second] = calledPaths();
   const from = (path: string) => new URLSearchParams(path.split("?")[1]).get("from")!;

@@ -3,6 +3,8 @@ import ResponsiveTable from "../../components/ui/ResponsiveTable";
 import Dialog from "../../components/ui/Dialog";
 import { EmptyState, LoadingState } from "../../components/ui/States";
 import PeriodPicker from "../../components/inventory/PeriodPicker";
+import ExportButtons from "../../exports/ExportButtons";
+import { fetchAllRows, type TableReport } from "../../exports/tableReport";
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useAuth } from "../../hooks/useAuth";
@@ -12,7 +14,7 @@ import { useTranslation } from "react-i18next";
 import { useLiveRefresh } from "../../lib/live";
 import PageHeader from "../../components/ui/PageHeader";
 import { ReceiptScanButton } from "../../components/receipts/ReceiptFinder";
-import { formatFC, formatNumber, formatUSD } from "../../i18n/format";
+import { formatFC, formatNumber, formatUSD, formatStamp } from "../../i18n/format";
 import { serverMessage } from "../../i18n/serverMessages";
 import { linkedPeriod, linkedSearch } from "../../utils/linkedHistory";
 import { WALK_IN_LABEL } from "../../utils/saleCustomer";
@@ -202,28 +204,6 @@ interface ScanStats {
   awaitingExitControl: number;
 }
 
-// Helper function to get today's date in correct format
-const getTodayDate = (): string => {
-  const today = new Date();
-  const year = today.getFullYear();
-  const month = String(today.getMonth() + 1).padStart(2, '0');
-  const day = String(today.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-};
-
-// Helper function to get current month in YYYY-MM format
-const getCurrentMonth = (): string => {
-  const today = new Date();
-  const year = today.getFullYear();
-  const month = String(today.getMonth() + 1).padStart(2, '0');
-  return `${year}-${month}`;
-};
-
-// Helper function to get current year
-const getCurrentYear = (): number => {
-  return new Date().getFullYear();
-};
-
 // 2026-09-04 00:00 in Africa/Lubumbashi (UTC+02:00).
 const RECEIPT_SCANNER_CUTOFF = new Date("2026-09-03T22:00:00.000Z").getTime();
 const isLegacyReceiptSale = (sale: Sale) => new Date(sale.createdAt).getTime() < RECEIPT_SCANNER_CUTOFF;
@@ -280,19 +260,11 @@ export default function SalesHistory() {
   const canEditSales = canDo(sessionUser, "/sales", "edit");
 
   // Timeframe state - Updated to match backend query parameters
-  const [timeframeType, setTimeframeType] = useState<
-    "custom" | "day" | "month" | "year" | "today"
-  >("today");
   const [periodSelection, setPeriodSelection] = useState(linkedPeriod);
   const periodRange = usePeriodRange(periodSelection);
   
   // Query parameters for timeframe
   const [queryParams, setQueryParams] = useState({
-    from: "",
-    to: "",
-    date: getTodayDate(),
-    year: getCurrentYear().toString(),
-    month: getCurrentMonth().split('-')[1],
     type: "",
     status: "",
     customerPhone: "",
@@ -352,29 +324,16 @@ export default function SalesHistory() {
     if (Object.keys(queryParams).length > 0) {
       fetchSalesRef.current();
     }
-  }, [queryParams, currentPage, searchTerm]);
+  }, [queryParams, currentPage, searchTerm, periodRange, showEditedSales]);
 
   // Scan totals depend on the complete matching period, never on pagination.
   useEffect(() => {
     fetchScanStatsRef.current();
-  }, [queryParams, searchTerm]);
+  }, [queryParams, searchTerm, periodRange]);
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [queryParams, searchTerm]);
-
-  useEffect(() => {
-    if (!periodRange) return;
-    setTimeframeType("custom");
-    setQueryParams((previous) => ({
-      ...previous,
-      from: periodRange.from,
-      to: periodRange.to,
-      date: "",
-      year: "",
-      month: "",
-    }));
-  }, [periodRange]);
+  }, [queryParams, searchTerm, periodRange, showEditedSales]);
 
   // Fetch current user from localStorage (with API fallback)
   const fetchCurrentUser = async () => {
@@ -426,25 +385,11 @@ export default function SalesHistory() {
     params.set("type", "sale");
     
     // Add timeframe parameters based on timeframeType
-    if (canPickPeriod) switch(timeframeType) {
-      case "custom":
-        if (queryParams.from) params.append("from", queryParams.from);
-        if (queryParams.to) params.append("to", queryParams.to);
-        break;
-      case "day":
-        if (queryParams.date) params.append("date", queryParams.date);
-        break;
-      case "month":
-        if (queryParams.year) params.append("year", queryParams.year);
-        if (queryParams.month) params.append("month", queryParams.month);
-        break;
-      case "year":
-        if (queryParams.year) params.append("year", queryParams.year);
-        break;
-      case "today":
-        // No parameters needed - backend defaults to today
-        break;
+    if (canPickPeriod && periodRange) {
+      params.set("from", periodRange.from);
+      params.set("to", periodRange.to);
     }
+    if (showEditedSales) params.set("edited", "1");
     
     // Add additional filters
     if (queryParams.status) params.append("status", queryParams.status);
@@ -560,18 +505,12 @@ export default function SalesHistory() {
   // Clear all filters
   const clearAllFilters = () => {
     setQueryParams({
-      from: "",
-      to: "",
-      date: getTodayDate(),
-      year: getCurrentYear().toString(),
-      month: getCurrentMonth().split('-')[1],
       type: "",
       status: "",
       customerPhone: "",
       controlStatus: ""
     });
-    setTimeframeType("today");
-    setPeriodSelection(initialPeriodSelection("today"));
+    setPeriodSelection(initialPeriodSelection());
     setShowEditedSales(false);
     setSearchTerm("");
   };
@@ -581,7 +520,7 @@ export default function SalesHistory() {
   // mirrors the eligibility checks the backend independently re-verifies.
   const isOverrideEligible = (sale: Sale): boolean =>
     (sale.type ?? "sale") === "sale" &&
-    !["voided", "corrected", "refunded"].includes(sale.status) &&
+    sale.status === "completed" &&
     !isLegacyReceiptSale(sale) &&
     (!isPaymentApprovedForDisplay(sale) || !isExitControlledForDisplay(sale));
 
@@ -673,19 +612,8 @@ export default function SalesHistory() {
   };
   fetchProductsRef.current = fetchProducts;
 
-  const filteredSales = showEditedSales 
-    ? editedSales.filter(sale =>
-        sale.saleId.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        sale.customer.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        sale.customer.phone.includes(searchTerm) ||
-        (sale.salesPerson && sale.salesPerson.toLowerCase().includes(searchTerm.toLowerCase()))
-      )
-    : sales.filter(sale =>
-        sale.saleId.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        sale.customer.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        sale.customer.phone.includes(searchTerm) ||
-        (sale.salesPerson && sale.salesPerson.toLowerCase().includes(searchTerm.toLowerCase()))
-      );
+  // The search is answered by the server, articles included: nothing is hidden here.
+  const filteredSales = showEditedSales ? editedSales : sales;
 
   const formatDate = (dateString: string) => formatDateTimeGMT2(dateString);
 
@@ -769,23 +697,9 @@ export default function SalesHistory() {
 
   const buildScanStatsQueryString = () => {
     const params = new URLSearchParams();
-    if (canPickPeriod) switch (timeframeType) {
-      case "custom":
-        if (queryParams.from) params.set("from", queryParams.from);
-        if (queryParams.to) params.set("to", queryParams.to);
-        break;
-      case "day":
-        if (queryParams.date) params.set("date", queryParams.date);
-        break;
-      case "month":
-        if (queryParams.year) params.set("year", queryParams.year);
-        if (queryParams.month) params.set("month", queryParams.month);
-        break;
-      case "year":
-        if (queryParams.year) params.set("year", queryParams.year);
-        break;
-      case "today":
-        break;
+    if (canPickPeriod && periodRange) {
+      params.set("from", periodRange.from);
+      params.set("to", periodRange.to);
     }
     if (queryParams.customerPhone) params.set("customerPhone", queryParams.customerPhone);
     if (searchTerm.trim()) params.set("search", searchTerm.trim());
@@ -839,7 +753,7 @@ export default function SalesHistory() {
   };
 
   const openEditModal = async (sale: Sale) => {
-    if (sale.status === "voided" || sale.status === "corrected") {
+    if (["voided", "corrected", "refunded"].includes(sale.status)) {
       setError(t("salesHistory.cannotEdit"));
       return;
     }
@@ -1086,7 +1000,7 @@ export default function SalesHistory() {
   };
 
   const handleVoidSale = async (sale: Sale) => {
-    if (sale.status === "voided") {
+    if (["voided", "corrected", "refunded"].includes(sale.status)) {
       setError(t("salesHistory.alreadyVoided"));
       return;
     }
@@ -1152,7 +1066,31 @@ export default function SalesHistory() {
   const changeValue = (value: unknown) => value === null || value === undefined || value === ""
     ? t("common.notAvailable")
     : typeof value === "object" ? JSON.stringify(value, null, 2) : String(value);
-  const editLocked = (sale: Sale) => sale.status === "voided" || sale.status === "corrected" || sale.saleEditApproval?.status === "pending";
+  const editLocked = (sale: Sale) => isInvalidated(sale) || sale.saleEditApproval?.status === "pending";
+  /** Every sale of the period, not only the page on screen. */
+  const exportSales = async (): Promise<TableReport> => {
+    const params = new URLSearchParams(buildQueryString());
+    const { rows, first } = await fetchAllRows<Sale, SalesResponse>("/sales", params, (answer) => ({ rows: answer.data, hasNextPage: answer.pagination.hasNextPage }));
+    const { summary } = first;
+    return {
+      name: "ventes",
+      title: showEditedSales ? t("salesHistory.editedSales") : t("salesHistory.title"),
+      subtitle: canPickPeriod && periodRange ? describePeriod(periodRange) : t("period.today"),
+      columns: [
+        { label: t("common.date"), width: 16 }, { label: t("exports.col.number"), width: 32 }, { label: t("customers.col.customer"), width: 20 }, { label: t("exports.col.items"), width: 34 },
+        { label: t("exports.col.seller"), width: 13 }, { label: t("entryHistory.col.payment"), width: 12 }, { label: t("common.status"), width: 13 }, { label: t("common.total"), width: 14, align: "right" },
+      ],
+      rows: rows.map((sale) => [
+        formatStamp(sale.createdAt), sale.saleId, receiptCustomerName(sale), (sale.items ?? []).map((item) => `${item.quantity} x ${item.name}`).join(", "),
+        sale.salesPerson ?? "", paymentLabel(sale.paymentMethod), statusLabel(sale), formatCurrency(sale.total),
+      ]),
+      totals: [
+        [t("exports.validSales"), formatNumber(summary.salesCount, 0)],
+        ...(rows.length > summary.salesCount ? [[t("exports.cancelledSales"), formatNumber(rows.length - summary.salesCount, 0)] as [string, string]] : []),
+        [t("exports.validTotal"), formatCurrency(summary.revenue)],
+      ],
+    };
+  };
   const listTitle = showEditedSales ? t("salesHistory.editedSales") : t("salesHistory.allSales");
 
   return (
@@ -1164,6 +1102,7 @@ export default function SalesHistory() {
         description={t("salesHistory.subtitle")}
         actions={<>
           <ReceiptScanButton />
+          <ExportButtons prepare={exportSales} disabled={loading} />
           <div className="input-group flex-1 sm:flex-none sm:w-72">
             <Search aria-hidden="true" />
             <input aria-label={t("salesHistory.searchLabel")} type="search" placeholder={t("salesHistory.searchPlaceholder")}
@@ -1223,7 +1162,7 @@ export default function SalesHistory() {
         <div className="card-header">
           <h2 id="sales-period-title" className="section-title flex items-center gap-2 min-w-0">
             <Calendar className="w-4 h-4 text-gray-500 shrink-0" aria-hidden="true" />
-            <span className="truncate">{listTitle} · {!canPickPeriod ? t("period.presets.today") : periodRange ? describePeriod(periodRange) : t("period.invalidShort")}</span>
+            <span className="truncate">{listTitle} · {!canPickPeriod ? t("period.today") : periodRange ? describePeriod(periodRange) : t("period.invalidShort")}</span>
           </h2>
           <button type="button" onClick={clearAllFilters} className="btn btn-ghost btn-sm">
             <RefreshCw aria-hidden="true" />
@@ -1301,7 +1240,7 @@ export default function SalesHistory() {
           <h2 id="sales-list-title" className="section-title flex items-center gap-2">
             <FileText className="w-4 h-4 text-gray-500" aria-hidden="true" />
             {showEditedSales ? t("salesHistory.editedSales") : t("salesHistory.transactions")}
-            <span className="badge num">{filteredSales.length}</span>
+            <span className="badge num">{formatNumber(pagination?.totalRecords ?? filteredSales.length, 0)}</span>
           </h2>
         </div>
 
@@ -1418,7 +1357,7 @@ export default function SalesHistory() {
                                   </button>
                                 </>
                               )}
-                              {isAdmin && <button type="button" aria-label={t("salesHistory.voidSale")} title={t("salesHistory.voidSale")} onClick={() => handleVoidSale(sale)} disabled={sale.status === "voided" || sale.saleEditApproval?.status === "pending"} className="btn btn-ghost btn-sm text-red-600">
+                              {isAdmin && <button type="button" aria-label={t("salesHistory.voidSale")} title={t("salesHistory.voidSale")} onClick={() => handleVoidSale(sale)} disabled={editLocked(sale)} className="btn btn-ghost btn-sm text-red-600">
                                 <Trash2 aria-hidden="true" /><span className="ui-action-label">{t("salesHistory.void")}</span>
                               </button>}
                             </>

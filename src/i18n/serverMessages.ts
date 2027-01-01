@@ -6,6 +6,13 @@ import i18n from "./index";
  * Generated from jean-server routes (see /server.* keys).
  */
 const EXACT: Record<string, string> = {
+  "Ce code n'est pas un reçu d'entrée": "entreeCodeInvalide",
+  "Reçu d'entrée inconnu": "entreeRecuInconnu",
+  "Cette entrée a été supprimée": "entreeSupprimee",
+  "Cette entrée a été modifiée : utilisez le nouveau reçu": "entreeRemplacee",
+  "Reçu déjà utilisé : l'argent a déjà été reçu": "entreeDejaRecue",
+  "Cette entrée a été supprimée : son reçu ne peut plus être imprimé": "entreeRecuSupprime",
+  "Impossible de charger les demandes": "demandesIndisponibles",
   "Message de fête invalide": "festiveInvalid",
   "Un texte du message de fête est trop long": "festiveTooLong",
   "Indiquez le premier et le dernier jour du message de fête": "festiveDates",

@@ -1,3 +1,4 @@
+import type { OpeningState } from "./opening";
 import { request } from "../lib/request";
 import type { Pagination } from "../types/inventory";
 import type { CarryForwardStatus, ClosingStatus, Outcome } from "./logic";
@@ -127,6 +128,7 @@ export interface DayReport {
   unitsSold: number;
   averageTicket: number;
   openingCash: number;
+  opening?: OpeningState;
   totalEntries: number;
   entryCount: number;
   totalValidatedExpenses: number;

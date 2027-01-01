@@ -48,6 +48,11 @@ export function formatDateTime(value: string | Date | null | undefined): string 
   return formatDate(value, { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
 }
 
+/** Short date and time for the lists on paper: "24/12/2026 18:05", never cut. */
+export function formatStamp(value: string | Date | null | undefined): string {
+  return formatDate(value, { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }).replace(",", "");
+}
+
 /** A business date "YYYY-MM-DD" (already in Lubumbashi time) as a label. */
 export function formatBusinessDay(key: string, options: Intl.DateTimeFormatOptions = { day: "numeric", month: "short" }): string {
   const [year, month, day] = key.split("-").map(Number);

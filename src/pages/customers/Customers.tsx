@@ -4,9 +4,16 @@ import Dialog from "../../components/ui/Dialog";
 import { EmptyState, LoadingState } from "../../components/ui/States";
 
 import { formatDateGMT2, formatDateTimeGMT2 } from "../../utils/dateUtils";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { serverUrl } from "../../utils/constants";
-import { apiRequest } from "../../lib/api";
+import { request } from "../../lib/request";
+import Pager from "../../components/inventory/Pager";
+import PeriodPicker from "../../components/inventory/PeriodPicker";
+import ExportButtons from "../../exports/ExportButtons";
+import { fetchAllRows, type TableReport } from "../../exports/tableReport";
+import { initialPeriodSelection, usePeriodRange } from "../../hooks/usePeriodRange";
+import type { Pagination } from "../../types/inventory";
+import { describePeriod } from "../../utils/dashboardPeriod";
 import { useTranslation } from "react-i18next";
 import PageHeader from "../../components/ui/PageHeader";
 import { formatNumber, formatUSD } from "../../i18n/format";
@@ -37,118 +44,64 @@ interface Customer {
   updatedAt: string;
 }
 
+/** Worked out by the server over every page. */
+interface CustomerSummary { customers: number; active: number; purchases: number; spent: number; averageTicket: number }
+interface CustomersAnswer { customers: Customer[]; pagination: Pagination; summary: CustomerSummary }
+
 export default function Customers() {
   const { t } = useTranslation();
   const [notice, setNotice] = useState<{ kind: "success" | "danger" | "info"; text: string } | null>(null);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
+  const [search, setSearch] = useState("");
+  const [selection, setSelection] = useState(() => initialPeriodSelection());
+  const range = usePeriodRange(selection);
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState<Pagination | null>(null);
+  const [summary, setSummary] = useState<CustomerSummary>({ customers: 0, active: 0, purchases: 0, spent: 0, averageTicket: 0 });
+  const everything = selection.unit === "all";
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
   const [showModal, setShowModal] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [recalculating, setRecalculating] = useState<string | null>(null);
 
-  // Latest fetchCustomers for the effect below (its trigger list stays unchanged).
-  const fetchCustomersRef = useRef<typeof fetchCustomers>(undefined as unknown as typeof fetchCustomers);
   useEffect(() => {
-    fetchCustomersRef.current();
-  }, []);
+    const timer = window.setTimeout(() => { setSearch(searchTerm.trim()); setPage(1); }, 300);
+    return () => window.clearTimeout(timer);
+  }, [searchTerm]);
 
-  const fetchCustomers = async () => {
+  /** The period and the search, as the server reads them. "Tout": the purchases of a lifetime. */
+  const query = useCallback(() => {
+    const params = new URLSearchParams();
+    if (!everything && range) { params.set("from", range.from); params.set("to", range.to); }
+    if (search) params.set("search", search);
+    return params;
+  }, [everything, range, search]);
+
+  const requestId = useRef(0);
+  const fetchCustomers = useCallback(async () => {
+    const id = ++requestId.current;
+    const params = query();
+    params.set("page", String(page));
+    params.set("limit", "50");
     try {
-      setLoading(true);
-      // Remove pagination - fetch ALL customers at once
-      const response = await apiRequest(
-        `customers?limit=0&timestamp=${Date.now()}`
-      );
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      const data = await response.json();
-      
-      // Handle different response formats
-      let allCustomers: Customer[] = [];
-      if (Array.isArray(data)) {
-        allCustomers = data;
-      } else if (data.customers && Array.isArray(data.customers)) {
-        allCustomers = data.customers;
-      } else if (data.data && Array.isArray(data.data)) {
-        allCustomers = data.data;
-      } else {
-        console.warn("Unexpected customers data structure:", data);
-        allCustomers = [];
-      }
-
-      console.log(`Fetched ${allCustomers.length} customers from API`);
-      setCustomers(allCustomers);
+      const { data } = await request<CustomersAnswer>("GET", `/customers?${params}`);
+      if (id !== requestId.current) return;
+      setCustomers(data.customers ?? []);
+      setPagination(data.pagination ?? null);
+      if (data.summary) setSummary(data.summary);
     } catch (error) {
-      console.error("Error fetching customers:", error);
-      // Try alternative endpoints
-      await tryAlternativeFetch();
+      if (id === requestId.current) setNotice({ kind: "danger", text: (error as Error).message });
     } finally {
-      setLoading(false);
-      setRefreshing(false);
+      if (id === requestId.current) { setLoading(false); setRefreshing(false); }
     }
-  };
-  fetchCustomersRef.current = fetchCustomers;
-
-  // Alternative fetch method if the main one fails
-  const tryAlternativeFetch = async () => {
-    try {
-      console.log("Customers: Trying alternative fetch method...");
-      
-      const endpoints = [
-        "customers?limit=1000",
-        "customers/all",
-      ];
-      
-      let allCustomers: Customer[] = [];
-      
-      for (const endpoint of endpoints) {
-        try {
-          const response = await apiRequest(endpoint);
-          if (response.ok) {
-            const data = await response.json();
-            if (Array.isArray(data)) {
-              allCustomers = data;
-              break;
-            } else if (data.customers && Array.isArray(data.customers)) {
-              allCustomers = data.customers;
-              break;
-            } else if (data.data && Array.isArray(data.data)) {
-              allCustomers = data.data;
-              break;
-            }
-          }
-        } catch (error) {
-          console.warn(`Failed to fetch from ${endpoint}:`, error);
-          continue;
-        }
-      }
-      
-      console.log(`Customers: Alternative fetch got ${allCustomers.length} customers`);
-      setCustomers(allCustomers);
-    } catch (error) {
-      console.error("Customers: Alternative fetch also failed:", error);
-    }
-  };
+  }, [query, page]);
+  useEffect(() => { void fetchCustomers(); }, [fetchCustomers]);
 
   const refreshCustomers = async () => {
     setRefreshing(true);
     await fetchCustomers();
-  };
-
-  const filteredCustomers = customers.filter(
-    (customer) =>
-      customer.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      customer.phone.includes(searchTerm) ||
-      (customer.email && customer.email.toLowerCase().includes(searchTerm.toLowerCase()))
-  );
-
-  const calculateTotalRevenue = () => {
-    return customers.reduce((sum, customer) => sum + customer.totalSpent, 0);
   };
 
   const formatDate = (dateString: string) => {
@@ -199,9 +152,21 @@ export default function Customers() {
     setShowModal(true);
   };
 
-  const activeCount = customers.filter((c) => c.totalSpent > 0).length;
-  const totalPurchases = customers.reduce((sum, customer) => sum + (customer.totalPurchases || 0), 0);
-  const revenue = calculateTotalRevenue();
+  /** Every customer of the period, not only the page on screen. */
+  const exportCustomers = async (): Promise<TableReport> => {
+    const { rows, first } = await fetchAllRows<Customer, CustomersAnswer>("/customers", query(), (answer) => ({ rows: answer.customers, hasNextPage: answer.pagination.hasNextPage }));
+    return {
+      name: "clients",
+      title: t("customers.title"),
+      subtitle: range ? describePeriod(range) : "",
+      columns: [
+        { label: t("customers.col.customer"), width: 34 }, { label: t("entryHistory.phone"), width: 24 }, { label: t("entryHistory.email"), width: 30 },
+        { label: t("customers.col.last"), width: 18 }, { label: t("customers.col.purchases"), width: 14, align: "right" }, { label: t("customers.col.spent"), width: 20, align: "right" },
+      ],
+      rows: rows.map((customer) => [customer.name, customer.phone ?? "", customer.email ?? "", formatDate(customer.lastPurchaseDate), formatNumber(customer.totalPurchases, 0), formatCurrency(customer.totalSpent)]),
+      totals: [[t("customers.kpi.purchases"), formatNumber(first.summary.purchases, 0)], [t("customers.kpi.revenue"), formatCurrency(first.summary.spent)]],
+    };
+  };
 
   return (
     <div className="page space-y-4">
@@ -211,6 +176,7 @@ export default function Customers() {
         title={t("customers.title")}
         description={t("customers.subtitle")}
         actions={<>
+          <ExportButtons prepare={exportCustomers} disabled={loading} />
           <button type="button" aria-label={t("customers.refreshLabel")} onClick={refreshCustomers} disabled={refreshing} className="btn btn-secondary">
             <RefreshCw className={refreshing ? "animate-spin" : ""} aria-hidden="true" />
             {refreshing ? t("customers.refreshing") : t("common.refresh")}
@@ -218,21 +184,25 @@ export default function Customers() {
         </>}
       />
 
+      <div className="card module-tools">
+        <PeriodPicker all value={selection} onChange={(next) => { setSelection(next); setPage(1); }} range={range} />
+      </div>
+
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="metric-card">
           <span className="metric-label flex items-center gap-1.5"><Users className="w-4 h-4 text-blue-600" aria-hidden="true" />{t("customers.kpi.customers")}</span>
-          <span className="metric-value num">{formatNumber(customers.length, 0)}</span>
-          <span className="text-xs text-gray-500">{t("customers.kpi.active", { count: activeCount })}</span>
+          <span className="metric-value num">{formatNumber(summary.customers, 0)}</span>
+          <span className="text-xs text-gray-500">{t("customers.kpi.active", { count: summary.active })}</span>
         </div>
         <div className="metric-card">
           <span className="metric-label flex items-center gap-1.5"><DollarSign className="w-4 h-4 text-green-600" aria-hidden="true" />{t("customers.kpi.revenue")}</span>
-          <span className="metric-value num">{formatCurrency(revenue)}</span>
+          <span className="metric-value num">{formatCurrency(summary.spent)}</span>
           <span className="text-xs text-gray-500">{t("customers.kpi.revenueHint")}</span>
         </div>
         <div className="metric-card">
           <span className="metric-label flex items-center gap-1.5"><ShoppingBag className="w-4 h-4 text-gray-500" aria-hidden="true" />{t("customers.kpi.purchases")}</span>
-          <span className="metric-value num">{formatNumber(totalPurchases, 0)}</span>
-          <span className="text-xs text-gray-500">{t("customers.kpi.average", { value: formatCurrency(totalPurchases > 0 ? revenue / totalPurchases : 0) })}</span>
+          <span className="metric-value num">{formatNumber(summary.purchases, 0)}</span>
+          <span className="text-xs text-gray-500">{t("customers.kpi.average", { value: formatCurrency(summary.averageTicket) })}</span>
         </div>
         <div className="flex items-end max-lg:col-span-2">
           <div className="input-group w-full">
@@ -251,7 +221,7 @@ export default function Customers() {
         </div>
       )}
 
-      {customers.some((customer) => customer.totalPurchases > 0 && (customer.totalSpent === 0 || customer.totalSpent > 100000)) && (
+      {everything && customers.some((customer) => customer.totalPurchases > 0 && (customer.totalSpent === 0 || customer.totalSpent > 100000)) && (
         <div className="alert alert-warning" role="status">
           <AlertCircle aria-hidden="true" />
           <div>
@@ -266,12 +236,12 @@ export default function Customers() {
           <h2 id="customers-list-title" className="section-title flex items-center gap-2">
             <Users className="w-4 h-4 text-gray-500" aria-hidden="true" />
             {t("customers.directory")}
-            <span className="badge num">{filteredCustomers.length}</span>
+            <span className="badge num">{formatNumber(summary.customers, 0)}</span>
           </h2>
         </div>
         {loading ? (
           <LoadingState label={t("customers.loading")} />
-        ) : filteredCustomers.length === 0 ? (
+        ) : customers.length === 0 ? (
           <EmptyState title={t("customers.emptyTitle")} icon={<Users aria-hidden="true" />}>
             {t("customers.emptyBody")}
           </EmptyState>
@@ -288,7 +258,7 @@ export default function Customers() {
               </tr>
             </thead>
             <tbody>
-              {filteredCustomers.map((customer) => (
+              {customers.map((customer) => (
                 <tr key={customer._id}>
                   <td className="is-text">
                     <div className="flex items-center gap-3">
@@ -323,6 +293,7 @@ export default function Customers() {
             </tbody>
           </ResponsiveTable>
         )}
+        {pagination && <Pager pagination={pagination} onPage={setPage} disabled={loading} />}
       </section>
 
       {showModal && selectedCustomer && (

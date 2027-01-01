@@ -8,9 +8,13 @@ import { signalUse } from "../lib/idleSession";
 import { ApiError } from "../lib/request";
 import { cameraReducer, INITIAL_CAMERA_STATE } from "../utils/cameraStateMachine";
 import { sanitizeScannerValue } from "../utils/scannerInput";
-import { expenseReceiptApi, type ScanAnswer } from "./api";
+import { entryCategoryLabel, entrySourceLabel } from "../utils/entryLabels";
+import { entryAsScanned, expenseReceiptApi, scanEntry, type ScanAnswer } from "./api";
 
-type Result = { ok: boolean; code: string; message: string } & ScanAnswer;
+type Result = { ok: boolean; code: string; message: string; entry: boolean } & ScanAnswer;
+
+/** Cash in (jean-server/utils/entryReceipts.js); everything else is an expense. */
+const ENTRY_CODE = /^ENT:/i;
 
 /** What the page's single USB capture needs (ReceiptScannerPage). */
 export interface ExpenseScannerHandle {
@@ -23,8 +27,9 @@ export interface ExpenseScannerHandle {
 const SAME_CODE_MS = 4000;
 
 /**
- * Where the cashier supervisor scans the receipt of a validated EXPENSE while
- * handing the money over. One scan confirms; the server refuses any other.
+ * Where the cashier supervisor scans the receipts of the caisse: an EXPENSE while
+ * handing the money over, an ENTRY once its money is received. The code tells
+ * which. One scan confirms; the server refuses any other.
  * Part of "Validation paiement": the page reads the USB scanner once and sends
  * the expense codes here. The camera belongs to this section.
  */
@@ -56,20 +61,22 @@ export default function ExpenseScanner({ ref, hidden = false, onAnswer }: { ref?
     sending.current = true;
     setBusy(true);
     setResult(null);
+    const entry = ENTRY_CODE.test(code);
+    const read = (answer: Parameters<typeof entryAsScanned>[0]) => entryAsScanned(answer, (one) => `${entrySourceLabel(t, one.source)} · ${entryCategoryLabel(t, one.category)}`);
     try {
-      const answer = await expenseReceiptApi.scan(code, attempt.for(code));
+      const answer = entry ? read(await scanEntry(code, attempt.for(code))) : await expenseReceiptApi.scan(code, attempt.for(code));
       attempt.done();
       last.current = { code, until: Date.now() + SAME_CODE_MS };
       if (!mounted.current) return;
-      setResult({ ok: true, code: "PAID", message: t("expenseReceipt.scan.paid"), ...answer });
+      setResult({ ok: true, entry, code: "PAID", message: t(entry ? "entryReceipt.scan.received" : "expenseReceipt.scan.paid"), ...answer });
     } catch (reason) {
       const error = reason as ApiError;
-      const known = error.data as ScanAnswer | undefined;
+      const known = (error.data && entry ? read(error.data as Parameters<typeof entryAsScanned>[0]) : error.data) as ScanAnswer | undefined;
       if (error.status >= 400 && error.status < 500) attempt.done();
       // Without an answer the same paper may be scanned again at once.
       last.current = error.code === "NETWORK" ? { code: "", until: 0 } : { code, until: Date.now() + SAME_CODE_MS };
       if (!mounted.current) return;
-      setResult({ ok: false, code: error.code, message: error.code === "NETWORK" ? t("expenseReceipt.scan.network") : error.message, expense: known?.expense ?? null, paidAt: known?.paidAt, paidByName: known?.paidByName });
+      setResult({ ok: false, entry, code: error.code, message: error.code === "NETWORK" ? t("expenseReceipt.scan.network") : error.message, expense: known?.expense ?? null, paidAt: known?.paidAt, paidByName: known?.paidByName });
     } finally {
       sending.current = false;
       if (mounted.current) setBusy(false);
@@ -158,7 +165,7 @@ export default function ExpenseScanner({ ref, hidden = false, onAnswer }: { ref?
               <p>{expense.reason}</p>
               <p className="mono">{expense.expenseId}</p>
             </>}
-            {result.paidAt && <p>{t("expenseReceipt.scan.paidBy", { name: result.paidByName, date: formatDateTime(result.paidAt) })}</p>}
+            {result.paidAt && <p>{t(result.entry ? "entryReceipt.scan.receivedBy" : "expenseReceipt.scan.paidBy", { name: result.paidByName, date: formatDateTime(result.paidAt) })}</p>}
           </div>
           <button type="button" className="btn btn-ghost btn-icon" onClick={() => setResult(null)} aria-label={t("common.closeMessage")}><X aria-hidden="true" /></button>
         </div>

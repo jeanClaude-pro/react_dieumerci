@@ -66,7 +66,7 @@ async function fillCart(container: HTMLElement) {
   fireEvent.keyDown(search, { key: "ArrowDown" });
   fireEvent.keyDown(search, { key: "Enter" });
   fireEvent.change(container.querySelector('[name="quantity"]')!, { target: { value: "2" } });
-  fireEvent.click(screen.getByRole("button", { name: /ajouter/i }));
+  fireEvent.click(screen.getByRole("button", { name: "Ajouter au panier" }));
   fireEvent.change(container.querySelector('[name="customerName"]')!, { target: { value: "Alice" } });
 }
 
@@ -168,4 +168,22 @@ test("the sale details offer receipt, stub, or both", async () => {
   fireEvent.click(within(dialog).getByRole("button", { name: "Reçu et souche" }));
   await waitFor(() => expect(frames.printed).toEqual([["receipt"], ["stub"]]));
   expect(tokenReads()).toHaveLength(1);
+});
+
+test("on a phone one button follows the sale: add, see the cart, confirm; then back to the next customer", async () => {
+  const { container } = withAuth(<MemoryRouter><NewSale /></MemoryRouter>);
+  const bar = () => within(container.querySelector<HTMLElement>(".pos-checkout-bar")!).getByRole("button");
+  await waitFor(() => expect(bar()).toHaveTextContent("Voir le panier"));
+  expect(bar()).toBeDisabled();
+  await fillCart(container);
+  // Added: the article leaves the form, which waits for the next one.
+  expect(screen.getByRole("combobox", { name: /article/i })).toHaveValue("");
+  expect(container.querySelector(".pos-selected")).toBeNull();
+  expect(container.querySelector('[name="quantity"]')).toHaveValue(null);
+  expect(bar()).toHaveTextContent("Voir le panier");
+  fireEvent.click(bar());
+  expect(container.querySelector(".pos-grid")).toHaveAttribute("data-pane", "cart");
+  fireEvent.click(bar());
+  await waitFor(() => expect(posted()).toHaveLength(1));
+  await waitFor(() => expect(container.querySelector(".pos-grid")).toHaveAttribute("data-pane", "entry"));
 });

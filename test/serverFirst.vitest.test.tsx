@@ -55,7 +55,7 @@ async function cartInFrancs() {
   fireEvent.click(screen.getByRole("button", { name: "FC" }));
   fireEvent.change(container.querySelector('[name="priceInFC"]')!, { target: { value: "28500" } });
   fireEvent.change(container.querySelector('[name="quantity"]')!, { target: { value: "2" } });
-  fireEvent.click(screen.getByRole("button", { name: /ajouter/i }));
+  fireEvent.click(screen.getByRole("button", { name: "Ajouter au panier" }));
   fireEvent.change(container.querySelector('[name="customerName"]')!, { target: { value: "Alice" } });
   return () => fireEvent.click(screen.getAllByRole("button", { name: i18n.t("newSale.submit") })[0]);
 }
@@ -93,6 +93,7 @@ test("the receipt shows the articles, the seller and the moment recorded by the 
 test("a debt sent again after a lost answer carries the same key", async () => {
   let lost = true;
   answer = ({ method, path }) => {
+    if (path.startsWith("/creditors/overview")) return Response.json({ creditors: [], movements: [], summary: { borrowed: 0, repaid: 0, outstanding: 0 } });
     if (path !== "/creditors") return undefined;
     if (method === "GET") return Response.json([]);
     if (lost) { lost = false; return Promise.reject(new TypeError("Failed to fetch")); }

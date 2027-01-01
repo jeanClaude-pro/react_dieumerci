@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { isProductSellable, productAvailabilityLabel, stockHealth } from "../src/utils/productAvailability.ts";
-import { describePeriod, isValidCustomRange, presetRange } from "../src/utils/dashboardPeriod.ts";
+import { calendarDays, describePeriod, movePeriod, periodRangeOf } from "../src/utils/dashboardPeriod.ts";
 import { canAccessNavigationItem, getMobilePrimaryItems, navigationSections } from "../src/config/navigation.ts";
 import type { Role, User } from "../src/types/auth.ts";
 
@@ -23,32 +23,44 @@ test("stock health and labels: exact minimum is low, no minimum never low, inact
   assert.deepEqual(productAvailabilityLabel({ stock: 3, minStock: 5, status: "active" }), { label: "Stock faible", tone: "warning" });
 });
 
-test("dashboard presets use the Lubumbashi business day, Monday-based weeks and whole months", () => {
-  // 2026-09-28T22:30Z is Tuesday 29 September, 00:30 in Lubumbashi.
-  const now = new Date("2026-09-28T22:30:00Z");
-  assert.deepEqual(presetRange("today", now), { from: "2026-09-29", to: "2026-09-29" });
-  assert.deepEqual(presetRange("yesterday", now), { from: "2026-09-28", to: "2026-09-28" });
-  assert.deepEqual(presetRange("week", now), { from: "2026-09-28", to: "2026-09-29" });
-  assert.deepEqual(presetRange("month", now), { from: "2026-09-01", to: "2026-09-29" });
-  // Sunday belongs to the week that started on the previous Monday.
-  assert.deepEqual(presetRange("week", new Date("2026-10-04T10:00:00Z")), { from: "2026-09-28", to: "2026-10-04" });
-  // Crossing a year boundary.
-  assert.deepEqual(presetRange("yesterday", new Date("2026-01-01T08:00:00Z")), { from: "2025-12-31", to: "2025-12-31" });
+/** `modules`: chosen by an administrator; without it the role decides. */
+const user = (role: Role, modules?: string[]): User => ({ id: role, username: role, email: `${role}@example.com`, role, access: modules?.map((module) => ({ module, actions: [] })) });
+const dashboard = navigationSections.flatMap((section) => section.items).find((item) => item.path === "/dashboard")!;
+
+test("a day, a week, a month or a year of the calendar, in the days of Lubumbashi", () => {
+  const now = new Date("2026-09-29T08:00:00Z"); // a Tuesday
+  const of = (unit: "day" | "week" | "month" | "year" | "all", date = "") => periodRangeOf({ unit, date }, now);
+  assert.deepEqual(of("day"), { from: "2026-09-29", to: "2026-09-29" });
+  assert.deepEqual(of("day", "2026-02-28"), { from: "2026-02-28", to: "2026-02-28" });
+  assert.deepEqual(of("week"), { from: "2026-09-28", to: "2026-09-29" }, "the current week ends today");
+  assert.deepEqual(of("week", "2026-09-20"), { from: "2026-09-14", to: "2026-09-20" }, "a Sunday closes its week");
+  assert.deepEqual(of("month", "2026-02-11"), { from: "2026-02-01", to: "2026-02-28" });
+  assert.deepEqual(of("year", "2025-07-01"), { from: "2025-01-01", to: "2025-12-31" });
+  assert.deepEqual(of("year"), { from: "2026-01-01", to: "2026-09-29" });
+  assert.equal(of("day", "2026-09-30"), null, "never the future");
+  // 22:30 UTC is already the next day in the shop.
+  assert.deepEqual(periodRangeOf({ unit: "day", date: "" }, new Date("2026-09-29T22:30:00Z")), { from: "2026-09-30", to: "2026-09-30" });
 });
 
-test("custom ranges must be ordered, well-formed and not start in the future", () => {
-  const now = new Date("2026-09-29T08:00:00Z");
-  assert.equal(isValidCustomRange({ from: "2026-09-01", to: "2026-09-29" }, now), true);
-  assert.equal(isValidCustomRange({ from: "2026-09-10", to: "2026-09-01" }, now), false);
-  assert.equal(isValidCustomRange({ from: "2026-10-01", to: "2026-10-02" }, now), false);
-  assert.equal(isValidCustomRange({ from: "", to: "2026-09-02" }, now), false);
+test("a period is written as a day or as its two dates", () => {
   assert.match(describePeriod({ from: "2026-09-28", to: "2026-09-28" }), /28 sept\. 2026/);
   assert.match(describePeriod({ from: "2026-09-01", to: "2026-09-28" }), /^Du .* au /);
 });
 
-/** `modules`: chosen by an administrator; without it the role decides. */
-const user = (role: Role, modules?: string[]): User => ({ id: role, username: role, email: `${role}@example.com`, role, access: modules?.map((module) => ({ module, actions: [] })) });
-const dashboard = navigationSections.flatMap((section) => section.items).find((item) => item.path === "/dashboard")!;
+test("the arrows move by one period; back on the current one, it follows the clock", () => {
+  const now = new Date("2026-03-01T08:00:00Z");
+  const back = movePeriod({ unit: "day", date: "" }, -1, now);
+  assert.deepEqual(back, { unit: "day", date: "2026-02-28" });
+  assert.deepEqual(movePeriod(back, 1, now), { unit: "day", date: "" });
+  assert.deepEqual(periodRangeOf(movePeriod({ unit: "month", date: "2026-03-31" }, -1, now), now), { from: "2026-02-01", to: "2026-02-28" });
+  assert.deepEqual(periodRangeOf(movePeriod({ unit: "year", date: "" }, -1, now), now), { from: "2025-01-01", to: "2025-12-31" });
+  assert.deepEqual(periodRangeOf(movePeriod({ unit: "week", date: "2026-01-01" }, -1, now), now), { from: "2025-12-22", to: "2025-12-28" });
+});
+
+test("a month is shown in whole weeks, from Monday", () => {
+  const days = calendarDays("2026-02");
+  assert.deepEqual([days[0], days.at(-1), days.length % 7], ["2026-01-26", "2026-03-01", 0]);
+});
 
 test("the Dashboard shows stock figures: administrators only, even with an old grant", () => {
   assert.ok(dashboard);

@@ -6,6 +6,7 @@ import { useAuth } from "../../hooks/useAuth";
 import { serverUrl } from "../../utils/constants";
 import { useTranslation } from "react-i18next";
 import { formatDateTime, formatUSD } from "../../i18n/format";
+import DecisionHistory from "../../approvals/DecisionHistory";
 import { serverMessage } from "../../i18n/serverMessages";
 import ChangeRequestCard from "../../components/approvals/ChangeRequestCard";
 import { announceApprovalChange, type ChangeRequest } from "../../approvals/changeRequests";
@@ -158,7 +159,7 @@ export default function SaleEditApprovals() {
         const request = sale.saleEditApproval;
         return <article className={`approval-card ${focusedSale === sale._id ? "is-focused" : ""}`} key={sale._id} id={`approval-${sale._id}`}
           tabIndex={focusedSale === sale._id ? -1 : undefined}>
-          <div className="approval-card-header"><div><span className="approval-pending"><Clock3 aria-hidden="true" /> {t("approvals.pending")}</span><h2>{t("approvals.saleEdit", { id: sale.saleNumber || sale.saleId })}</h2><p>{t("approvals.requestedBy")} <strong>{request.requestedByName}</strong> · {dateTime(request.requestedAt)}</p></div></div>
+          <div className="approval-card-header"><div><span className="approval-pending"><Clock3 aria-hidden="true" /> {t("approvals.pending")}</span><h2>{t("approvals.saleEdit", { id: sale.saleId || sale.saleNumber })}</h2><p>{t("approvals.requestedBy")} <strong>{request.requestedByName}</strong> · {dateTime(request.requestedAt)}</p></div></div>
           <div className="approval-reason"><strong>{t("approvals.reason")}</strong><p>{request.reason}</p></div>
           <div className="approval-compare-head"><span>{t("approvals.field")}</span><strong>{t("entryHistory.before")}</strong><strong>{t("entryHistory.after")}</strong></div>
           <ValueRow label={t("customers.col.customer")} before={request.original.customer?.name} after={request.proposed.customer?.name} />
@@ -178,5 +179,6 @@ export default function SaleEditApprovals() {
       })}</div>
       </section>}
       </>}
+    <DecisionHistory version={queue.length + requests.length} />
   </div>;
 }

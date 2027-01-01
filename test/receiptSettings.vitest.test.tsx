@@ -52,7 +52,7 @@ test("only the administrator sees the receipt scan", () => {
 });
 
 test("the customers page neither creates nor deletes a customer", async () => {
-  vi.stubGlobal("fetch", vi.fn(async () => Response.json([{ _id: "c1", name: "Alice Mwamba", email: "", phone: "+243 99", totalPurchases: 1, totalSpent: 5 }])));
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json({ customers: [{ _id: "c1", name: "Alice Mwamba", email: "", phone: "+243 99", totalPurchases: 1, totalSpent: 5 }], pagination: { page: 1, limit: 50, totalRecords: 1, totalPages: 1, hasNextPage: false, hasPrevPage: false }, summary: { customers: 1, active: 1, purchases: 1, spent: 5, averageTicket: 5 } })));
   as("admin", <Customers />);
   expect((await screen.findAllByText("Alice Mwamba")).length).toBeGreaterThan(0);
   expect(screen.queryByRole("button", { name: /Nouveau client|Ajouter|Supprimer/ })).toBeNull();

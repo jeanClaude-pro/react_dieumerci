@@ -145,7 +145,7 @@ test("after a lost answer the same receipt keeps its key; a used key is never re
 test("at the exit an expense receipt is explained and never sent; a stray key is ignored", async () => {
   show(<ReceiptScannerPage mode="verify" />, "inventory_manager");
   await usb("DEP:0123456789ABCDEF");
-  expect(await screen.findByText("REÇU DE DÉPENSE")).toBeInTheDocument();
+  expect(await screen.findByText("REÇU DE LA CAISSE")).toBeInTheDocument();
   cleanup();
   show(<ReceiptScannerPage mode="approve" />, "cashier_supervisor");
   await usb("E");

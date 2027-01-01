@@ -1,26 +1,16 @@
 import { useMemo } from "react";
-import {
-  currentMonth, isValidCustomRange, monthRange, presetRange, type DashboardPreset, type PeriodRange,
-} from "../utils/dashboardPeriod";
+import { periodRangeOf, type PeriodRange, type PeriodSelection, type PeriodUnit } from "../utils/dashboardPeriod";
 
-export interface PeriodSelection {
-  preset: DashboardPreset;
-  custom: PeriodRange;
-  /** "YYYY-MM" chosen in the calendar for the "pickMonth" preset. */
-  month: string;
-}
+export type { PeriodSelection } from "../utils/dashboardPeriod";
 
-export function initialPeriodSelection(preset: DashboardPreset = "today"): PeriodSelection {
-  return { preset, custom: presetRange("week"), month: currentMonth() };
-}
+/** Every module opens on the current day. */
+export const initialPeriodSelection = (unit: PeriodUnit = "day"): PeriodSelection => ({ unit, date: "" });
 
-/** The selected range, or null while a custom range is invalid. `tick` re-evaluates "today". */
-export function usePeriodRange(selection: PeriodSelection, tick = 0): PeriodRange | null {
-  const { preset, custom, month } = selection;
-  return useMemo(() => {
-    void tick;
-    if (preset === "custom") return isValidCustomRange(custom) ? custom : null;
-    if (preset === "pickMonth") return monthRange(month);
-    return presetRange(preset);
-  }, [preset, custom, month, tick]);
+/** The selected range, or null when it has not started. `tick` re-evaluates "today". */
+export function usePeriodRange({ unit, date }: PeriodSelection, tick = 0): PeriodRange | null {
+  const range = useMemo(() => { void tick; return periodRangeOf({ unit, date }); }, [unit, date, tick]);
+  // The same dates keep the same object: a refresh never looks like another period.
+  const key = range ? `${range.from}|${range.to}` : "";
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  return useMemo(() => range, [key]);
 }

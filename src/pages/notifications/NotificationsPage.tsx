@@ -1,3 +1,6 @@
+import ExportButtons from "../../exports/ExportButtons";
+import { formatStamp } from "../../i18n/format";
+import { notificationTexts } from "../../notifications/presentation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Bell, CheckCheck, RefreshCw, Trash2 } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -149,6 +152,11 @@ export default function NotificationsPage() {
       title={t("notifications.title")}
       description={t("notifications.subtitle")}
       actions={<>
+        <ExportButtons disabled={!items.length} prepare={() => ({
+          name: "notifications", title: t("notifications.title"), subtitle: t("period.today"),
+          columns: [{ label: t("common.date"), width: 20 }, { label: t("notifications.filters.category"), width: 20 }, { label: t("exports.col.message"), width: 110 }],
+          rows: items.map((item) => { const { title, body } = notificationTexts(t, item); return [formatStamp(item.createdAt), t(`notifications.categories.${item.category}`), [title, body].filter(Boolean).join(" : ")]; }),
+        })} />
         <button type="button" className="btn btn-secondary" onClick={() => void load()} aria-label={t("common.refresh")}>
           <RefreshCw aria-hidden="true" /><span className="hide-sm">{t("common.refresh")}</span>
         </button>

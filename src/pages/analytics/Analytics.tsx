@@ -10,7 +10,8 @@ import { ErrorState, LoadingState } from "../../components/ui/States";
 import PeriodPicker from "../../components/inventory/PeriodPicker";
 import FinancialTrend from "../../components/finance/FinancialTrend";
 import { initialPeriodSelection, usePeriodRange } from "../../hooks/usePeriodRange";
-import { describePeriod, presetRange, REPORT_PRESETS } from "../../utils/dashboardPeriod";
+import { describePeriod } from "../../utils/dashboardPeriod";
+import { businessDate } from "../../utils/businessTimeframe";
 import { serverMessage } from "../../i18n/serverMessages";
 import { serverUrl } from "../../utils/constants";
 import { formatNumber, formatPercent, formatTimeOfDay, formatUSD } from "../../i18n/format";
@@ -18,6 +19,7 @@ import { generateCompanyReport, type ReportSections } from "./reportGenerator";
 import ReportBuilderDialog from "./ReportBuilderDialog";
 import { CashBridge, KpiCard, ProductPerformance, RankedList, type ProductRow } from "./ReportParts";
 import CashCheck, { CashGapTag } from "./CashCheck";
+import { openingReason, type OpeningState } from "../../cashClosing/opening";
 import { countedCashCells } from "../../cashClosing/countedCells";
 import { closingApi, type CountedCash } from "../../cashClosing/api";
 import { useLiveRefresh } from "../../lib/live";
@@ -34,6 +36,8 @@ interface AnalyticsData {
   entryCount: number;
   /** Cash of a validated closing the period starts with: in the net cash, beside the entries. */
   openingCash?: number;
+  /** Why: carried over, or a day that starts at zero. */
+  opening?: OpeningState;
   netRevenue: number;
   averageTicket?: number;
   unitsSold?: number;
@@ -67,6 +71,7 @@ interface AnalyticsData {
 /** data of GET /api/analytics/cash-position: the drawer, beside the net cash. */
 interface CashPosition {
   openingKnown: boolean;
+  opening?: OpeningState;
   openingCash: number;
   cashSales: number;
   cashEntries: number;
@@ -103,7 +108,7 @@ export default function Analytics() {
   const isAdmin = user?.role === "admin";
   const adminName = user?.username || user?.email || "Admin";
 
-  const [selection, setSelection] = useState(() => initialPeriodSelection("today"));
+  const [selection, setSelection] = useState(() => initialPeriodSelection());
   const [refreshKey, setRefreshKey] = useState(0);
   const range = usePeriodRange(selection, refreshKey);
   const periodLabel = range ? describePeriod(range) : t("period.invalidShort");
@@ -328,7 +333,7 @@ export default function Analytics() {
       />
 
       <div className="reports-filter card">
-        <PeriodPicker value={selection} onChange={setSelection} range={range} presets={REPORT_PRESETS} />
+        <PeriodPicker value={selection} onChange={setSelection} range={range} />
       </div>
 
       {error && analytics && <div className="alert alert-danger" role="alert"><span>{t("reports.staleError", { error })}</span></div>}
@@ -348,7 +353,7 @@ export default function Analytics() {
                 delta={trends?.revenueGrowth} hint={t("reports.kpi.revenueHint")} />
               <KpiCard icon={<CircleArrowDown />} label={t("reports.kpi.entries")} value={formatUSD(analytics.totalEntries)}
                 delta={trends?.entryGrowth ?? change(analytics.totalEntries, previous?.totalEntries)}
-                extra={<><span className="kpi-tag">{t("reports.kpi.entriesCount", { count: analytics.entryCount })}</span>{Boolean(analytics.openingCash) && <span className="kpi-tag num">+ {t("reports.bridge.opening")} {formatUSD(analytics.openingCash)}</span>}</>}
+                extra={<><span className="kpi-tag">{t("reports.kpi.entriesCount", { count: analytics.entryCount })}</span><span className="kpi-tag num">+ {t("reports.bridge.opening")} {formatUSD(analytics.openingCash ?? 0)}</span></>}
                 hint={t("reports.kpi.entriesHint")} />
               <KpiCard icon={<Receipt />} label={t("reports.kpi.expenses")} value={formatUSD(analytics.totalValidatedExpenses)}
                 delta={trends?.expenseGrowth} inverseDelta hint={t("reports.kpi.expensesHint")} />
@@ -368,7 +373,7 @@ export default function Analytics() {
       </div>
 
       {range && isAdmin && <CashCheck counted={counted} failed={countedFailed} oneDay={range.from === range.to ? range.from : null}
-        today={range.from === range.to && range.to === presetRange("today").to} onRetry={() => setRefreshKey((value) => value + 1)} />}
+        today={range.from === range.to && range.to === businessDate()} onRetry={() => setRefreshKey((value) => value + 1)} />}
 
       {error && !analytics ? (
         <div className="card"><ErrorState title={t("reports.errorTitle")} action={<button type="button" className="btn btn-primary" onClick={() => setRefreshKey((value) => value + 1)}><RefreshCw aria-hidden="true" />{t("common.retry")}</button>}>{error}</ErrorState></div>
@@ -377,7 +382,7 @@ export default function Analytics() {
       ) : (
         <div className={`reports-body ${loading ? "is-refreshing" : ""}`} aria-busy={loading}>
           <div className="reports-grid">
-            <CashBridge cash={{ opening: analytics.openingCash ?? 0, revenue: analytics.totalRevenue, entries: analytics.totalEntries, expenses: analytics.totalValidatedExpenses, netCash: analytics.netRevenue }} />
+            <CashBridge cash={{ opening: analytics.openingCash ?? 0, openingReason: openingReason(t, analytics.opening), revenue: analytics.totalRevenue, entries: analytics.totalEntries, expenses: analytics.totalValidatedExpenses, netCash: analytics.netRevenue }} />
             <div className="reports-side">
               <section className="card report-panel" aria-labelledby="position-title">
                 <header className="card-header">
@@ -389,7 +394,7 @@ export default function Analytics() {
                 </header>
                 {cashPosition && (
                   <dl className="debt-list">
-                    <div><dt>{t("cashClosing.opening")}</dt><dd className="num">{formatUSD(cashPosition.openingCash)}{!cashPosition.openingKnown && <small>{t("reports.position.openingUnknown")}</small>}</dd></div>
+                    <div><dt>{t("cashClosing.opening")}</dt><dd className="num">{formatUSD(cashPosition.openingCash)}{openingReason(t, cashPosition.opening) ? <small>{openingReason(t, cashPosition.opening)}</small> : !cashPosition.openingKnown && <small>{t("reports.position.openingUnknown")}</small>}</dd></div>
                     <div><dt>{t("cashClosing.detail.cashSales")}</dt><dd className="num">{formatUSD(cashPosition.cashSales)}</dd></div>
                     <div><dt>{t("cashClosing.detail.cashEntries")}</dt><dd className="num">{formatUSD(cashPosition.cashEntries)}</dd></div>
                     <div><dt>{t("cashClosing.detail.cashExpenses")}</dt><dd className="num">{formatUSD(-cashPosition.cashExpenses || 0)}</dd></div>

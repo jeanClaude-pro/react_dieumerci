@@ -19,6 +19,15 @@ import { isProductSellable, stockHealth } from "../../utils/productAvailability"
 import { formatNumber } from "../../i18n/format";
 import { canDo } from "../../access/access";
 import { useAuth } from "../../hooks/useAuth";
+import PeriodPicker from "../../components/inventory/PeriodPicker";
+import ExportButtons from "../../exports/ExportButtons";
+import type { TableReport } from "../../exports/tableReport";
+import { initialPeriodSelection, usePeriodRange } from "../../hooks/usePeriodRange";
+import { request } from "../../lib/request";
+import { describePeriod, periodQuery } from "../../utils/dashboardPeriod";
+
+/** Of the chosen period (GET /products/movements). Sales are net of the cancelled ones. */
+interface ProductMoves { product: string; received: number; sold: number; transferred: number; corrected: number }
 
 type StatusFilter = "all" | "available" | "low" | "out" | "inactive";
 
@@ -50,6 +59,9 @@ export default function Products() {
   const [formData, setFormData] = useState<Partial<Product>>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const { user } = useAuth();
+  const [selection, setSelection] = useState(() => initialPeriodSelection());
+  const range = usePeriodRange(selection);
+  const [moves, setMoves] = useState<Map<string, ProductMoves>>(new Map());
 
   // Display only: the server checks each of these rights again. Changing or
   // correcting an existing article stays with administrators.
@@ -80,6 +92,17 @@ export default function Products() {
   const fetchProductsRef = useRef(fetchProducts);
   fetchProductsRef.current = fetchProducts;
   useEffect(() => { fetchProductsRef.current(); }, []);
+
+  // What came in and went out during the period: stock figures, for administrators only.
+  const periodKey = isAdmin && range ? periodQuery(range) : "";
+  useEffect(() => {
+    if (!periodKey) return;
+    let current = true;
+    request<{ data: ProductMoves[] }>("GET", `/products/movements?${periodKey}`)
+      .then(({ data }) => { if (current) setMoves(new Map((data.data ?? []).map((row) => [row.product, row]))); })
+      .catch(() => { if (current) setMoves(new Map()); });
+    return () => { current = false; };
+  }, [periodKey, products]);
 
   const closeForm = () => {
     setShowAddModal(false);
@@ -214,6 +237,28 @@ export default function Products() {
         : <span className="badge badge-success">{t("products.stock.in")}</span>;
   };
 
+  const moved = (product: Product, key: "received" | "sold" | "transferred") => moves.get(product._id)?.[key] ?? 0;
+  const availabilityText = (product: Product) => t(`products.stock.${({ ok: "in", low: "low", out: "out" } as const)[stockHealth(product)]}`);
+  /** The articles shown by the filters; quantities for administrators only. */
+  const exportProducts = (): TableReport => ({
+    name: "articles",
+    title: t("products.title"),
+    subtitle: [isAdmin && range ? describePeriod(range) : t("period.today"), selectedCategory, statusFilter === "all" ? "" : t(`products.filters.${statusFilter}`)].filter(Boolean).join(" · "),
+    columns: [
+      { label: t("products.col.product"), width: 40 }, { label: t("products.col.category"), width: 24 }, { label: t("products.col.status"), width: 12 },
+      ...(isAdmin ? [
+        { label: t("products.col.received"), width: 14, align: "right" as const }, { label: t("products.col.sold"), width: 14, align: "right" as const },
+        { label: t("products.col.transferred"), width: 14, align: "right" as const }, { label: t("products.col.stock"), width: 18, align: "right" as const },
+      ] : [{ label: t("products.col.stock"), width: 18 }]),
+    ],
+    rows: filteredProducts.map((product) => [
+      product.name, product.category, product.status === "active" ? t("common.active") : t("common.inactive"),
+      ...(isAdmin
+        ? [formatNumber(moved(product, "received"), 3), formatNumber(moved(product, "sold"), 3), formatNumber(moved(product, "transferred"), 3), `${formatNumber(product.stock, 3)} ${product.unit}`]
+        : [availabilityText(product)]),
+    ]),
+  });
+
   const chips: StatusFilter[] = ["all", "available", "low", "out", "inactive"];
 
   return (
@@ -223,14 +268,24 @@ export default function Products() {
         icon={<Package aria-hidden="true" />}
         title={t("products.title")}
         description={t("products.subtitle")}
-        actions={canCreate ? (
-          <button type="button" onClick={() => { setFormData(EMPTY_FORM); setShowAddModal(true); }} className="btn btn-primary">
-            <Plus aria-hidden="true" />{t("products.add")}
-          </button>
-        ) : !canRestock && (
-          <span className="badge"><Eye aria-hidden="true" />{t("products.readOnly")}</span>
-        )}
+        actions={<>
+          <ExportButtons prepare={exportProducts} disabled={loading} />
+          {canCreate ? (
+            <button type="button" onClick={() => { setFormData(EMPTY_FORM); setShowAddModal(true); }} className="btn btn-primary">
+              <Plus aria-hidden="true" />{t("products.add")}
+            </button>
+          ) : !canRestock && (
+            <span className="badge"><Eye aria-hidden="true" />{t("products.readOnly")}</span>
+          )}
+        </>}
       />
+
+      {isAdmin && (
+        <div className="card module-tools">
+          <PeriodPicker value={selection} onChange={setSelection} range={range} />
+          <span className="text-sm text-gray-500">{t("products.periodHint")}</span>
+        </div>
+      )}
 
       <section className="product-kpis" aria-label={t("products.kpi.label")}>
         <div className="product-kpi">
@@ -273,6 +328,7 @@ export default function Products() {
                 <th>#</th>
                 <th>{t("products.col.product")}</th>
                 <th>{t("products.col.category")}</th>
+                {isAdmin && <><th className="is-num">{t("products.col.received")}</th><th className="is-num">{t("products.col.sold")}</th></>}
                 <th>{t("products.col.stock")}</th>
                 <th>{t("products.col.status")}</th>
                 <th>{t("common.actions")}</th>
@@ -287,6 +343,7 @@ export default function Products() {
                     {product.brand && <small className="text-gray-500">{product.brand}</small>}
                   </td>
                   <td>{product.category}</td>
+                  {isAdmin && <><td className="num is-num">{formatNumber(moved(product, "received"), 3)}</td><td className="num is-num">{formatNumber(moved(product, "sold"), 3)}</td></>}
                   <td>{stockLabel(product)}</td>
                   <td>
                     <span className={`badge ${product.status === "active" ? "badge-success" : "badge-danger"}`}>{product.status === "active" ? t("common.active") : t("common.inactive")}</span>

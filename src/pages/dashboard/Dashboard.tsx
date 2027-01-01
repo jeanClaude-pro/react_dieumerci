@@ -12,6 +12,8 @@ import CategoryBars from "../../components/inventory/CategoryBars";
 import StockAlertsDialog, { type AlertKind } from "./StockAlertsDialog";
 import type { DashboardSummary } from "../../types/inventory";
 import PeriodPicker from "../../components/inventory/PeriodPicker";
+import ExportButtons from "../../exports/ExportButtons";
+import type { TableReport } from "../../exports/tableReport";
 import { initialPeriodSelection, usePeriodRange, type PeriodSelection } from "../../hooks/usePeriodRange";
 import { describePeriod, periodQuery } from "../../utils/dashboardPeriod";
 import { formatDateTime, formatQuantity, formatTime, requestJson } from "../../utils/inventoryFormat";
@@ -84,7 +86,7 @@ function DashboardSkeleton() {
 
 export default function Dashboard() {
   const { t } = useTranslation();
-  const [selection, setSelection] = useState<PeriodSelection>(() => initialPeriodSelection("today"));
+  const [selection, setSelection] = useState<PeriodSelection>(() => initialPeriodSelection());
   const [data, setData] = useState<DashboardSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -132,6 +134,16 @@ export default function Dashboard() {
   const partialNote = coverage?.trackingStartedAt ? t("dashboard.partialSince", { date: formatDateTime(coverage.trackingStartedAt) }) : t("dashboard.partial");
   const chartable = (data?.series.filter((point) => point.level !== null).length ?? 0) >= 2;
 
+  /** The articles sold during the period: what each started with, received, sold and has left. */
+  const exportStock = (): TableReport => ({
+    name: "tableau-de-bord", title: t("dashboard.sold.title"), subtitle: periodLabel,
+    columns: [
+      { label: t("products.col.product"), width: 46 }, { label: t("exports.col.opening"), width: 16, align: "right" }, { label: t("products.col.received"), width: 16, align: "right" }, { label: t("products.col.sold"), width: 16, align: "right" },
+      { label: t("exports.col.returned"), width: 16, align: "right" }, { label: t("products.col.transferred"), width: 16, align: "right" }, { label: t("exports.col.closing"), width: 18, align: "right" },
+    ],
+    rows: (data?.soldProductMovements ?? []).map((row) => [row.name, formatQuantity(row.openingStock), formatQuantity(row.flows.entries), formatQuantity(row.flows.piecesOut), formatQuantity(row.flows.returns), formatQuantity(row.flows.transfersOut ?? 0), `${formatQuantity(row.closingStock ?? row.currentStock)} ${row.unit}`]),
+  });
+
   return (
     <div className="page dashboard-page">
       <PageHeader
@@ -139,15 +151,16 @@ export default function Dashboard() {
         icon={<LayoutDashboard aria-hidden="true" />}
         title={t("dashboard.title")}
         description={t("dashboard.subtitle")}
-        actions={
+        actions={<>
+          <ExportButtons prepare={exportStock} disabled={!data} />
           <button type="button" className="btn btn-secondary" onClick={refresh} disabled={loading || !period}>
             <RefreshCw className={loading ? "animate-spin" : ""} aria-hidden="true" />
             {data ? t("common.updatedAt", { time: formatTime(data.generatedAt) }) : t("common.refresh")}
           </button>
-        }
+        </>}
       />
 
-      <PeriodPicker className="card mb-4" value={selection} onChange={setSelection} range={period} />
+      <PeriodPicker className="card module-tools mb-4" value={selection} onChange={setSelection} range={period} />
 
       {!online && (
         <div className="alert alert-warning mb-4" role="status"><WifiOff aria-hidden="true" /><span>{t("dashboard.offline")}</span></div>

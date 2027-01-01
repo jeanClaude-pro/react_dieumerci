@@ -49,7 +49,7 @@ const TONES: Record<ReceiptPdf["kind"], { accent: Rgb; tint: Rgb }> = {
 };
 
 /** The logo is decoration: without it the PDF is still complete. */
-async function loadLogo(): Promise<string | null> {
+export async function loadLogo(): Promise<string | null> {
   try {
     const response = await fetch("/logo.jpeg");
     if (!response.ok || !response.headers.get("content-type")?.startsWith("image/")) return null;

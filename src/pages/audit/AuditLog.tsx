@@ -8,11 +8,13 @@ import type { TFunction } from "i18next";
 import PageHeader from "../../components/ui/PageHeader";
 import Dialog from "../../components/ui/Dialog";
 import PeriodPicker from "../../components/inventory/PeriodPicker";
+import ExportButtons from "../../exports/ExportButtons";
+import { fetchAllRows, type TableReport } from "../../exports/tableReport";
 import { EmptyState, ErrorState, Skeleton } from "../../components/ui/States";
 import { initialPeriodSelection, usePeriodRange } from "../../hooks/usePeriodRange";
-import { describePeriod, REPORT_PRESETS } from "../../utils/dashboardPeriod";
+import { describePeriod } from "../../utils/dashboardPeriod";
 import { requestJson } from "../../utils/inventoryFormat";
-import { formatDate, formatDateTime, formatNumber, formatTimeOfDay } from "../../i18n/format";
+import { formatDate, formatDateTime, formatNumber, formatTimeOfDay, formatStamp } from "../../i18n/format";
 import { roleLabel } from "../../i18n/nav";
 import type { Pagination } from "../../types/inventory";
 
@@ -172,7 +174,7 @@ function subjectOf({ details }: AuditEntry): string {
 
 export default function AuditLog() {
   const { t } = useTranslation();
-  const [selection, setSelection] = useState(() => initialPeriodSelection("today"));
+  const [selection, setSelection] = useState(() => initialPeriodSelection());
   const [refreshKey, setRefreshKey] = useState(0);
   const range = usePeriodRange(selection, refreshKey);
   const [scope, setScope] = useState<"all" | "suspicious" | "critical">("all");
@@ -241,6 +243,18 @@ export default function AuditLog() {
   };
   const userName = people.find((person) => person._id === userId)?.username ?? summary?.topUsers.find((row) => row.userId === userId)?.userName;
 
+  const exportAudit = async (): Promise<TableReport> => {
+    const { rows: all } = await fetchAllRows<AuditEntry, AuditResponse>("/audit", new URLSearchParams(query ?? ""), (answer) => ({ rows: answer.data, hasNextPage: answer.pagination.hasNextPage }));
+    return {
+      name: "journal", title: t("audit.title"), subtitle: [range ? describePeriod(range) : "", userName ?? ""].filter(Boolean).join(" · "),
+      columns: [
+        { label: t("common.date"), width: 19 }, { label: t("audit.detail.user"), width: 20 }, { label: t("exports.col.action"), width: 34 }, { label: t("exports.col.subject"), width: 38 },
+        { label: t("audit.detail.result"), width: 14 }, { label: t("exports.col.alert"), width: 24 },
+      ],
+      rows: all.map((entry) => [formatStamp(entry.at), entry.userName || entry.userEmail || t("audit.anonymous"), actionLabel(t, entry.action), subjectOf(entry), t(`audit.outcome.${entry.outcome}`), entry.flags.map((flag) => flagLabel(t, flag)).join(", ")]),
+    };
+  };
+
   return (
     <div className="page audit-page">
       <PageHeader
@@ -248,17 +262,18 @@ export default function AuditLog() {
         icon={<ShieldAlert aria-hidden="true" />}
         title={t("audit.title")}
         description={data?.retentionDays === 0 ? t("audit.subtitleAll") : (data?.retentionDays ?? 2) > 1 ? t("audit.subtitleDays", { count: data?.retentionDays ?? 2 }) : t("audit.subtitle")}
-        actions={
+        actions={<>
+          <ExportButtons prepare={exportAudit} disabled={!query} />
           <button type="button" className="btn btn-secondary" onClick={() => setRefreshKey((value) => value + 1)} disabled={loading}>
             <RefreshCw className={loading ? "animate-spin" : ""} aria-hidden="true" />
             {loadedAt ? t("common.updatedAt", { time: formatTimeOfDay(loadedAt) }) : t("common.refresh")}
           </button>
-        }
+        </>}
       />
 
       <div className="card audit-filters">
         {/* Emptied every day unless the server is told to keep more (AUDIT_RETENTION_DAYS). */}
-        {data && data.retentionDays !== undefined && data.retentionDays !== 1 && <PeriodPicker value={selection} onChange={setSelection} range={range} presets={REPORT_PRESETS} />}
+        {data && data.retentionDays !== undefined && data.retentionDays !== 1 && <PeriodPicker value={selection} onChange={setSelection} range={range} />}
         <div className="audit-filter-row">
           <div className="segmented segmented-sm" role="radiogroup" aria-label={t("audit.filters.scope")}>
             {(["all", "suspicious", "critical"] as const).map((option) => (

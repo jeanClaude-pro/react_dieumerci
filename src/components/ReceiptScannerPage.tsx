@@ -46,7 +46,8 @@ interface ScanResult {
 const RESULT_DISPLAY_MS = 20_000;
 // Shorter than any prefix: somebody typing, not a receipt.
 const SHORTEST_SCAN = 5;
-const EXPENSE_CODE = /^DEP:/i;
+/** Papers of the caisse: expenses and entries, scanned by the cashier supervisor only. */
+const EXPENSE_CODE = /^(DEP|ENT):/i;
 /** A transfer slip (jean-server/utils/stockTransfers.js): "Contrôle sortie" only. */
 const TRANSFER_CODE = /^TRF:/i;
 const REFOCUS_DELAY_MS = 50;
@@ -94,7 +95,7 @@ export default function ReceiptScannerPage({ mode }: { mode: ScannerMode }) {
   const processingRef = useRef(false);
   const queueRef = useRef(createBoundedQueue<string>());
   const deduperRef = useRef(createScanDeduper(2500));
-  const captureBufferRef = useRef(createScannerCaptureBuffer(["EDM1:", "DEP:", "dep:", "TRF:", "trf:"]));
+  const captureBufferRef = useRef(createScannerCaptureBuffer(["EDM1:", "DEP:", "dep:", "ENT:", "ent:", "TRF:", "trf:"]));
   // Key of a scan still without an answer, kept for the same receipt scanned again.
   const unansweredRef = useRef<{ token: string; key: string } | null>(null);
   const resultBoxRef = useRef<HTMLElement>(null);

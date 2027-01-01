@@ -19,7 +19,7 @@ const none = { count: 0, amount: 0 };
 const base = { _id: "e1", expenseId: "EXP-1", reason: "Transport", recipientName: "Kasongo", recipientPhone: "099", amount: 40, enteredAmount: 40, enteredCurrency: "USD", paymentMethod: "cash", status: "validated", recordedBy: "Awa", createdAt: "2026-12-22T10:00:00Z", updatedAt: "2026-12-22T10:00:00Z", validatedBy: "patron" };
 type Answer = () => Response | Promise<Response>;
 let expense: Record<string, unknown>;
-let print: Answer, scan: Answer, reopen: Answer;
+let print: Answer, scan: Answer, reopen: Answer, receive: Answer;
 let calls: { path: string; body: unknown; key: string | null }[];
 
 beforeEach(() => {
@@ -39,7 +39,7 @@ const open = async (role: Role, page: "history" | "scan" = "history") => {
     const path = new URL(input).pathname.replace("/api", "");
     if (init.method === "POST") {
       calls.push({ path, body: JSON.parse(String(init.body)), key: new Headers(init.headers).get("X-Idempotency-Key") });
-      return path.endsWith("/scan") ? scan() : path.endsWith("/reopen") ? reopen() : print();
+      return path === "/entries/reception/scan" ? receive() : path.endsWith("/scan") ? scan() : path.endsWith("/reopen") ? reopen() : print();
     }
     if (path.endsWith("/permissions/me")) return Response.json({ isAdmin: role === "admin", canValidate: role === "admin", canEditAll: role === "admin", canDeleteAll: role === "admin", userId: "u1", userName: "Awa" });
     return Response.json({ success: true, data: path === "/expenses" ? [expense] : [], timeframe: { description: "" }, summary: { totalRecords: 1, totalAmount: 40, pending: none, validated: none, rejected: none }, filtersApplied: {}, pagination: { page: 1, limit: 50, totalRecords: 1, totalPages: 1 } });
@@ -57,7 +57,7 @@ test("printing is announced as unique, asked once, and carries the server's code
   const actor = await open("cashier_supervisor");
   await actor.click(screen.getByRole("button", { name: "Imprimer le reçu" }));
   const dialog = screen.getByRole("dialog");
-  expect(dialog).toHaveTextContent("ne s'imprime qu'une seule fois");
+  expect(dialog).toHaveTextContent("Une seule impression est permise");
   expect(calls).toHaveLength(0);
   await actor.dblClick(within(dialog).getByRole("button", { name: "Imprimer" }));
   await waitFor(() => expect(printed).toHaveBeenCalledTimes(1));
@@ -65,6 +65,13 @@ test("printing is announced as unique, asked once, and carries the server's code
   expect(calls[0].key).toMatch(/^[\w-]{16,}$/);
   expect(printed.mock.calls[0][0].sections[0]).toMatchObject({ requiresQr: true });
   expect(printed.mock.calls[0][0].sections[0].html).toContain("Valable une seule fois");
+  const [theirs, cashier] = printed.mock.calls[0][0].sections;
+  expect(printed.mock.calls[0][0].sections).toHaveLength(2); // theirs, then the caisse's
+  expect(cashier).toMatchObject({ id: "stub", requiresQr: true });
+  expect(cashier.html).toContain("cashier-band");
+  expect(theirs.html).not.toContain("cashier-band");
+  const code = (html: string) => /<img[^>]+src="([^"]+)"/.exec(html.slice(html.indexOf("receipt-qr")))![1];
+  expect(code(cashier.html)).toBe(code(theirs.html));
   expect(await screen.findByText("Argent à remettre")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Imprimer le reçu" })).not.toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Donner une autre chance" })).not.toBeInTheDocument();
@@ -93,6 +100,7 @@ test("an expense validated before keeps its receipt: no QR, no question, no serv
     await actor.click(screen.getByRole("button", { name: "Imprimer le reçu" }));
     await waitFor(() => expect(printed).toHaveBeenCalledTimes(time));
   }
+  expect(printed.mock.calls[0][0].sections).toHaveLength(1);
   expect(printed.mock.calls[0][0].sections[0].html).not.toContain("receipt-qr");
   expect(calls).toHaveLength(0);
 });
@@ -101,9 +109,9 @@ test("one scan confirms that the money is given and shows whom and how much", as
   await open("cashier_supervisor", "scan");
   expect(screen.getByRole("region", { name: "Paiement d'une vente" })).toBeInTheDocument();
   expect(screen.getByRole("radio", { name: "Reçus de vente" })).toBeChecked();
-  expect(screen.queryByRole("region", { name: "Remettre l'argent d'une dépense" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("region", { name: "Argent d'une dépense ou d'une entrée" })).not.toBeInTheDocument();
   await usb(CODE); // recognised: its own scan is shown
-  expect(screen.getByRole("radio", { name: "Reçus de dépense" })).toBeChecked();
+  expect(screen.getByRole("radio", { name: "Dépenses et entrées" })).toBeChecked();
   expect(screen.queryByRole("region", { name: "Paiement d'une vente" })).not.toBeInTheDocument();
   const answer = await screen.findByText("Argent remis, c'est confirmé");
   expect(answer.closest("[role=status]")).toHaveTextContent(/\$40\.00.*Kasongo/);
@@ -135,7 +143,7 @@ test("the supervisor chooses the scan; an answer that comes late is still shown"
   scan = () => new Promise<Response>((resolve) => { answer = resolve; });
   const actor = await open("cashier_supervisor", "scan");
   const sales = screen.getByRole("radio", { name: "Reçus de vente" });
-  await actor.click(screen.getByRole("radio", { name: "Reçus de dépense" }));
+  await actor.click(screen.getByRole("radio", { name: "Dépenses et entrées" }));
   expect(screen.getByText("Prêt à scanner")).toBeVisible();
   expect(calls).toHaveLength(0);
   await usb(CODE);
@@ -154,7 +162,7 @@ test("without an answer the same paper can be scanned again at once", async () =
   scan = () => { throw new TypeError("Failed to fetch"); };
   await open("cashier_supervisor", "scan");
   await usb(CODE);
-  expect(await screen.findByText(/Scannez à nouveau avant de remettre/)).toBeInTheDocument();
+  expect(await screen.findByText(/Scannez à nouveau avant de toucher/)).toBeInTheDocument();
   scan = works;
   await usb(CODE);
   expect(await screen.findByText("Argent remis, c'est confirmé")).toBeInTheDocument();
@@ -164,8 +172,8 @@ test("without an answer the same paper can be scanned again at once", async () =
 test("the administrator validates sales there, without seeing or using the expense scan", async () => {
   await open("admin", "scan");
   await usb(CODE);
-  expect(await screen.findByText("REÇU DE DÉPENSE")).toBeInTheDocument();
-  expect(screen.queryByText("Remettre l'argent d'une dépense")).not.toBeInTheDocument();
+  expect(await screen.findByText("REÇU DE LA CAISSE")).toBeInTheDocument();
+  expect(screen.queryByText("Argent d'une dépense ou d'une entrée")).not.toBeInTheDocument();
   expect(screen.queryByRole("radio")).not.toBeInTheDocument();
   expect(calls).toHaveLength(0);
 });
@@ -173,7 +181,7 @@ test("the administrator validates sales there, without seeing or using the expen
 test.each(["admin", "cashier_supervisor", "manager", "inventory_manager"] as Role[])("%s has no scan area in the expense history", async (role) => {
   await open(role);
   await usb(CODE);
-  expect(screen.queryByText("Remettre l'argent d'une dépense")).not.toBeInTheDocument();
+  expect(screen.queryByText("Argent d'une dépense ou d'une entrée")).not.toBeInTheDocument();
   expect(screen.queryByText("Prêt à scanner")).not.toBeInTheDocument();
   expect(calls).toHaveLength(0);
 });
@@ -200,4 +208,18 @@ test("the expense QR has the format of a sale's and is never interchangeable wit
   await expect(createReceiptQr(CODE)).rejects.toThrow();
   const data = { shop: { shopName: "S", shopAddress: "A", shopNumber: "1" }, date: "d", receiptNumber: "E", reason: "R", recipientName: "P", recipientPhone: "1", paymentMethod: "cash", amount: "$1", validatedBy: "A", validatedAt: "d" };
   expect(buildExpenseDocument(i18n.t, data, qr).sections[0].html).toMatch(/width:30\.780mm/);
+});
+
+test("the same scan confirms the money of an entry, once, and says so", async () => {
+  const entry = { _id: "n1", entryId: "ENTRY-9", source: "Espèces", category: "Investissement", receivedFrom: { name: "Alice", phone: "+243" }, amount: 75, enteredAmount: 75, enteredCurrency: "USD", createdAt: "2026-12-22T10:00:00Z" };
+  receive = () => Response.json({ entry, receivedAt: "2026-12-22T12:00:00Z", receivedByName: "Awa" });
+  await open("cashier_supervisor", "scan");
+  await usb("ENT:0123456789ABCDEF");
+  const box = (await screen.findByText("Argent reçu, c'est confirmé")).closest("[role=status]");
+  expect(box).toHaveTextContent(/\$75\.00.*Alice/);
+  expect(box).toHaveTextContent(/Reçu par Awa/);
+  expect(calls).toMatchObject([{ path: "/entries/reception/scan", body: { token: "ENT:0123456789ABCDEF" } }]);
+  receive = () => Response.json({ code: "ALREADY_RECEIVED", error: "Reçu déjà utilisé : l'argent a déjà été reçu", entry, receivedAt: "2026-12-22T12:00:00Z", receivedByName: "Ben" }, { status: 409 });
+  await usb("ENT:FEDCBA9876543210");
+  expect((await screen.findByText(/l'argent a déjà été reçu/)).closest("[role=alert]")).toHaveTextContent(/Reçu par Ben/);
 });

@@ -1,4 +1,5 @@
 "use client";
+import ExportButtons from "../../exports/ExportButtons";
 import ResponsiveTable from "../../components/ui/ResponsiveTable";
 import { EmptyState, LoadingState } from "../../components/ui/States";
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -448,6 +449,11 @@ export default function AdminPanel() {
                   className="input"
                 />
               </div>
+              <ExportButtons disabled={loading} prepare={() => ({
+                name: "utilisateurs", title: t("admin.tabs.users"), subtitle: t("exports.accountsActive", { count: activeCount }),
+                columns: [{ label: t("admin.col.user"), width: 32 }, { label: t("entryHistory.email"), width: 42 }, { label: t("entryHistory.phone"), width: 26 }, { label: t("admin.col.role"), width: 24 }, { label: t("common.status"), width: 14 }, { label: t("admin.col.created"), width: 18 }],
+                rows: filteredUsers.map((one) => [one.username, one.email, one.phone ?? "", roleLabel(t, one.role), one.isActive ? t("common.active") : t("common.inactive"), formatDate(one.createdAt)]),
+              })} />
               <button
                 type="button"
                 onClick={fetchUsers}

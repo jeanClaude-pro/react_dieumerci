@@ -6,13 +6,14 @@ import type { ReceiptPdf } from "../printing/receiptPdf";
 import { line, pair, shopHeader, thermalPage, type ShopIdentity } from "../printing/receiptParts";
 import type { ClosingDetail, DayReport } from "./api";
 import { longDay, signedUSD } from "./format";
+import { openingReason } from "./opening";
 
 type Row = [label: string, value: string];
 
 /** The lines of the day's report, named as on the reports page. Nothing is computed here. */
 export function reportLines(t: TFunction, report: DayReport) {
-  const lines: { sign: "" | "+" | "−"; label: string; count?: number; value: string }[] = [
-    { sign: "", label: t("reports.bridge.opening"), value: formatUSD(report.openingCash) },
+  const lines: { sign: "" | "+" | "−"; label: string; count?: number; value: string; help?: string }[] = [
+    { sign: "", label: t("reports.bridge.opening"), value: formatUSD(report.openingCash), help: openingReason(t, report.opening) },
     { sign: "+", label: t("reports.kpi.revenue"), count: report.totalSales, value: formatUSD(report.totalRevenue) },
     { sign: "+", label: t("reports.kpi.entries"), count: report.entryCount, value: formatUSD(report.totalEntries) },
     { sign: "−", label: t("reports.kpi.expenses"), count: report.validatedExpenseCount, value: formatUSD(report.totalValidatedExpenses) },

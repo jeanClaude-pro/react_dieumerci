@@ -96,6 +96,15 @@ There is no home page: `/` opens the first module the account may use.
 **Histories** (sales, cash in, cash out): administrators choose any period; every other role sees the current day
 only, without a calendar. The server enforces it (`jean-server/utils/historyScope.js`).
 
+### Calendar, exports and the sale screen
+
+- `components/inventory/PeriodPicker.tsx` is the one calendar of every module: day, week, month or year, today on
+  opening, never the future. It shows wherever the user may read earlier periods; the others keep today only.
+- `exports/`: every module has "PDF" and "Imprimer". All the records of the period are read from the server when a
+  button is pressed, and laid out 50 per sheet; the totals are those of the server.
+- New sale fits the screen. From 768 px: typing on the left, cart and payment on the right. On a phone: two panes and
+  one button at the bottom that follows the sale (add, see the cart, confirm).
+
 ## 6. Languages (FR / EN)
 
 - `i18next` + `react-i18next`; files: `src/i18n/locales/fr.json` and `en.json` (same keys, checked by
@@ -142,6 +151,13 @@ Wi-Fi). The server never talks to a printer, and no extension or local program i
 - Set in the **printer driver**, not in the app: printer choice, 80 mm roll format, paper cut (after each page or each
   document), blank-paper saving and density. In the print dialog, choose margins “Default” or “None”, scale 100, and
   turn headers and footers off.
+
+### Two papers for an entry and an expense
+
+An entry and a validated expense print two different papers, one dialog after the other: the one that leaves with the
+person, then "EXEMPLAIRE CAISSE" (black band, large amount, two signatures) that stays with the cashier supervisor.
+Both carry the same single-use QR code. Only the role `cashier_supervisor` scans it, in "Validation paiement"
+("Dépenses et entrées"): once for the pair. Entries recorded before this have no code and print without one.
 
 ## 9. Notes
 

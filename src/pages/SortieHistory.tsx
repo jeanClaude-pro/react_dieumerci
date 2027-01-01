@@ -3,6 +3,8 @@ import ResponsiveTable from "../components/ui/ResponsiveTable";
 import Dialog from "../components/ui/Dialog";
 import { EmptyState, LoadingState } from "../components/ui/States";
 import PeriodPicker from "../components/inventory/PeriodPicker";
+import ExportButtons from "../exports/ExportButtons";
+import { fetchAllRows, type TableReport } from "../exports/tableReport";
 
 import { useState, useEffect, useRef } from "react";
 import { formatDateTimeGMT2, formatTimeGMT2 } from "../utils/dateUtils";
@@ -10,7 +12,7 @@ import { useTranslation } from "react-i18next";
 import { useLiveRefresh } from "../lib/live";
 import PageHeader from "../components/ui/PageHeader";
 import { ReceiptScanButton } from "../components/receipts/ReceiptFinder";
-import { formatNumber, formatPercent, formatUSD } from "../i18n/format";
+import { formatNumber, formatPercent, formatUSD, formatStamp } from "../i18n/format";
 import { activeLocale } from "../i18n/translate";
 import { serverMessage } from "../i18n/serverMessages";
 import MyChangeRequests from "../components/approvals/MyChangeRequests";
@@ -151,28 +153,6 @@ interface User {
   permissions?: string[];
 }
 
-// Helper function to get today's date in correct format
-const getTodayDate = (): string => {
-  const today = new Date();
-  const year = today.getFullYear();
-  const month = String(today.getMonth() + 1).padStart(2, "0");
-  const day = String(today.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-};
-
-// Helper function to get current month in YYYY-MM format
-const getCurrentMonth = (): string => {
-  const today = new Date();
-  const year = today.getFullYear();
-  const month = String(today.getMonth() + 1).padStart(2, '0');
-  return `${year}-${month}`;
-};
-
-// Helper function to get current year
-const getCurrentYear = (): number => {
-  return new Date().getFullYear();
-};
-
 export default function SortieHistory() {
   const { t } = useTranslation();
   const { user } = useAuth();
@@ -220,18 +200,13 @@ export default function SortieHistory() {
   const [, setCurrentUser] = useState<User | null>(null);
 
   // Timeframe state - Updated to match backend query parameters
-  const [timeframeType, setTimeframeType] = useState<
-    "custom" | "day" | "month" | "year" | "today"
-  >("today");
   const [periodSelection, setPeriodSelection] = useState(linkedPeriod);
   const periodRange = usePeriodRange(periodSelection);
+  // Other roles only get the current day; the server enforces it (historyScope.js).
+  const canPickPeriod = user?.role === "admin";
+  const periodLabel = canPickPeriod && periodRange ? describePeriod(periodRange) : t("period.today");
   
   const [queryParams, setQueryParams] = useState({
-    from: "",
-    to: "",
-    date: getTodayDate(),
-    year: getCurrentYear().toString(),
-    month: getCurrentMonth().split('-')[1],
     status: "",
     paymentMethod: "",
     recordedBy: "",
@@ -240,7 +215,6 @@ export default function SortieHistory() {
 
   const [summaryStats, setSummaryStats] = useState<ExpenseSummaryStats | null>(null);
   const [appliedFilters, setAppliedFilters] = useState<AppliedFilters | null>(null);
-  const [timeframeDescription, setTimeframeDescription] = useState<string>("Today");
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [pagination, setPagination] = useState<ExpensesResponse["pagination"] | null>(null);
@@ -262,24 +236,9 @@ export default function SortieHistory() {
     params.set("limit", "50");
     
     // Other roles only get the current day: the server enforces it (historyScope.js).
-    if (userPermissions.isAdmin) switch(timeframeType) {
-      case "custom":
-        if (queryParams.from) params.append("from", queryParams.from);
-        if (queryParams.to) params.append("to", queryParams.to);
-        break;
-      case "day":
-        if (queryParams.date) params.append("date", queryParams.date);
-        break;
-      case "month":
-        if (queryParams.year) params.append("year", queryParams.year);
-        if (queryParams.month) params.append("month", queryParams.month);
-        break;
-      case "year":
-        if (queryParams.year) params.append("year", queryParams.year);
-        break;
-      case "today":
-        // No parameters needed - backend defaults to today
-        break;
+    if (canPickPeriod && periodRange) {
+      params.set("from", periodRange.from);
+      params.set("to", periodRange.to);
     }
     
     // Add additional filters
@@ -309,24 +268,11 @@ export default function SortieHistory() {
     if (Object.keys(queryParams).length > 0) {
       fetchExpensesRef.current();
     }
-  }, [queryParams, currentPage, searchTerm]);
+  }, [queryParams, currentPage, searchTerm, periodRange]);
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [queryParams, searchTerm]);
-
-  useEffect(() => {
-    if (!userPermissions.isAdmin || !periodRange) return;
-    setTimeframeType("custom");
-    setQueryParams((previous) => ({
-      ...previous,
-      from: periodRange.from,
-      to: periodRange.to,
-      date: "",
-      year: "",
-      month: "",
-    }));
-  }, [periodRange, userPermissions.isAdmin]);
+  }, [queryParams, searchTerm, periodRange]);
 
   // Fetch current user from API or localStorage
   const fetchCurrentUser = async () => {
@@ -420,7 +366,6 @@ export default function SortieHistory() {
           setPagination(data.pagination || null);
           
           // Update metadata
-          setTimeframeDescription(data.timeframe.description);
           setSummaryStats(data.summary);
           setAppliedFilters(data.filtersApplied);
           
@@ -446,14 +391,6 @@ export default function SortieHistory() {
   };
   fetchExpensesRef.current = fetchExpenses;
 
-  const getTimeframeLabel = () => {
-    if (!userPermissions.isAdmin) {
-      return t("period.presets.today");
-    }
-    
-    return timeframeDescription;
-  };
-
   const handleQueryParamChange = (key: keyof typeof queryParams, value: string) => {
     setQueryParams(prev => ({
       ...prev,
@@ -463,18 +400,12 @@ export default function SortieHistory() {
 
   const clearAllFilters = () => {
     setQueryParams({
-      from: "",
-      to: "",
-      date: getTodayDate(),
-      year: getCurrentYear().toString(),
-      month: getCurrentMonth().split('-')[1],
       status: "",
       paymentMethod: "",
       recordedBy: "",
       search: ""
     });
-    setTimeframeType("today");
-    setPeriodSelection(initialPeriodSelection("today"));
+    setPeriodSelection(initialPeriodSelection());
     setSearchTerm("");
     setShowAdvancedFilters(false);
   };
@@ -488,14 +419,8 @@ export default function SortieHistory() {
       ? `${(expense.enteredAmount ?? expense.amountFC ?? 0).toLocaleString(activeLocale())} FC (${t("entryHistory.equiv")} ${formatCurrency(expense.amountUSD ?? expense.amount)})`
       : formatCurrency(expense.enteredAmount ?? expense.amount);
 
-  const filteredExpenses = expenses.filter(
-    (expense) =>
-      expense.expenseId.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      expense.reason.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      expense.recipientName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      expense.recipientPhone.includes(searchTerm) ||
-      expense.recordedBy.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  // The search is answered by the server.
+  const filteredExpenses = expenses;
 
   const viewExpenseDetails = (expense: ExpenseItem) => {
     setSelectedExpense(expense);
@@ -904,6 +829,26 @@ export default function SortieHistory() {
       {statusLabel(status)}
     </span>
   );
+  /** Every expense of the period, not only the page on screen. */
+  const exportExpenses = async (): Promise<TableReport> => {
+    const { rows, first } = await fetchAllRows<ExpenseItem, ExpensesResponse>("/expenses", new URLSearchParams(buildQueryString()), (answer) => ({ rows: answer.data, hasNextPage: answer.pagination.hasNextPage }));
+    const { summary } = first;
+    return {
+      name: "sorties",
+      title: t("sortieHistory.title"),
+      subtitle: periodLabel,
+      columns: [
+        { label: t("common.date"), width: 16 }, { label: t("exports.col.number"), width: 32 }, { label: t("sortie.reason"), width: 30 }, { label: t("receipt.recipient"), width: 20 },
+        { label: t("entryHistory.col.payment"), width: 12 }, { label: t("sortie.recordedBy"), width: 13 }, { label: t("common.status"), width: 12 }, { label: t("sortie.amount"), width: 14, align: "right" },
+      ],
+      rows: rows.map((expense) => [formatStamp(expense.createdAt), expense.expenseId, expense.reason, expense.recipientName, uiPaymentLabel(t, expense.paymentMethod), expense.recordedBy, statusLabel(expense.status), formatCurrency(expense.amountUSD ?? expense.amount)]),
+      totals: [
+        [`${t("sortieHistory.kpi.pending")} (${summary.pending.count})`, formatCurrency(summary.pending.amount)],
+        [`${t("sortieHistory.kpi.rejected")} (${summary.rejected.count})`, formatCurrency(summary.rejected.amount)],
+        [`${t("exports.validatedExpenses")} (${summary.validated.count})`, formatCurrency(summary.totalAmount)],
+      ],
+    };
+  };
   const payoutBadge = ({ payout, status }: ExpenseItem) => payout && status === "validated" && (
     <span className={`badge ${payout.status === "paid" ? "badge-success" : payout.status === "printed" ? "badge-info" : "badge-warning"}`}>
       {payout.status === "paid" ? <HandCoins aria-hidden="true" /> : <Printer aria-hidden="true" />}{t(`expenseReceipt.status.${payout.status}`)}
@@ -942,8 +887,9 @@ export default function SortieHistory() {
       } catch { return false; }
     })();
     if (!summaryStats || !userPermissions.isAdmin || !localIsAdmin) return null;
-    const average = summaryStats.totalRecords > 0 ? summaryStats.totalAmount / summaryStats.totalRecords : 0;
-    const rate = summaryStats.totalRecords > 0 ? (summaryStats.validated.count / summaryStats.totalRecords) * 100 : 0;
+    // Of the validated expenses only, worked out by the server.
+    const average = summaryStats.averageAmount ?? 0;
+    const rate = summaryStats.validationRate ?? 0;
 
     return (
       <section aria-labelledby="expenses-summary-title" className="grid gap-3">
@@ -1004,6 +950,7 @@ export default function SortieHistory() {
         </>}
         actions={<>
           <ReceiptScanButton />
+          <ExportButtons prepare={exportExpenses} disabled={loading} />
           <div className="input-group flex-1 sm:flex-none sm:w-72">
             <Search aria-hidden="true" />
             <input aria-label={t("sortieHistory.searchLabel")} type="search" placeholder={t("sortieHistory.searchPlaceholder")}
@@ -1024,7 +971,7 @@ export default function SortieHistory() {
         <div className="card-header">
           <h2 id="expenses-period-title" className="section-title flex items-center gap-2 min-w-0">
             <Calendar className="w-4 h-4 text-gray-500 shrink-0" aria-hidden="true" />
-            <span className="truncate">{t("sortieHistory.period")} · {userPermissions.isAdmin && periodRange ? describePeriod(periodRange) : getTimeframeLabel()}</span>
+            <span className="truncate">{t("sortieHistory.period")} · {periodLabel}</span>
           </h2>
           <button type="button" onClick={clearAllFilters} className="btn btn-ghost btn-sm">
             <RefreshCw aria-hidden="true" />
@@ -1032,7 +979,7 @@ export default function SortieHistory() {
           </button>
         </div>
         <div className="card-body empty:hidden">
-          {userPermissions.isAdmin && <PeriodPicker value={periodSelection} onChange={setPeriodSelection} range={periodRange} />}
+          {canPickPeriod && <PeriodPicker value={periodSelection} onChange={setPeriodSelection} range={periodRange} />}
 
           {userPermissions.isAdmin && (
             <div className="mt-3">
@@ -1105,7 +1052,7 @@ export default function SortieHistory() {
           <h2 id="expenses-list-title" className="section-title flex items-center gap-2">
             <FileText className="w-4 h-4 text-gray-500" aria-hidden="true" />
             {userPermissions.isAdmin ? t("sortieHistory.listAdmin") : t("sortieHistory.listUser")}
-            <span className="badge num">{filteredExpenses.length}</span>
+            <span className="badge num">{formatNumber(pagination?.totalRecords ?? filteredExpenses.length, 0)}</span>
           </h2>
         </div>
         {loading ? (

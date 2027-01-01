@@ -157,6 +157,8 @@ export default function NewSale() {
   // Presentation only: keyboard highlight in article search, feedback anchor.
   const [activeResult, setActiveResult] = useState(-1);
   const feedbackRef = useRef<HTMLDivElement>(null);
+  // Phones only: what is typed, or the cart and its payment. Wider screens show both.
+  const [pane, setPane] = useState<"entry" | "cart">("entry");
 
   // Check if user is admin
   const isAdmin = currentUser?.role === "admin";
@@ -543,18 +545,12 @@ export default function NewSale() {
       ]);
     }
 
-    // Reset form fields
-    setForm((f) => ({
-      ...f,
-      quantity: "",
-      unitPrice: product.price ? product.price.toString() : "",
-      priceInFC:
-        product.price && exchangeRate
-          ? Math.round(product.price * exchangeRate.rate).toString()
-          : "",
-      priceSource: "USD",
-    }));
+    // Ready for the next article: nothing of this one stays behind an empty search.
+    setForm((f) => ({ ...f, productId: "", quantity: "", unitPrice: "", priceInFC: "", priceSource: "USD" }));
     setSearchTerm("");
+    // With a keyboard the next article is typed at once; on a phone the keyboard would hide the total.
+    if (window.matchMedia?.("(hover: hover) and (pointer: fine)").matches) searchRef.current?.querySelector("input")?.focus();
+    setShowSearchResults(false); // opens again at the first letter
   }
 
   function removeFromCart(index: number) {
@@ -719,6 +715,7 @@ export default function NewSale() {
         priceSource: "USD",
       });
       setCart([]);
+      setPane("entry");
       setSearchTerm("");
       // Fresh stock: an article that just reached 0 leaves the list at once.
       fetchSellableProducts().then(setProducts).catch((reloadError) => {
@@ -747,6 +744,13 @@ export default function NewSale() {
     currentPrice !== null &&
     checkStockAfterAdd(product._id, quantity);
 
+  // Quantity, price, Enter: the article is in the cart.
+  const addOnEnter = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key !== "Enter" || !canAddToCart) return;
+    event.preventDefault();
+    handleAddToCart();
+  };
+
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
   const saleFcTotal = getSaleFcTotal(cartTotal, cart, exchangeRate?.rate);
   const hasFcEntries = cartOriginalTotals.FC > 0;
@@ -754,7 +758,7 @@ export default function NewSale() {
   const checkoutHint = cart.length === 0
     ? t("newSale.hintAddItem")
     : !isFormValid
-    ? t("newSale.hintCustomer")
+    ? t(form.isWalkIn ? "newSale.hintWalkIn" : "newSale.hintCustomer")
     : null;
 
   const priceFormat = (item: CartItem) => item.enteredCurrency === "FC"
@@ -778,7 +782,7 @@ export default function NewSale() {
   );
 
   return (
-    <div className="page page-wide">
+    <div className="page page-wide pos-page">
       <PageHeader
         eyebrow={t("nav.sections.cash")}
         icon={<ShoppingCart aria-hidden="true" />}
@@ -807,8 +811,19 @@ export default function NewSale() {
         </div>
       )}
 
-      {canSell && <div className="pos-grid">
-        <div className="pos-main">
+      {canSell && (
+        <div className="segmented pos-panes" role="group" aria-label={t("newSale.panes.label")}>
+          <button type="button" aria-controls="pos-pane-entry" aria-pressed={pane === "entry"} onClick={() => setPane("entry")}>
+            <UserRound aria-hidden="true" />{t("newSale.panes.entry")}
+          </button>
+          <button type="button" aria-controls="pos-pane-cart" aria-pressed={pane === "cart"} onClick={() => setPane("cart")}>
+            <ShoppingCart aria-hidden="true" />{t("newSale.panes.cart", { count: cartCount })}
+          </button>
+        </div>
+      )}
+
+      {canSell && <div className="pos-grid" data-pane={pane}>
+        <div className="pos-main" id="pos-pane-entry">
         {/* 1 — Customer */}
         <section className="card pos-area-customer" aria-labelledby="pos-customer-title">
           <div className="card-header">
@@ -822,7 +837,7 @@ export default function NewSale() {
               </button>
             </div>
           </div>
-          <div className="card-body grid gap-4">
+          <div className="card-body grid gap-3">
             {form.isWalkIn ? (
               <div className="field">
                 <label htmlFor="pos-walkin-name" className="field-label">
@@ -846,7 +861,7 @@ export default function NewSale() {
                 </p>
               </div>
             ) : (
-              <div className="grid gap-4 sm:grid-cols-2 pos-customer-fields">
+              <div className="pos-pair">
                 <div className="field">
                   <label htmlFor="pos-customer-name" className="field-label">
                     {t("newSale.customerName")} <span className="req" aria-hidden="true">*</span>
@@ -964,7 +979,7 @@ export default function NewSale() {
               </div>
             )}
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="pos-pair is-numbers">
               <div className="field">
                 <label htmlFor="pos-quantity" className="field-label">{t("newSale.quantity")}</label>
                 <input
@@ -974,6 +989,7 @@ export default function NewSale() {
                   name="quantity"
                   value={form.quantity}
                   onChange={handleChange}
+                  onKeyDown={addOnEnter}
                   placeholder="0"
                   className="input num"
                   min={1}
@@ -1000,6 +1016,7 @@ export default function NewSale() {
                     value={form.unitPrice}
                     onChange={(e) => canEditPrice && handleUsdPriceChange(e.target.value)}
                     readOnly={!canEditPrice}
+                    onKeyDown={addOnEnter}
                     placeholder={product?.price ? t("newSale.example", { value: product.price }) : t("newSale.priceUsd")}
                     className="input num"
                     min={0.01}
@@ -1014,6 +1031,7 @@ export default function NewSale() {
                     value={form.priceInFC}
                     onChange={(e) => canEditPrice && handleFcPriceChange(e.target.value)}
                     readOnly={!canEditPrice}
+                    onKeyDown={addOnEnter}
                     placeholder={t("newSale.priceFc")}
                     className="input num"
                     min={1}
@@ -1036,7 +1054,7 @@ export default function NewSale() {
               type="button"
               onClick={handleAddToCart}
               disabled={!canAddToCart}
-              className="btn btn-primary btn-lg w-full sm:w-auto sm:justify-self-start"
+              className="btn btn-primary btn-lg pos-add"
             >
               <Plus aria-hidden="true" />
               {t("newSale.addToCart")}
@@ -1046,7 +1064,7 @@ export default function NewSale() {
 
         </div>
 
-        <div className="pos-side">
+        <div className="pos-side" id="pos-pane-cart">
         {/* 3 — Cart */}
         <section className="card pos-area-cart" aria-labelledby="pos-cart-title">
           <div className="card-header">
@@ -1145,7 +1163,12 @@ export default function NewSale() {
             <small className="truncate">{t("newSale.pieces", { count: cartCount })} · {form.customerName.trim() || t("newSale.customerName")}</small>
             <strong>{formatCurrency(cartTotal)}</strong>
           </div>
-          {submitButton("")}
+          {/* One button at the bottom: add the chosen article, then see the cart. */}
+          {pane === "entry"
+            ? product
+              ? <button type="button" className="btn btn-primary btn-lg" disabled={!canAddToCart} onClick={handleAddToCart}><Plus aria-hidden="true" />{t("newSale.panes.add")}</button>
+              : <button type="button" className="btn btn-primary btn-lg" disabled={cart.length === 0} onClick={() => setPane("cart")}><ShoppingCart aria-hidden="true" />{t("newSale.panes.next")}</button>
+            : submitButton("")}
         </div>
       </div>}
     </div>

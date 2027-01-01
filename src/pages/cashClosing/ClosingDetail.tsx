@@ -42,7 +42,7 @@ function Report({ report }: { report: DayReport }) {
     <div className="table-scroll"><table className="closing-table" aria-label={t("cashClosing.reportOfDay")}>
       <thead><tr><th scope="col">{t("cashClosing.reportOfDay")}</th><th scope="col" className="num">USD</th></tr></thead>
       <tbody>
-        {reportLines(t, report).map(({ sign, label, count, value }) => <tr key={label}><th scope="row">{sign && <span aria-hidden="true">{sign} </span>}{label}{count !== undefined && <small> · {count}</small>}</th><td className="num">{value}</td></tr>)}
+        {reportLines(t, report).map(({ sign, label, count, value, help }) => <tr key={label}><th scope="row">{sign && <span aria-hidden="true">{sign} </span>}{label}{count !== undefined && <small> · {count}</small>}{help && <small className="block">{help}</small>}</th><td className="num">{value}</td></tr>)}
         <tr className="is-total"><th scope="row">{t("cashClosing.netCash")}</th><td className="num">{formatUSD(report.netCash)}</td></tr>
       </tbody>
     </table></div>
@@ -185,7 +185,7 @@ export default function ClosingDetail({ id, onClose, onChanged }: { id: string; 
       {withTaken && choice("taken", <HandCoins />, t("cashClosing.settle.taken"), t("cashClosing.settle.takenHelp"))}
     </fieldset>
     {destination === "day" && dayInput}
-    <p className="alert alert-info"><span>{destination === "taken" ? t("cashClosing.settle.takenNote")
+    <p className="alert alert-info"><span>{destination === "taken" ? t("cashClosing.settle.takenNote", { date: longDay(range!.destinationDate) })
       : t("cashClosing.settle.carryNote", { date: longDay(destination === "day" && dayValid ? day : range!.destinationDate) })}</span></p>
   </>;
   const settlementOptions = { reason: mustConfirm ? t("cashClosing.reason") : undefined, note: destination === "taken" ? t("cashClosing.settle.note") : undefined, disabled: destination === "day" && !dayValid };
@@ -232,7 +232,7 @@ export default function ClosingDetail({ id, onClose, onChanged }: { id: string; 
 
             {withdrawn && (
               <section className="closing-carried" aria-label={t("cashClosing.carryStatus")}>
-                <p><HandCoins className="inline-icon" aria-hidden="true" />{t("cashClosing.withdrawnInfo", { name: closing.withdrawnByName, at: formatDateTime(closing.withdrawnAt) })}</p>
+                <p><HandCoins className="inline-icon" aria-hidden="true" />{t("cashClosing.withdrawnInfo", { date: longDay(detail.carryForward.destinationDate), name: closing.withdrawnByName, at: formatDateTime(closing.withdrawnAt) })}</p>
                 {closing.withdrawalNote && <p className="closing-note">“{closing.withdrawalNote}”</p>}
               </section>
             )}

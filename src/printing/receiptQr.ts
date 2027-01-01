@@ -6,6 +6,8 @@ import { PrintError } from "./printErrors";
 const RECEIPT_TOKEN = /^EDM1:[A-Za-z0-9_-]{43}$/;
 /** Code of an expense receipt (jean-server/utils/expenseReceipts.js): 20 characters. */
 const EXPENSE_CODE = /^DEP:[0-9A-HJKMNP-TV-Z]{16}$/;
+/** Code of an entry, on both of its papers (jean-server/utils/entryReceipts.js). */
+const ENTRY_CODE = /^ENT:[0-9A-HJKMNP-TV-Z]{16}$/;
 /** Code of a transfer slip (jean-server/utils/stockTransfers.js). */
 const TRANSFER_CODE = /^TRF:[0-9A-HJKMNP-TV-Z]{16}$/;
 /**
@@ -60,6 +62,13 @@ export async function createExpenseQr(code: string | null | undefined): Promise<
   if (!code) throw new PrintError("qr-missing", "The expense has no receipt code.");
   if (!EXPENSE_CODE.test(code)) throw new PrintError("qr-invalid", "The expense code is malformed.");
   // Shorter than a sale's: the room left makes it readable even when damaged.
+  return renderQr(code, "H");
+}
+
+/** QR of an entry: the cashier supervisor scans it when the money is in the caisse. */
+export async function createEntryQr(code: string | null | undefined): Promise<QrImage> {
+  if (!code) throw new PrintError("qr-missing", "The entry has no code.");
+  if (!ENTRY_CODE.test(code)) throw new PrintError("qr-invalid", "The entry code is malformed.");
   return renderQr(code, "H");
 }
 

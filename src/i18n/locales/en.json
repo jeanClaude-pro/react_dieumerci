@@ -182,7 +182,7 @@
           "restock": "Record a delivery"
         },
         "payment-approval": {
-          "expenses": "Hand over the money of a cash-out (receipt scan)"
+          "expenses": "Confirm the money of expenses and entries (receipt scan)"
         },
         "remboursements": {
           "create": "Add a creditor",
@@ -274,6 +274,18 @@
       "by": "by {{name}}",
       "showAll": "Show all {{count}} requests",
       "showLess": "Show less"
+    },
+    "history": {
+      "title": "Decisions made",
+      "empty": "No decision for this period",
+      "request": "Request",
+      "by": "Requested by",
+      "decision": "Decision",
+      "admin": "Administrator",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "isApproved": "Approved",
+      "isRejected": "Rejected"
     }
   },
   "audit": {
@@ -357,7 +369,7 @@
       "closing_reconcile": "Cash reconciliation revised",
       "closing_carry_forward": "Cash carried forward",
       "closing_adjust_opening": "Opening cash adjusted",
-      "closing_withdraw": "Cash marked as taken",
+      "closing_withdraw": "Cash not carried over",
       "user_phone_change": "Account phone number changed",
       "user_password_reset": "Account password changed",
       "expense_receipt_print": "Expense receipt printed",
@@ -371,7 +383,9 @@
       "shop_update": "Shop updated",
       "transfer_receipt_print": "Transfer slip printed",
       "transfer_exit_confirm": "Exit check of a transfer",
-      "receipt_lookup": "Receipt search"
+      "receipt_lookup": "Receipt search",
+      "entry_receipt_print": "Entry receipt printed",
+      "entry_reception_confirm": "Entry money received"
     },
     "anonymous": "Not signed in",
     "categories": {
@@ -810,7 +824,10 @@
       "bank": "Bank",
       "company": "Company",
       "person": "Person"
-    }
+    },
+    "movement": "Movement",
+    "creditor": "Creditor",
+    "balanceToday": "Still owed today"
   },
   "entry": {
     "amountFcPlaceholder": "Enter the amount in FC",
@@ -1226,6 +1243,7 @@
     "failed": "The sale could not be completed",
     "failedStatus": "The sale failed ({{status}})",
     "hintAddItem": "Add at least one item to complete the sale.",
+    "hintWalkIn": "Type the customer's name to confirm.",
     "hintCustomer": "A registered customer needs a name and phone.",
     "inCurrency": "in {{currency}}",
     "inStock": "In stock",
@@ -1305,7 +1323,15 @@
     "walkIn": "Walk-in",
     "walkInHint": "No phone needed. The name is printed on the receipt; no customer record is created.",
     "walkInName": "Walk-in customer",
-    "noSell": "You are not allowed to record a sale. Ask the administrator if you need to."
+    "noSell": "You are not allowed to record a sale. Ask the administrator if you need to.",
+    "panes": {
+      "label": "Steps of the sale",
+      "entry": "Customer & item",
+      "cart_one": "Cart ({{count}})",
+      "cart_other": "Cart ({{count}})",
+      "add": "Add",
+      "next": "See the cart"
+    }
   },
   "notifications": {
     "title": "Notifications",
@@ -1479,8 +1505,8 @@
           "body": "{{actor}} carried the cash of {{businessDate}} forward to {{destinationDate}}."
         },
         "withdrawn": {
-          "title": "Cash marked as taken",
-          "body": "{{actor}} marked the cash of {{businessDate}} as taken."
+          "title": "Cash not carried over",
+          "body": "{{actor}} decided not to carry over the cash of {{businessDate}}: the next day starts at $0.00."
         }
       },
       "debt": {
@@ -1631,6 +1657,7 @@
       "cashMovementNote": "Sales + entries − expenses, cash",
       "closingCash": "Closing cash",
       "closingCashNote": "Cash at the end of the period",
+      "startingZeroNote": "The day started at zero",
       "startingCashNote": "From a validated closing"
     },
     "fullReport": "Full business report",
@@ -1677,24 +1704,28 @@
     "validationNote": "VALIDATION NOTE"
   },
   "period": {
-    "from": "From",
-    "invalid": "Start date after the end date, or in the future.",
-    "invalidShort": "Invalid period",
     "label": "Period",
-    "month": "Month",
-    "presets": {
-      "custom": "Custom",
-      "last30": "Last 30 days",
-      "month": "This month",
-      "pickMonth": "Pick a month",
-      "quarter": "Last 90 days",
-      "today": "Today",
-      "week": "This week",
-      "year": "This year",
-      "yesterday": "Yesterday"
-    },
     "range": "From {{from}} to {{to}}",
-    "to": "To"
+    "invalidShort": "Period to come",
+    "allTime": "Since the beginning",
+    "today": "Today",
+    "calendar": "Calendar",
+    "before": "Previous period",
+    "after": "Next period",
+    "choose": "Open the calendar, {{period}}",
+    "units": {
+      "day": "Day",
+      "week": "Week",
+      "month": "Month",
+      "year": "Year",
+      "all": "All"
+    },
+    "pick": {
+      "day": "Choose a day",
+      "week": "Choose a week",
+      "month": "Choose a month",
+      "year": "Choose a year"
+    }
   },
   "pricing": {
     "amountPositive": "The amount entered must be greater than zero",
@@ -1759,7 +1790,10 @@
       "category": "Category",
       "product": "Product",
       "status": "Status",
-      "stock": "Stock"
+      "stock": "Stock",
+      "received": "Received",
+      "sold": "Sold",
+      "transferred": "Transferred"
     },
     "emptyBody": "Change the search, the category or the selected filter.",
     "emptyTitle": "No product found",
@@ -1824,7 +1858,8 @@
       "edit": "Edit product",
       "title": "Product details",
       "weight": "Weight"
-    }
+    },
+    "periodHint": "Received and sold during the period. The stock is the current one."
   },
   "pwa": {
     "offline": "No Internet connection",
@@ -1919,7 +1954,11 @@
     "thanksTrust": "Thank you for your trust",
     "totalAmount": "TOTAL AMOUNT",
     "usdEquivalent": "USD EQUIVALENT",
-    "validatedBy": "Validated by"
+    "validatedBy": "Validated by",
+    "clientCopy": "Customer copy",
+    "recipientCopy": "Recipient copy",
+    "cashierCopy": "Cash desk copy",
+    "expenseKept": "CASH EXPENSE RECEIPT"
   },
   "reports": {
     "bridge": {
@@ -2028,9 +2067,9 @@
       "netCashHint": "(Starting cash + sales + entries) − validated expenses: all payment methods.",
       "noComparison": "No comparison",
       "revenue": "Sales revenue",
-      "revenueHint": "Total of valid sales (cancelled sales excluded).",
+      "revenueHint": "Total of completed sales.",
       "sales": "Number of sales",
-      "salesHint": "Valid sales receipts in the period.",
+      "salesHint": "Completed sales in the period.",
       "title": "Key figures",
       "units": "Pieces sold",
       "unitsHint": "Total number of pieces sold in the period.",
@@ -2075,7 +2114,7 @@
       "movement": "Net movement of the period",
       "differences": "Differences found when counting",
       "closing": "Closing cash balance",
-      "withdrawn": "Cash taken"
+      "withdrawn": "Cash not carried over"
     },
     "cash": {
       "title": "Cash closing",
@@ -2125,6 +2164,15 @@
       "awaiting_other": "{{count}} cash sales are waiting for their payment to be confirmed ({{amount}}). If the money is already in the drawer, this can explain it.",
       "why": "Where this difference comes from",
       "allExplained": "The recorded operations explain the whole difference."
+    },
+    "openingState": {
+      "carried": "Carried over from the closing of {{closing}}",
+      "not_carried": "Cash of {{closing}} not carried over, decided by {{by}}: the day starts at $0.00",
+      "rejected": "Closing of {{closing}} rejected by {{by}}: the day starts at $0.00",
+      "put_aside": "Cash of {{closing}} carried over to {{destination}}: the day starts at $0.00",
+      "empty": "The drawer of {{closing}} was empty",
+      "waiting": "Closing of {{closing}}: waiting for the administrator's decision",
+      "none": "No closing before this day"
     }
   },
   "roles": {
@@ -2283,7 +2331,7 @@
     "voidSale": "Void the sale",
     "voided": "Sale voided.",
     "walkInBadge": "Walk-in",
-    "walkInToggle": "Walk-in customer (optional name, no phone)"
+    "walkInToggle": "Walk-in customer (no phone)"
   },
   "scanner": {
     "approveSubtitle": "Scanning approves the payment automatically.",
@@ -2318,12 +2366,12 @@
     "alreadyPaid": "Do not collect the money twice.",
     "customer": "Customer",
     "goods": "Items to check",
-    "expenseReceipt": "EXPENSE RECEIPT",
+    "expenseReceipt": "CASH DESK RECEIPT",
     "expenseReceiptHelp": "Only the cashier supervisor scans it, in “Payment approval”.",
-    "approveBothSubtitle": "Sale receipts by default. Choose expenses to hand over the money of an expense.",
+    "approveBothSubtitle": "Sale receipts by default. Choose the cash desk for the money of an expense or an entry.",
     "choice": "What are you scanning?",
     "saleReceipts": "Sale receipts",
-    "expenseReceipts": "Expense receipts",
+    "expenseReceipts": "Expenses and entries",
     "eitherPaper": "The customer receipt or the stub: either one is enough.",
     "saleTitle": "Payment of a sale",
     "transferSlip": "TRANSFER SLIP",
@@ -2625,7 +2673,7 @@
     "jourDeDestinationInvalide": "Choose a day after the closing, within the next 31 days",
     "jourDejaCloture": "This day is already closed: confirm and give the reason",
     "jourDejaOuvert": "This day already has an opening cash: confirm to add this amount and give the reason",
-    "caisseDejaRetiree": "This cash is already marked as taken",
+    "caisseDejaRetiree": "It is already decided not to carry over this cash",
     "leMotDePasseDoitComporterEntre8": "The password must be 8 to 128 characters long",
     "motDePasseAdministrateurIncorrect": "Your administrator password is wrong",
     "utilisezMonCompte": "For your own password, use the “My account” tab",
@@ -2680,7 +2728,14 @@
     "festiveDates": "Give the first and last day of the festive message",
     "festiveOrder": "The last day of the festive message must follow the first",
     "festiveEmpty": "Write the festive message, or turn it off",
-    "receiptLineTooLong": "Each line of the receipt is a text of 300 characters at most"
+    "receiptLineTooLong": "Each line of the receipt is a text of 300 characters at most",
+    "entreeCodeInvalide": "This code is not an entry receipt",
+    "entreeRecuInconnu": "Unknown entry receipt",
+    "entreeSupprimee": "This entry was deleted",
+    "entreeRemplacee": "This entry was modified: use the new receipt",
+    "entreeDejaRecue": "Receipt already used: the money was already received",
+    "entreeRecuSupprime": "This entry was deleted: its receipt can no longer be printed",
+    "demandesIndisponibles": "The requests could not be loaded"
   },
   "sortie": {
     "amount": "Amount",
@@ -2907,7 +2962,7 @@
       "netCash": "Net cash"
     },
     "meaning": {
-      "revenue": "Green line: money taken on valid sales.",
+      "revenue": "Green line: money taken on completed sales.",
       "entries": "Yellow line: money received outside sales (deposits, loans, other).",
       "validatedExpenses": "Red dashed line: validated cash expenses.",
       "netCash": "(Sales + money in) − validated expenses."
@@ -3006,7 +3061,7 @@
       "validated": "Validated",
       "rejected": "Rejected",
       "carried": "Carried forward",
-      "withdrawn": "Taken"
+      "withdrawn": "Not carried over"
     },
     "outcome": {
       "balanced": "Equal to net cash",
@@ -3017,7 +3072,7 @@
       "none": "Not available yet",
       "eligible": "To decide",
       "carried_forward": "Carried forward",
-      "withdrawn": "Taken"
+      "withdrawn": "Not carried over"
     },
     "reviewRequired": "Needs review",
     "reviewExplain": "Sales, entries or expenses of this day changed after the closing. The amounts below are those of the report now; revise the closing before continuing.",
@@ -3088,7 +3143,7 @@
       "carry-forward": "Cash carried forward",
       "adjust-opening": "Opening cash adjusted",
       "correction": "Count corrected",
-      "withdraw": "Cash marked as taken",
+      "withdraw": "Cash not carried over: the next day starts at $0.00",
       "validate-carry": "Closing validated: the cash is carried forward"
     },
     "events": {
@@ -3103,7 +3158,7 @@
       "reconciled": "Reconciliation revised",
       "carried_forward": "Carried into an opening cash",
       "opening_adjusted": "Opening cash adjusted",
-      "withdrawn": "Marked as taken"
+      "withdrawn": "Not carried over: the next day starts at $0.00"
     },
     "fields": {
       "physicalCashUSD": "Cash USD",
@@ -3119,24 +3174,24 @@
     },
     "addNote": "Add a note",
     "sentTitle": "Sent, thank you!",
-    "withdrawnInfo": "Taken out of the drawer, recorded by {{name}} on {{at}}",
+    "withdrawnInfo": "Not carried over: {{date}} starts at $0.00. Decided by {{name}} on {{at}}",
     "settle": {
       "open": "Decide about this cash",
-      "putBack": "Put back in the drawer",
+      "putBack": "Carry over after all",
       "title": "What becomes of this cash?",
       "next": "Entry for the next day",
       "day": "Entry for another day",
       "dayHelp": "Choose the date on the calendar",
-      "taken": "Mark as taken",
-      "takenHelp": "The money has left the drawer",
+      "taken": "Do not carry over",
+      "takenHelp": "The next day starts at $0.00",
       "openingDay": "Day this money will be in the drawer",
       "dayInvalid": "Choose a day after the closing, within the next 31 days.",
       "carryNote": "This money will be the starting cash of the drawer on {{date}}, counted once only. It does not appear in the cash-in history.",
-      "takenNote": "No entry and no expense is created: the next drawer starts at zero.",
+      "takenNote": "This money is counted on no other day: {{date}} will start at $0.00. No entry and no expense is created.",
       "note": "Note (to whom, why)",
       "confirm": {
         "carry": "Confirm the entry",
-        "taken": "Confirm"
+        "taken": "Do not carry over"
       }
     },
     "handover": {
@@ -3165,7 +3220,7 @@
       "validatedBy": "Validated by",
       "destination": "Where the cash goes",
       "toDay": "Starting cash of {{date}}",
-      "taken": "Taken out of the drawer",
+      "taken": "Not carried over, next day at $0.00",
       "undecided": "To decide",
       "result": "Result",
       "signCounter": "Signature of the person who counted",
@@ -3203,18 +3258,18 @@
       "paid": "Money given"
     },
     "scan": {
-      "title": "Give the money of an expense",
-      "help": "Scan the expense receipt while giving the money. One scan is enough.",
+      "title": "Money of an expense or an entry",
+      "help": "Expense: scan while giving the money. Entry: scan while receiving it. Either copy, only once.",
       "ready": "Ready to scan",
       "checking": "Checking…",
       "camera": "Scan with the camera",
       "paid": "Money given, confirmed",
       "paidBy": "Given by {{name}} on {{date}}",
-      "network": "No answer from the server. Scan again before giving the money."
+      "network": "No answer from the server. Scan again before moving the money."
     },
     "confirmTitle": "Print the expense receipt",
     "confirmPrint": "Print",
-    "confirmOnce": "This receipt prints only once. Check that the printer is ready and has paper.",
+    "confirmOnce": "Two receipts will print: the recipient copy, then the cash desk copy. Only one print is allowed: check the printer and its paper.",
     "finishPrint": "Finish printing",
     "reopen": "Give another chance",
     "reopenConfirm": "Allow",
@@ -3463,6 +3518,49 @@
         "ended": "Ended on {{end}}: it is no longer printed",
         "off": "No festive message on the receipts"
       }
+    }
+  },
+  "exports": {
+    "label": "Export or print",
+    "pdf": "Download the list as a PDF",
+    "print": "Print the list",
+    "records_one": "{{count}} record",
+    "records_other": "{{count}} records",
+    "empty": "No record for this period.",
+    "printedAt": "Issued on {{date}}",
+    "seePdf": "The latest 50 of {{count}} movements are shown. The PDF has them all.",
+    "accountsActive_one": "{{count}} active account",
+    "accountsActive_other": "{{count}} active accounts",
+    "validSales": "Completed sales",
+    "cancelledSales": "Cancelled or refunded (not counted)",
+    "validTotal": "Total of completed sales",
+    "validatedExpenses": "Validated expenses",
+    "col": {
+      "number": "No.",
+      "items": "Items",
+      "seller": "Seller",
+      "action": "Action",
+      "subject": "Subject",
+      "alert": "Alert",
+      "opening": "Start",
+      "returned": "Returned",
+      "closing": "Left",
+      "message": "Message"
+    }
+  },
+  "entryReceipt": {
+    "status": {
+      "pending": "To be confirmed by the cash desk",
+      "received": "Money received"
+    },
+    "receivedBy": "Money received by",
+    "print": {
+      "scan": "SCAN WHEN RECEIVING THE MONEY",
+      "qrAlt": "Entry QR code"
+    },
+    "scan": {
+      "received": "Money received, confirmed",
+      "receivedBy": "Received by {{name}} on {{date}}"
     }
   }
 }

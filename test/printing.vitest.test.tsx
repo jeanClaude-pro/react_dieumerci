@@ -135,7 +135,7 @@ describe("layout", () => {
     expect(css).toContain("@page doc-stub { size: 80mm 81mm;"); // never wider than tall
   });
 
-  it("prints every QR code at 30.8 mm, on the sale receipt, its stub and the expense, on any paper", async () => {
+  it("prints every QR code at 30.8 mm, on the sale receipt, its stub and both papers of the expense, on any paper", async () => {
     expect(QR_SIZE_MM).toBeCloseTo(30.8, 1);
     const saleQr = await createReceiptQr(TOKEN);
     const expenseQr = await createExpenseQr("DEP:0123456789ABCDEF");
@@ -148,7 +148,7 @@ describe("layout", () => {
       expect(preferences.printableWidth - 2 * preferences.margin).toBeGreaterThan(QR_SIZE_MM);
       const codes = [buildSaleDocument(t, sale, saleQr, "both"), buildExpenseDocument(t, data, expenseQr)]
         .flatMap((source) => [...parse(source, preferences).querySelectorAll<HTMLElement>(".receipt-qr img")]);
-      expect(codes.map((code) => [code.style.width, code.style.height])).toEqual(Array(3).fill(["30.78mm", "30.78mm"]));
+      expect(codes.map((code) => [code.style.width, code.style.height])).toEqual(Array(4).fill(["30.78mm", "30.78mm"]));
     }
   });
 });

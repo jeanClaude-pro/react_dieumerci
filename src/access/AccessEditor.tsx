@@ -31,6 +31,8 @@ export default function AccessEditor({ user, onSave }: {
 
   if (user.role === "admin") return <div className="alert alert-info" role="note"><Lock aria-hidden="true" /><span>{t("admin.access.adminHasAll", { name: user.username })}</span></div>;
 
+  /** The papers of expenses and entries are scanned by the cashier supervisor only: no box for the others. */
+  const offered = (module: ModulePath) => MODULE_ACTIONS[module].filter((action) => action !== "expenses" || user.role === "cashier_supervisor");
   const toggleModule = (module: ModulePath) => {
     const { [module]: open, ...others } = shown;
     // Opened as the role has it; otherwise looking only, to be completed below.
@@ -82,9 +84,9 @@ export default function AccessEditor({ user, onSave }: {
                       <Icon aria-hidden="true" />
                       <span><strong>{navLabel(t, item)}</strong><small id={`access-${item.id}`}>{t(`admin.access.modules.${item.id}`)}</small></span>
                     </label>
-                    {MODULE_ACTIONS[module].length > 0 && (
+                    {offered(module).length > 0 && (
                       <ul className="access-actions" aria-label={t("admin.access.actionsOf", { module: navLabel(t, item) })}>
-                        {MODULE_ACTIONS[module].map((action) => (
+                        {offered(module).map((action) => (
                           <li key={action}>
                             <label>
                               <input type="checkbox" checked={open && Boolean(shown[module]?.includes(action))} onChange={() => toggleAction(module, action)}

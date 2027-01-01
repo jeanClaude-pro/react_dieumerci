@@ -5,8 +5,8 @@ const param = (name: string) => new URLSearchParams(window.location.search).get(
 /** /sales?date=2026-12-22 (link from a cash closing or a receipt search) opens that day. */
 export function linkedPeriod(): PeriodSelection {
   const date = param("date");
-  const today = initialPeriodSelection("today");
-  return /^\d{4}-\d{2}-\d{2}$/.test(date) ? { ...today, preset: "custom", custom: { from: date, to: date } } : today;
+  const today = initialPeriodSelection();
+  return /^\d{4}-\d{2}-\d{2}$/.test(date) ? { unit: "day", date } : today;
 }
 
 /** …and ?search= fills the search field. */

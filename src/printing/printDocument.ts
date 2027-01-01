@@ -65,6 +65,13 @@ const THERMAL_CSS = `
   .footer.is-boxed { border: 1px solid #000; border-radius: 3px; }
   .footer > div { margin: 0.4mm 0; }
   .footer .small { font-size: 9px; }
+  /* Whose paper it is: a plain line for the client, a framed band for the cash desk. */
+  .copy-name { margin: 1mm 0; font-size: 11px; text-transform: uppercase; }
+  .cashier-band { margin-bottom: 1.5mm; padding: 1.5mm; border: 3px solid #000; font-size: 12px; text-transform: uppercase; }
+  .cashier-copy { margin: -1.5mm -1.5mm 1mm; padding: 1mm; background: #000; color: #fff; font-size: 14px; }
+  .cashier-amount { margin-top: 0.5mm; font-size: 20px; }
+  .signatures { display: flex; gap: 4mm; margin: 9mm 1mm 1mm; font-size: 10px; break-inside: avoid; }
+  .signatures > div { flex: 1; padding-top: 0.7mm; border-top: 1px solid #000; }
   .cut-line { margin-top: 2mm; font-size: 10px; letter-spacing: 1px; white-space: nowrap; overflow: hidden; }
 
   /* Larger type of the cash-in / cash-out receipts. */
@@ -91,6 +98,20 @@ const A4_CSS = `
   tr { break-inside: avoid; }
   th, td { padding: 1.5mm 2mm; border-bottom: 0.3mm solid #999; text-align: left; vertical-align: top; }
   .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* Lists of the modules: 50 records on each sheet, one line each. */
+  .list-sheet { font-size: 7.5pt; line-height: 1.2; }
+  .list-sheet header { display: flex; justify-content: space-between; gap: 6mm; margin-bottom: 2mm; padding-bottom: 1.5mm; border-bottom: 0.5mm solid #24613f; }
+  .list-sheet header > div { display: grid; }
+  .list-sheet header > div + div { text-align: right; }
+  .list-sheet header strong { font-size: 11pt; }
+  .list-sheet table { table-layout: fixed; }
+  .list-sheet th, .list-sheet td { height: 4.65mm; padding: 0 1mm; overflow: hidden; border-bottom: 0.1mm solid #bbb; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
+  .list-sheet th { border-bottom: 0.4mm solid #000; }
+  .list-sheet .num { text-align: right; }
+  .list-totals { display: grid; gap: 0.6mm; width: 90mm; margin: 2mm 0 0 auto; font-size: 8.5pt; break-inside: avoid; }
+  .list-totals div { display: flex; justify-content: space-between; }
+  .list-totals dd { font-weight: 700; }
 `;
 
 function formatCss(document: PrintDocument, preferences: PrintPreferences): string {

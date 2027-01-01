@@ -6,11 +6,18 @@ import PageHeader from "../components/ui/PageHeader";
 import { EmptyState } from "../components/ui/States";
 import { canDo } from "../access/access";
 import { useAuth } from "../hooks/useAuth";
+import PeriodPicker from "../components/inventory/PeriodPicker";
+import ExportButtons from "../exports/ExportButtons";
+import type { TableReport } from "../exports/tableReport";
+import { initialPeriodSelection, usePeriodRange } from "../hooks/usePeriodRange";
+import { describePeriod, periodQuery } from "../utils/dashboardPeriod";
 import type { CreditorHistory } from "../types/records";
 import { useTranslation } from "react-i18next";
 import { formatDate, formatUSD } from "../i18n/format";
 
-type Creditor = { _id: string; name: string; type: "person" | "bank" | "company"; phone: string; address: string; isActive: boolean; totalBorrowed: number; totalRepaid: number; remainingBalance: number };
+type Creditor = { _id: string; name: string; type: "person" | "bank" | "company"; phone: string; address: string; isActive: boolean; totalBorrowed: number; totalRepaid: number; remainingBalance: number; period?: { borrowed: number; repaid: number } };
+type Movement = { _id: string; kind: "loan" | "repayment"; at: string; creditor: string; amountUSD: number; reference: string };
+type Overview = { creditors: Creditor[]; movements: Movement[]; summary: { borrowed: number; repaid: number; outstanding: number } };
 const money = (n: number) => formatUSD(n || 0);
 
 export default function Remboursements() {
@@ -26,7 +33,20 @@ export default function Remboursements() {
   const busy = useRef(false);
   const [attempts] = useState(() => ({ creditor: createAttemptKey(), loan: createAttemptKey() }));
 
-  const load = async () => { setCreditors((await request<Creditor[]>("GET", "/creditors")).data); };
+  const [selection, setSelection] = useState(() => initialPeriodSelection());
+  const range = usePeriodRange(selection);
+  const [overview, setOverview] = useState<Overview | null>(null);
+  const sequence = useRef(0);
+  const load = async () => {
+    if (!range) return;
+    const id = ++sequence.current;
+    const { data } = await request<Overview>("GET", `/creditors/overview?${periodQuery(range)}`);
+    if (id !== sequence.current) return; // another period was asked meanwhile
+    setCreditors(data.creditors);
+    setOverview(data);
+  };
+  const loadRef = useRef(load);
+  loadRef.current = load;
   const loadHistory = async (id: string) => { setSelected(id); setHistory(null); setHistory((await request<CreditorHistory>("GET", `/creditors/${id}/history`)).data); };
   /** Runs one operation at a time; says what the server refused, or that nothing is confirmed. */
   const run = async (action: () => Promise<void>) => {
@@ -35,7 +55,7 @@ export default function Remboursements() {
     try { await action(); } catch (reason) { setMessage((reason as Error).message); } finally { busy.current = false; }
   };
   const failed = (reason: Error) => setMessage(reason.message);
-  useEffect(() => { load().catch(failed); }, []);
+  useEffect(() => { loadRef.current().catch((reason: Error) => setMessage(reason.message)); }, [range]);
   const createCreditor = (e: React.FormEvent) => {
     e.preventDefault();
     void run(async () => {
@@ -61,9 +81,34 @@ export default function Remboursements() {
     });
   };
 
+  const exportDebts = (): TableReport => ({
+    name: "dettes",
+    title: t("debts.title"),
+    subtitle: range ? describePeriod(range) : "",
+    columns: [{ label: t("common.date"), width: 20 }, { label: t("debts.movement"), width: 20 }, { label: t("debts.creditor"), width: 36 }, { label: t("debts.reference"), width: 40 }, { label: t("debts.amount"), width: 20, align: "right" }],
+    rows: (overview?.movements ?? []).map((row) => [formatDate(row.at), t(row.kind === "loan" ? "debts.loan" : "debts.repayment"), row.creditor, row.reference, money(row.amountUSD)]),
+    totals: overview ? [[t("debts.borrowed"), money(overview.summary.borrowed)], [t("debts.repaid"), money(overview.summary.repaid)], [t("debts.balanceToday"), money(overview.summary.outstanding)]] : undefined,
+  });
+
   return <div className="page space-y-5">
-    <PageHeader eyebrow={t("nav.sections.steering")} icon={<Landmark aria-hidden="true" />} title={t("debts.title")} description={t("debts.subtitle")} />
+    <PageHeader eyebrow={t("nav.sections.steering")} icon={<Landmark aria-hidden="true" />} title={t("debts.title")} description={t("debts.subtitle")} actions={<ExportButtons prepare={exportDebts} disabled={!overview} />} />
     {message && <div className="alert alert-info" role="status"><Info aria-hidden="true" /><span>{message}</span></div>}
+
+    <section className="card" aria-labelledby="debts-period-title">
+      <h2 id="debts-period-title" className="sr-only">{t("period.label")}</h2>
+      <div className="module-tools"><PeriodPicker all value={selection} onChange={setSelection} range={range} /></div>
+      {overview && <div className="card-body space-y-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="metric-card"><span className="metric-label">{t("debts.borrowed")}</span><span className="metric-value num">{money(overview.summary.borrowed)}</span></div>
+          <div className="metric-card"><span className="metric-label">{t("debts.repaid")}</span><span className="metric-value num">{money(overview.summary.repaid)}</span></div>
+          <div className="metric-card"><span className="metric-label">{t("debts.balanceToday")}</span><span className="metric-value num">{money(overview.summary.outstanding)}</span></div>
+        </div>
+        {overview.movements.length === 0 ? <p className="text-sm text-gray-500">{t("debts.noMovement")}</p>
+          : <ul className="divide-y divide-gray-100">{overview.movements.slice(0, 50).map((row) => <li key={row._id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+              <span><strong>{row.creditor}</strong> · {t(row.kind === "loan" ? "debts.loan" : "debts.repayment")}</span><span className="num">{money(row.amountUSD)} · {formatDate(row.at)}</span></li>)}</ul>}
+        {overview.movements.length > 50 && <p className="text-sm text-gray-500">{t("exports.seePdf", { count: overview.movements.length })}</p>}
+      </div>}
+    </section>
 
     {canDo(user, "/remboursements", "create") && <form onSubmit={createCreditor} className="card">
       <div className="card-header"><h2 className="section-title">{t("debts.newCreditor")}</h2></div>

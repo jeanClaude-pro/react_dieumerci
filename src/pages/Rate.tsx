@@ -11,6 +11,11 @@ import { serverMessage } from "../i18n/serverMessages";
 import MyChangeRequests from "../components/approvals/MyChangeRequests";
 import { canDo } from "../access/access";
 import { useAuth } from "../hooks/useAuth";
+import PeriodPicker from "../components/inventory/PeriodPicker";
+import ExportButtons from "../exports/ExportButtons";
+import { fetchAllRows, type TableReport } from "../exports/tableReport";
+import { initialPeriodSelection, usePeriodRange } from "../hooks/usePeriodRange";
+import { describePeriod } from "../utils/dashboardPeriod";
 import { announceApprovalChange, isPendingApproval } from "../approvals/changeRequests";
 
 interface ExchangeRate {
@@ -37,9 +42,12 @@ export default function Rate() {
   const [error, setError] = useState<string | null>(null);
   const [form, setForm] = useState({ rate: "", effectiveFrom: "", notes: "" });
 
+  const [selection, setSelection] = useState(() => initialPeriodSelection());
+  const range = usePeriodRange(selection);
+  const periodParams = () => new URLSearchParams(range && selection.unit !== "all" ? { from: range.from, to: range.to } : {});
+
   const loadRates = async () => {
     try {
-      setLoading(true);
       setError(null);
       const currentResponse = await fetch(`${serverUrl}/exchange-rates/current`, { headers: authHeaders() });
       if (currentResponse.ok) {
@@ -48,7 +56,7 @@ export default function Rate() {
       } else {
         setCurrent(null);
       }
-      const historyResponse = await fetch(`${serverUrl}/exchange-rates/history?limit=20`, { headers: authHeaders() });
+      const historyResponse = await fetch(`${serverUrl}/exchange-rates/history?${new URLSearchParams([...periodParams(), ["limit", "200"]])}`, { headers: authHeaders() });
       if (historyResponse.ok) {
         const data = await historyResponse.json();
         setHistory(data.history || data || []);
@@ -69,7 +77,7 @@ export default function Rate() {
   // Latest loadRates for the mount effect below.
   const loadRatesRef = useRef(loadRates);
   loadRatesRef.current = loadRates;
-  useEffect(() => { loadRatesRef.current(); }, []);
+  useEffect(() => { void loadRatesRef.current(); }, [range, selection.unit]);
 
   const newRate = Number.parseFloat(form.rate);
   const jump = current?.rate && Number.isFinite(newRate) && newRate > 0 ? ((newRate - current.rate) / current.rate) * 100 : null;
@@ -115,6 +123,17 @@ export default function Rate() {
 
   const date = (value?: string) => (value ? formatDateTimeGMT2(value) : "—");
   const amount = (value: number, digits = 2) => formatNumber(value, digits);
+
+  const exportRates = async (): Promise<TableReport> => {
+    const { rows } = await fetchAllRows<ExchangeRate & { _id: string }, { history: (ExchangeRate & { _id: string })[]; pagination: { hasNextPage: boolean } }>("/exchange-rates/history", periodParams(), (answer) => ({ rows: answer.history, hasNextPage: answer.pagination.hasNextPage }));
+    return {
+      name: "taux",
+      title: t("rate.history"),
+      subtitle: range ? describePeriod(range) : "",
+      columns: [{ label: t("common.date"), width: 22 }, { label: "1 USD = FC", width: 18, align: "right" }, { label: t("rate.setBy"), width: 22 }, { label: t("common.status"), width: 14 }, { label: t("rate.notes"), width: 50 }],
+      rows: rows.map((entry) => [date(entry.effectiveFrom), amount(entry.rate), entry.createdBy?.username ?? "", entry.isActive ? t("common.active") : t("common.inactive"), entry.notes ?? ""]),
+    };
+  };
 
   if (loading) {
     return <div className="page"><LoadingState page label={t("rate.loading")} /></div>;
@@ -206,6 +225,10 @@ export default function Rate() {
             <h2 id="rate-history-title" className="section-title"><History aria-hidden="true" className="inline-icon" />{t("rate.history")}</h2>
             <span className="badge">{t("rate.historyCount", { count: history.length })}</span>
           </header>
+          <div className="module-tools">
+            <PeriodPicker all value={selection} onChange={setSelection} range={range} />
+            <ExportButtons prepare={exportRates} />
+          </div>
           {history.length ? (
             <ul className="rate-history-list">
               {history.map((entry) => (

@@ -455,7 +455,7 @@ export function generateCompanyReport(config: ReportConfig): void {
         { label: tt("pdf.fin.sales"), value: String(analytics.totalSales), note: tt("pdf.fin.salesNote") },
         { label: tt("pdf.fin.revenue"), value: formatCurrency(analytics.totalRevenue), note: tt("pdf.fin.revenueNote") },
         { label: tt("pdf.fin.entries"), value: formatCurrency(analytics.totalEntries), note: tt("pdf.fin.entriesNote") },
-        ...(analytics.openingCash ? [{ label: tt("reports.bridge.opening"), value: formatCurrency(analytics.openingCash), note: tt("pdf.fin.startingCashNote") }] : []),
+        { label: tt("reports.bridge.opening"), value: formatCurrency(analytics.openingCash ?? 0), note: tt(analytics.openingCash ? "pdf.fin.startingCashNote" : "pdf.fin.startingZeroNote") },
         { label: tt("pdf.fin.expenses"), value: formatCurrency(analytics.totalValidatedExpenses), note: tt("pdf.fin.expensesNote") },
         { label: tt("pdf.fin.netCash"), value: formatCurrency(analytics.netRevenue), note: tt("pdf.fin.netCashNote") },
         { label: tt("pdf.fin.customers"), value: String(analytics.totalCustomers), note: tt("pdf.fin.customersNote") },

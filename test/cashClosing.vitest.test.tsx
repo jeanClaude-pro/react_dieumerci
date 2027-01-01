@@ -216,7 +216,9 @@ test("filters are applied by the server and restart at the first page", async ()
   await actor.selectOptions(await screen.findByLabelText("Statut"), "rejected");
   await actor.selectOptions(screen.getByLabelText("Comptée par"), "b".repeat(24));
   await waitFor(() => expect(calls.at(-1)!.path).toContain(`supervisor=${"b".repeat(24)}`));
-  expect(calls.at(-1)!.path).toMatch(/page=1&.*status=rejected/);
+  const sent = new URLSearchParams(calls.at(-1)!.path.split("?")[1]);
+  expect([sent.get("page"), sent.get("limit"), sent.get("status")]).toEqual(["1", "50", "rejected"]);
+  expect(sent.get("from")).toBe(sent.get("to")); // today, until another period is chosen
 });
 
 const settle = async (actor: ReturnType<typeof userEvent.setup>) => {
@@ -303,7 +305,7 @@ test("the printed closing and its PDF carry the same amounts as the screen", () 
   for (const paper of [sections[0].html, JSON.stringify(page)]) expect(paper).not.toMatch(/espèces|inexpliqué|théorique|Panier|\$5,000\.00/);
 });
 
-test("validating decides in one step where the money goes: the next day, another one, or taken", async () => {
+test("validating decides in one step where the money goes: the next day, another one, or nowhere", async () => {
   const waiting = () => detail(full({ status: "submitted", carryForwardStatus: "none" }));
   handler = adminApi(waiting, () => ({ closing: full() }));
   const actor = open("admin", `/reports/cash-closing?closing=${ID}`);
@@ -317,22 +319,22 @@ test("validating decides in one step where the money goes: the next day, another
   };
   await validate();
   await validate(/Entrée d'un autre jour/, "2026-12-26");
-  await validate(/Marquer comme retirée/);
+  await validate(/Ne pas reporter/);
   expect(sent("POST", `/cash-closings/${ID}/validate`).map((call) => call.body)).toEqual([{ cash: "carry" }, { cash: "carry", destinationDate: "2026-12-26" }, { cash: "taken", note: "" }]);
 });
 
-test("the cash is marked as taken, with an optional note", async () => {
+test("the cash is not carried over: the next day is said to start at zero", async () => {
   let state = detail(full());
   handler = adminApi(() => state, () => { state = detail(full({ carryForwardStatus: "withdrawn", withdrawnByName: "Patron", withdrawnAt: "2026-12-21T18:00:00Z", withdrawalNote: "Banque" })); return { closing: state.closing }; });
   const actor = open("admin", `/reports/cash-closing?closing=${ID}`);
   const dialog = await settle(actor);
-  await actor.click(within(dialog).getByRole("radio", { name: /Marquer comme retirée/ }));
-  expect(dialog).toHaveTextContent("Aucune entrée et aucune dépense");
+  await actor.click(within(dialog).getByRole("radio", { name: /Ne pas reporter/ }));
+  expect(dialog).toHaveTextContent("le mardi 22 décembre 2026 commencera à $0.00");
   await actor.type(within(dialog).getByLabelText(/Note/), "Banque");
-  await actor.click(within(dialog).getByRole("button", { name: "Confirmer le retrait" }));
+  await actor.click(within(dialog).getByRole("button", { name: "Ne pas reporter" }));
   await waitFor(() => expect(sent("POST", `/cash-closings/${ID}/withdraw`)[0].body).toEqual({ note: "Banque" }));
-  expect(await screen.findByText(/noté par Patron/)).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Remettre en caisse" })).toBeEnabled();
+  expect(await screen.findByText(/Non reportée : le mardi 22 décembre 2026 commence à \$0\.00\. Décidé par Patron/)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Reporter finalement" })).toBeEnabled();
 });
 
 test("a closing to review cannot be validated before its audited revision", async () => {

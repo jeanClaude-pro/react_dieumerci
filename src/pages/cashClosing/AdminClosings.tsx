@@ -1,9 +1,15 @@
+import { openingReason } from "../../cashClosing/opening";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Banknote, CircleArrowDown, CornerDownRight, Eye, RefreshCw, ShieldCheck, Vault, WalletCards } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 import PageHeader from "../../components/ui/PageHeader";
 import Pager from "../../components/inventory/Pager";
+import PeriodPicker from "../../components/inventory/PeriodPicker";
+import ExportButtons from "../../exports/ExportButtons";
+import { fetchAllRows, type TableReport } from "../../exports/tableReport";
+import { initialPeriodSelection, usePeriodRange } from "../../hooks/usePeriodRange";
+import { describePeriod, type PeriodRange } from "../../utils/dashboardPeriod";
 import ResponsiveTable from "../../components/ui/ResponsiveTable";
 import { EmptyState, ErrorState, Skeleton } from "../../components/ui/States";
 import { useLiveRefresh } from "../../lib/live";
@@ -16,7 +22,13 @@ import ClosingDetail from "./ClosingDetail";
 import { longDay, shortDay, signedUSD } from "../../cashClosing/format";
 import { OutcomeBadge, ReviewBadge, StatusBadge } from "./parts";
 
-const NO_FILTER = { from: "", to: "", supervisor: "", status: "", outcome: "", carryForward: "", sort: "date_desc" };
+const NO_FILTER = { supervisor: "", status: "", outcome: "", carryForward: "", sort: "date_desc" };
+
+function filterQuery(filters: typeof NO_FILTER, range: PeriodRange | null) {
+  const query = new URLSearchParams(range ? { from: range.from, to: range.to } : {});
+  for (const [key, value] of Object.entries(filters)) if (value) query.set(key, value);
+  return query;
+}
 
 function LatestSummary({ latest: { reported: closing, report }, onOpen }: { latest: Detail; onOpen: () => void }) {
   const { t } = useTranslation();
@@ -31,7 +43,7 @@ function LatestSummary({ latest: { reported: closing, report }, onOpen }: { late
         <KpiCard tone="accent" icon={<Banknote />} label={t("cashClosing.declared")} value={formatUSD(closing.normalizedPhysicalCashUSD)} hint={closing.physicalCashFC ? `${formatUSD(closing.physicalCashUSD)} + ${formatFC(closing.physicalCashFC)}` : t("cashClosing.hint.declared")} />
         <KpiCard icon={<WalletCards />} label={t("cashClosing.netCash")} value={formatUSD(closing.theoreticalNetCashUSD)} hint={t("cashClosing.hint.netCash")} />
         <KpiCard tone={tone} icon={<Vault />} label={t("cashClosing.discrepancy")} value={signedUSD(closing.discrepancyUSD)} extra={<OutcomeBadge outcome={closing.outcome} />} hint={t("cashClosing.hint.discrepancy")} />
-        <KpiCard icon={<CircleArrowDown />} label={t("reports.bridge.opening")} value={formatUSD(report.openingCash)} hint={t("reports.bridge.openingHelp")} />
+        <KpiCard icon={<CircleArrowDown />} label={t("reports.bridge.opening")} value={formatUSD(report.openingCash)} extra={report.opening && <small>{openingReason(t, report.opening)}</small>} hint={t("reports.bridge.openingHelp")} />
         <KpiCard icon={<ShieldCheck />} label={t("cashClosing.validationStatus")} value={<StatusBadge closing={{ status: closing.status }} />} extra={closing.reviewRequired ? <ReviewBadge /> : undefined} hint={closing.declaredByName} />
         <KpiCard icon={<CornerDownRight />} label={t("cashClosing.carryStatus")} value={<span className="closing-kpi-text">{t(`cashClosing.carry.${closing.carryForwardStatus}`)}</span>}
           hint={closing.carryForwardBusinessDate ? longDay(closing.carryForwardBusinessDate) : t("cashClosing.hint.carry")} />
@@ -46,6 +58,9 @@ export default function AdminClosings() {
   const requested = params.get("closing");
   const openId = requested && /^[a-f0-9]{24}$/i.test(requested) ? requested : null;
   const [filters, setFilters] = useState(NO_FILTER);
+  const [refresh, setRefresh] = useState(0);
+  const [selection, setSelection] = useState(() => initialPeriodSelection());
+  const range = usePeriodRange(selection, refresh);
   const [page, setPage] = useState(1);
   const [rows, setRows] = useState<ClosingRow[] | null>(null);
   const [pagination, setPagination] = useState<Pagination | null>(null);
@@ -53,7 +68,6 @@ export default function AdminClosings() {
   const [supervisors, setSupervisors] = useState<{ _id: string; name: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [refresh, setRefresh] = useState(0);
   // A sale, an entry or an expense: the amounts follow, a count being typed is not touched.
   const [moved, setMoved] = useState(0);
   useLiveRefresh(["sales", "entries", "expenses"], () => setMoved((value) => value + 1));
@@ -63,15 +77,16 @@ export default function AdminClosings() {
 
   useEffect(() => {
     const current = ++sequence.current;
-    const query = new URLSearchParams({ page: String(page), limit: "15" });
-    for (const [key, value] of Object.entries(filters)) if (value) query.set(key, value);
+    const query = filterQuery(filters, range);
+    query.set("page", String(page));
+    query.set("limit", "50");
     setLoading(true);
     setError("");
     closingApi.list(query)
       .then((result) => { if (current === sequence.current) { setRows(result.data); setPagination(result.pagination); } })
       .catch((reason: Error) => { if (current === sequence.current) setError(reason.message); })
       .finally(() => { if (current === sequence.current) setLoading(false); });
-  }, [filters, page, refresh, moved]);
+  }, [filters, range, page, refresh, moved]);
 
   // The headline cards always show the latest closing, whatever the filters.
   useEffect(() => {
@@ -96,7 +111,19 @@ export default function AdminClosings() {
       </select>
     </label>
   );
-  const date = (key: "from" | "to") => <label className="field"><span className="field-label">{t(`period.${key}`)}</span><input className="input" type="date" value={filters[key]} onChange={(event) => filter(key, event.target.value)} /></label>;
+
+
+  const exportClosings = async (): Promise<TableReport> => {
+    const { rows: all } = await fetchAllRows<ClosingRow, { data: ClosingRow[]; pagination: Pagination }>("/cash-closings", filterQuery(filters, range), (answer) => ({ rows: answer.data, hasNextPage: answer.pagination.hasNextPage }));
+    return {
+      name: "clotures", title: t("cashClosing.historyTitle"), subtitle: range ? describePeriod(range) : "",
+      columns: [
+        { label: t("cashClosing.businessDate"), width: 18 }, { label: t("cashClosing.col.supervisor"), width: 24 }, { label: t("cashClosing.netCash"), width: 20, align: "right" }, { label: t("cashClosing.col.declared"), width: 20, align: "right" },
+        { label: t("cashClosing.col.discrepancy"), width: 18, align: "right" }, { label: t("cashClosing.validationStatus"), width: 20 }, { label: t("cashClosing.col.carry"), width: 26 },
+      ],
+      rows: all.map((row) => [shortDay(row.businessDate), row.declaredByName, formatUSD(row.theoreticalNetCashUSD), formatUSD(row.normalizedPhysicalCashUSD), signedUSD(row.discrepancyUSD), t(`cashClosing.status.${row.status}`), t(`cashClosing.carry.${row.carryForwardStatus}`)]),
+    };
+  };
 
   return (
     <div className="page closing-page">
@@ -109,8 +136,11 @@ export default function AdminClosings() {
 
       <section className="card" aria-labelledby="closing-list">
         <header className="card-header"><h2 id="closing-list" className="section-title">{t("cashClosing.historyTitle")}</h2></header>
+        <div className="module-tools">
+          <PeriodPicker all value={selection} onChange={(next) => { setSelection(next); setPage(1); }} range={range} />
+          <ExportButtons prepare={exportClosings} disabled={!rows} />
+        </div>
         <div className="closing-filters">
-          {date("from")}{date("to")}
           {select("supervisor", t("cashClosing.supervisor"), supervisors.map((person) => [person._id, person.name]))}
           {select("status", t("common.status"), (["submitted", "validated", "rejected"] as const).map((value) => [value, t(`cashClosing.status.${value}`)]))}
           {select("outcome", t("cashClosing.discrepancy"), (["balanced", "shortage", "surplus"] as const).map((value) => [value, t(`cashClosing.outcome.${value}`)]))}

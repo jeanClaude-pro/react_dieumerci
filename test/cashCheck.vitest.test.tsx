@@ -27,7 +27,7 @@ let days: CountedDay[];
 let broken: boolean;
 let closings: number;
 beforeEach(() => {
-  vi.useFakeTimers({ shouldAdvanceTime: true });
+  vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date("2026-12-24T17:00:00Z") });
   localStorage.setItem("token", "t");
   setVerifiedUser({ id: "a", username: "Patron", email: "p@x.t", role: "admin" });
   days = [day()];
@@ -98,7 +98,7 @@ test("the difference is explained, and only what nothing explains is to be check
 test("a period keeps shortages and surpluses apart and lists its days", async () => {
   const panel = await open();
   days = [day(), day({ id: "b".repeat(24), businessDate: "2026-12-23", outcome: "surplus", gapUSD: 12.5 }), day({ id: "c".repeat(24), businessDate: "2026-12-22", status: "rejected", gapUSD: -400 })];
-  await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(screen.getByRole("radio", { name: "Ce mois" }));
+  await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(screen.getByRole("radio", { name: "Mois" }));
   await within(panel).findByText("2 journées comptées");
   expect(within(panel).getByRole("status")).toHaveTextContent(/−\$27\.60.*−\$40\.10.*\+\$12\.50/);
   expect(within(panel).getAllByRole("listitem")).toHaveLength(3);

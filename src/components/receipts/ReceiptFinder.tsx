@@ -57,7 +57,7 @@ function Found({ receipt, onOpen }: { receipt: FoundReceipt; onOpen: () => void 
         <div><h2 id="found-receipt" className="section-title">{t(`receiptSearch.kind.${kind}`)}</h2><p className="section-help mono">{receipt.number}</p></div>
         <div className="closing-badges">
           {cancelled && <span className="badge badge-danger">{t("receiptSearch.cancelled")}</span>}
-          {receipt.paid && <span className="badge badge-success">{t(kind === "expense" ? "receiptSearch.handedOver" : "receiptSearch.paid")}</span>}
+          {receipt.paid && <span className="badge badge-success">{t(kind === "expense" ? "receiptSearch.handedOver" : kind === "entry" ? "entryReceipt.status.received" : "receiptSearch.paid")}</span>}
           {receipt.out && <span className="badge badge-info">{t("receiptSearch.out")}</span>}
         </div>
       </header>

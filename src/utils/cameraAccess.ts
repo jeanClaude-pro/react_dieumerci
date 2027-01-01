@@ -8,12 +8,12 @@ import { canDo } from "../access/access.ts";
 import type { Role, User } from "../types/auth";
 
 /**
- * Who confirms that the money of an expense was handed over: never the
- * administrator, who validates the expense. Same rule as
- * POST /expenses/payout/scan on the server, which is the one that decides.
+ * Who scans the papers of expenses and entries: the cashier supervisor, nobody
+ * else, even when the module was given to another role. Same rule as
+ * POST /expenses/payout/scan and /entries/reception/scan on the server.
  */
 export function canScanExpenses(user: Pick<User, "role" | "access"> | null | undefined): boolean {
-  return user?.role !== "admin" && canDo(user, "/payment-approval", "expenses");
+  return user?.role === "cashier_supervisor" && canDo(user, "/payment-approval", "expenses");
 }
 
 export function canUseCamera(role: Role | null | undefined): boolean {

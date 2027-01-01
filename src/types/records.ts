@@ -17,6 +17,9 @@ export interface CountAmount {
 export type AppliedFilters = Record<string, string>;
 
 export interface ExpenseSummaryStats {
+  /** Of the validated expenses, worked out by the server. */
+  averageAmount?: number;
+  validationRate?: number;
   totalRecords: number;
   totalAmount: number;
   validated: CountAmount;
